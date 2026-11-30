@@ -11,3 +11,6 @@ site/daten/
 .playwright-mcp/
 docs/pruefung_vor_launch_*.md
 ux-analyse/
+docs/ui-ux-analyse-prompt.md
+persNotizen-*
+blogbeitrag/Screenshots/
