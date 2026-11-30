@@ -10,3 +10,4 @@ __pycache__/
 site/daten/
 .playwright-mcp/
 docs/pruefung_vor_launch_*.md
+ux-analyse/
