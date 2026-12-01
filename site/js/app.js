@@ -78,7 +78,7 @@ const sidebar = new Sidebar(document.getElementById("sidebar"), lader, {
   onVorschlag: (v) => waehleVorschlag(v),
   onSuche: (q) => { sidebar.suche.value = q; document.getElementById("suche-leeren").hidden = !q; sucheAusText(q); },
   onAlleVorschlaege: (art) => alleVorschlaege(art),
-  onZurueck: () => history.back(),
+  onZurueck: () => zurueck(),
   onExport: () => exportiere(),
   onVergleich: (s, umschalten) => vergleichWaehlen(s, umschalten),
   onKlassen: (klassen) => setzeZustand({ klassen }, false),
@@ -121,11 +121,21 @@ function knopfTitel(s) {
   return zustand.vergleich.length ? "zum Vergleich hinzufügen" : "alle Häuser dieser Gruppe";
 }
 
+// Verlaufseinträge tragen { _tiefe, _popup } (B65, B69): _tiefe zählt die eigenen Einträge seit dem Laden der Seite — „‹ zurück“
+// geht nur dann im Verlauf zurück, sonst (Link von außen, Startseiten-Vorschlag) zur Liste bzw. Karte. _popup markiert den
+// Eintrag eines offenen Popups: Browser-Zurück schließt dann das Popup; ein Schritt aus dem Popup heraus (Haus im Detail,
+// Vergleich) ersetzt diesen Eintrag, statt einen weiteren anzulegen.
+function verlauf() { return history.state || {}; }
 function schreibeUrl(push) {
   const q = schreibeZustand(zustand);
   const url = location.pathname + (q ? "?" + q : "");
-  if (push) history.pushState(zustand, "", url); else history.replaceState(zustand, "", url);
+  const alt = verlauf(); const tiefe = alt._tiefe || 0;
+  if (push && !alt._popup) history.pushState({ _tiefe: tiefe + 1 }, "", url);
+  else if (push) { popupEintrag = false; history.replaceState({ _tiefe: tiefe }, "", url); }
+  else history.replaceState({ _tiefe: tiefe, ...(alt._popup ? { _popup: true } : {}) }, "", url);
 }
+let popupEintrag = false;      // der oberste Verlaufseintrag gehört zum offenen Popup (B69)
+let eigenesZurueck = false;    // history.back() nach dem Schließen des Popups: das folgende popstate nur zum Abgleich der URL
 
 async function setzeZustand(patch, push, nurKarte = false) {
   const alt = zustand;
@@ -353,13 +363,14 @@ async function sucheAusText(q) {
   if (r.haus) await oeffneHaus(r.haus, null);
 }
 
-async function oeffneHaus(id, eintragId) {
+// push=false beim Start aus der URL (B65): die Adresse steht schon im Link; ein zweiter, gleicher Eintrag wäre eine Zurück-Falle.
+async function oeffneHaus(id, eintragId, push = true) {
   try {
     const [eig, eintraege] = await Promise.all([eigVon(id), lader.scherbe(id)]);
     if (!eintraege) return;
     const e = eig || { id, stufe: "unbekannt", historisch: "", strasse_heute: "", hausnr: "", stadtteil: "", n_I: 0, n_II: 0, n_III: 0 };
     // id in der URL: Adress-ID, bei hervorgehobenem Eintrag "adressId.eintragId"
-    setzeZustand({ id: eintragId ? `${id}.${eintragId}` : id }, true, true);
+    setzeZustand({ id: eintragId ? `${id}.${eintragId}` : id }, push, true);
     karte.setzeAuswahl(id);
     // Kachel-Position bevorzugt (Kachel bereits geladen); außerhalb des Viewports (Kachel nicht
     // geladen) liefert die Adressscherbe lat/lon als Fallback (Task 13-Review).
@@ -373,12 +384,29 @@ async function oeffneHaus(id, eintragId) {
   }
 }
 
+// „‹ zurück“ in der Hausansicht (B65): mit eigenem Verlauf ein Schritt zurück, sonst die Liste der Suche aus q bzw. die Karte.
+function zurueck() {
+  if ((verlauf()._tiefe || 0) > 0) return history.back();
+  karte.setzeAuswahl(null); karte.schliessePopup();
+  setzeZustand({ id: "" }, false, true);
+  zeigeInhalt();
+}
+
+// Während klickPunkt das nächste Popup lädt, schließt MapLibre das alte schon (Klick auf die Karte): der Popup-Eintrag bleibt dann.
+let popupWechsel = false;
+function raeumePopupEintrag() {
+  if (popupEintrag && verlauf()._popup) { popupEintrag = false; eigenesZurueck = true; history.back(); }
+}
 async function klickPunkt(id, lngLat) {
+  popupWechsel = true;
   try {
     const [eig, eintraege] = await Promise.all([eigVon(id), lader.scherbe(id)]);
     if (!eig || !eintraege) return;
     karte.setzeAuswahl(id);
     karte.zeigePopup(lngLat, popupHtml(eig, eintraege, mobil(), zustand.ebene));
+    // B69: eigener Verlaufseintrag (gleiche URL), damit Browser-Zurück das Popup schließt statt die Seite zu verlassen;
+    // ein weiteres Popup ersetzt das alte, ohne neuen Eintrag.
+    if (!verlauf()._popup) { history.pushState({ _tiefe: (verlauf()._tiefe || 0) + 1, _popup: true }, "", location.href); popupEintrag = true; }
     const el = karte.popup.getElement();
     el.querySelectorAll("[data-eintrag]").forEach((n) => n.addEventListener("click", () => oeffneHaus(id, n.dataset.eintrag)));
     el.querySelectorAll("[data-mehr]").forEach((n) => n.addEventListener("click", () => oeffneHaus(id, null)));
@@ -386,6 +414,9 @@ async function klickPunkt(id, lngLat) {
     el.querySelectorAll("[data-schluessel]").forEach((n) => { n.title = knopfTitel(n.dataset.schluessel); n.addEventListener("click", (ev) => { ev.stopPropagation(); vergleichWaehlen(n.dataset.schluessel, false); }); });
   } catch (fehler) {
     fehlerHinweis(fehler, "Popup fehlgeschlagen");
+  } finally {
+    popupWechsel = false;
+    if (!karte.popup.isOpen()) raeumePopupEintrag();
   }
 }
 
@@ -529,7 +560,12 @@ document.getElementById("suche-leeren").addEventListener("click", () => { sideba
 // abgelöste Klickziel hat dann keine .suchfeld-Vorfahren mehr, der beim Auslösen festgehaltene Pfad aber schon.
 function imSuchfeld(ev) { return ev.composedPath().some((n) => n.classList && n.classList.contains("suchfeld")); }
 document.addEventListener("click", (ev) => { if (!imSuchfeld(ev)) sidebar.setzeVorschlaege(null); });
+// Popup anders geschlossen (Kreuz, Klick daneben, Escape): den Popup-Eintrag wieder abbauen, sonst bliebe ein toter Zurück-Schritt.
+// setTimeout: MapLibre schließt beim Wechsel auf ein anderes Popup kurz und öffnet gleich wieder.
+karte.popup.on("close", () => setTimeout(() => { if (!popupWechsel && !karte.popup.isOpen()) raeumePopupEintrag(); }, 0));
 window.addEventListener("popstate", async () => {
+  if (eigenesZurueck) { eigenesZurueck = false; schreibeUrl(false); return; }   // nur den Ausschnitt in die URL übernehmen
+  if (popupEintrag) { popupEintrag = false; karte.schliessePopup(); schreibeUrl(false); return; }   // B69: Zurück schließt das Popup
   zustand = gateZustand(liesZustand(location.search));
   if (!new URLSearchParams(location.search).has("karte")) {
     const gespeichert = liesKarteSpeicher();
@@ -577,8 +613,8 @@ async function start() {
   await sucheAusfuehren(!ausschnittAusLink);   // B67: geteilter Ausschnitt wird nicht durch Einpassen überschrieben
   if (zustand.id) {
     const [aid, eid] = zustand.id.split(".");   // "adressId" oder "adressId.eintragId"
-    oeffneHaus(aid, eid || null);
-  } else if (hausAusText) oeffneHaus(hausAusText, null);
+    oeffneHaus(aid, eid || null, false);   // B65: replaceState, kein zweiter Eintrag mit derselben URL
+  } else if (hausAusText) oeffneHaus(hausAusText, null, false);
   // Am Handy öffnet das Blatt bei Suche oder aktivem Thema auf „halb“, damit der Themenbaum erreichbar ist (Spec Themenbaum §2).
   // Die Startstufe steht schon seit dem ersten Zeichnen (Inline-Skript in karte.html); hier nur bei Zurück/Vor neu setzen
   // und nie gegen eine Stufe, die die Nutzerin inzwischen gewählt hat (B58).
