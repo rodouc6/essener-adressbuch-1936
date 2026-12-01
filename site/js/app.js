@@ -2,7 +2,7 @@ import { Karte } from "./karte.js";
 import { Lader } from "./daten.js";
 import { Sidebar } from "./sidebar.js";
 import { vorschlaege, treffer } from "./suche.js";
-import { liesZustand, schreibeZustand, MAX_VERGLEICH, schluesselliste } from "./zustand.js";
+import { liesZustand, schreibeZustand, MAX_VERGLEICH, schluesselliste, startStufe } from "./zustand.js";
 import { mehrfachZahl, trefferGeoJson } from "./vergleich.js";
 import { popupHtml, esc } from "./popup.js";
 import { steuerungHtml, abweichend } from "./steuerung.js";
@@ -393,8 +393,12 @@ async function exportiere() {
 
 // Suchfeld
 let timer = null;
+// Hat die Nutzerin das Blatt schon selbst bewegt oder ins Suchfeld getippt, setzt start() die Stufe nicht mehr (B58).
+let stufeVomNutzer = false;
+document.getElementById("griff").addEventListener("click", () => { stufeVomNutzer = true; });
 sidebar.suche.value = zustand.q || "";   // bei genau einer Vergleichsgruppe trägt sucheAusfuehren() deren Namen ein
 sidebar.suche.addEventListener("input", () => {
+  stufeVomNutzer = true;
   clearTimeout(timer);
   document.getElementById("suche-leeren").hidden = !sidebar.suche.value;
   timer = setTimeout(async () => {
@@ -444,7 +448,9 @@ async function start() {
     oeffneHaus(aid, eid || null);
   }
   // Am Handy öffnet das Blatt bei Suche oder aktivem Thema auf „halb“, damit der Themenbaum erreichbar ist (Spec Themenbaum §2).
-  sidebar.setzeStufe(mobil() ? (zustand.q || zustand.thema ? "halb" : "griff") : "halb");
+  // Die Startstufe steht schon seit dem ersten Zeichnen (Inline-Skript in karte.html); hier nur bei Zurück/Vor neu setzen
+  // und nie gegen eine Stufe, die die Nutzerin inzwischen gewählt hat (B58).
+  if (!stufeVomNutzer) sidebar.setzeStufe(startStufe(zustand, mobil()));
 }
 // Kein Zurücksetzen des eigCache bei "sourcedata" mehr: Punkteigenschaften sind pro Build
 // unveränderlich, egal ob sie aus der Kachel oder der Adressscherbe stammen (Task 13-Review).

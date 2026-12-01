@@ -90,3 +90,11 @@ export function schreibeZustand(z) {
 export function zustandGleich(a, b) {
   return schreibeZustand(a) === schreibeZustand(b);
 }
+
+// Startstufe des Blatts am Handy (B58): bei Suche, Vergleich, Beruf, Thema oder Haus „halb“, sonst „griff“; am
+// Laptop immer „halb“ (dort ohne Wirkung). Dieselbe Regel steht als Inline-Skript in karte.html, damit das Blatt
+// schon vor dem Laden der Module in der Endstufe steht und nicht springt — bei Änderungen beide anpassen.
+export function startStufe(z, mobil) {
+  if (!mobil) return "halb";
+  return z.q || z.thema || z.beruf || (z.vergleich && z.vergleich.length) || z.id ? "halb" : "griff";
+}

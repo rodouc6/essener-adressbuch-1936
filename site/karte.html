@@ -22,6 +22,9 @@
   <div class="themenliste" id="themenliste" hidden></div>
   <div id="inhalt" class="inhalt"></div>
 </aside>
+<script>/* Startstufe des Blatts vor dem ersten Zeichnen (B58); gleiche Regel wie startStufe() in js/zustand.js. */
+(function () { var p = new URLSearchParams(location.search), s = document.getElementById("sidebar");
+  if (matchMedia("(max-width: 899px)").matches) s.dataset.stufe = ["q", "thema", "beruf", "vergleich", "eigentuemer", "ohdab", "id"].some(function (k) { return p.get(k); }) ? "halb" : "griff"; })();</script>
 <div id="karte" class="karte"></div>
 <div id="steuerung" class="steuerung"></div>
 <div id="legende" class="legende"></div>

@@ -103,3 +103,10 @@ test("Koordinaten und Zoom außerhalb des gültigen Bereichs fallen auf Standard
   assert.equal(liesZustand("?z=-3").z, 9);
   assert.equal(liesZustand("?z=12.5").z, 12.5);
 });
+
+test("startStufe: Handy bei Suche/Vergleich/Beruf/Thema/Haus halb, sonst griff; Laptop immer halb (B58)", async () => {
+  const { startStufe, liesZustand } = await import("../js/zustand.js");
+  assert.equal(startStufe(liesZustand(""), true), "griff");
+  for (const q of ["q=M%C3%BCller", "thema=bergbau", "beruf=Bergm.", "vergleich=eig:Krupp", "eigentuemer=Krupp", "id=abc"]) assert.equal(startStufe(liesZustand("?" + q), true), "halb", q);
+  assert.equal(startStufe(liesZustand(""), false), "halb");
+});
