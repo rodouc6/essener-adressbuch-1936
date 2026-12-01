@@ -113,7 +113,7 @@ test("setzeFilter: Themenebenen ohne Zoomgrenze, Hauptebenen mit; Radius der The
 
 test("setzeTreffer und Deckkraft wirken auf Haupt- und Themenquelle", () => {
   const a = kartenAttrappe(["adressen-haus", "adressen-ungenau", "thema-haus", "thema-ungenau"]); a.q.add("thema");
-  const self = Object.assign(Object.create(Karte.prototype), { map: a.map, ansicht: null, treffer: new Set() });
+  const self = Object.assign(Object.create(Karte.prototype), { map: a.map, zustand: { ebene: ["I"], praez: ["haus"], stadtteil: "" }, ansicht: null, treffer: new Set() });
   Karte.prototype.setzeTreffer.call(self, ["x"]);
   assert.deepEqual(a.state.filter((s) => s[1] === "x").map((s) => s[0]).sort(), ["adressen", "thema"]);
   assert.deepEqual(a.paint["thema-haus.circle-opacity"], a.paint["adressen-haus.circle-opacity"]);
@@ -154,7 +154,7 @@ test("Auswahlring liegt auch auf der Themenquelle; setzeAuswahl filtert beide Ri
 
 test("setzeTreffer mit Gruppen: Feature-State trägt gruppe (erste) und mehrfach", () => {
   const a = kartenAttrappe(["adressen-haus", "adressen-ungenau", "thema-haus", "thema-ungenau"]);
-  const self = Object.assign(Object.create(Karte.prototype), { map: a.map, ansicht: null, treffer: new Set() });
+  const self = Object.assign(Object.create(Karte.prototype), { map: a.map, zustand: { ebene: ["I"], praez: ["haus"], stadtteil: "" }, ansicht: null, treffer: new Set() });
   const gruppen = [{ name: "K", farbe: "#dc2626", adressIds: ["x", "y"], zaehler: new Map() }, { name: "S", farbe: "#2563eb", adressIds: ["y", "z"], zaehler: new Map() }];
   Karte.prototype.setzeTreffer.call(self, ["x", "y", "z"], gruppen);
   const st = Object.fromEntries(a.state.map((s) => [s[1], s[2]]));
@@ -271,4 +271,23 @@ test("Pill Eigentümer: Häuser mit belegtem Besitz (n_besitz) erscheinen auch o
   self.farbe = { ausdruck: "#111", filter: null, praesenz: "n_besitz" };
   Karte.prototype.setzeFilter.call(self, { ebene: ["II"], praez: ["haus"], stadtteil: "" });
   assert.equal((JSON.stringify(a.filter["adressen-haus"]).match(/n_besitz/g) || []).length, 1);
+});
+
+// B21: Treffer nie kleiner als 6 px, Grundpunkte während einer Suche höchstens 4 px — auch in der Stadtansicht.
+test("Suche aktiv: Treffer mindestens 6 px mit weißem Rand, Grund- und Themenpunkte höchstens 4 px", () => {
+  const a = kartenAttrappe(["adressen-haus", "adressen-ungenau", "thema-haus", "thema-ungenau", "treffer-haus", "treffer-ungenau"]);
+  const self = { map: a.map, farbe: null, ansicht: null, treffer: new Set(["x"]), _deckkraftSetzen() {} };
+  Karte.prototype.setzeFilter.call(self, { ebene: ["I"], praez: ["haus"], stadtteil: "" });
+  const t = JSON.stringify(a.paint["treffer-haus.circle-radius"]);
+  assert.ok(t.startsWith('["let","n",["coalesce",["get","n"],1],["max",6,'), t);
+  assert.ok(!t.includes('"zoom"'));                                              // keine 1-px-Krümel unter Zoom 12
+  assert.ok(JSON.stringify(a.paint["adressen-haus.circle-radius"]).includes('["min",4,'));
+  assert.ok(JSON.stringify(a.paint["thema-haus.circle-radius"]).includes('["min",4,'));
+  assert.ok(JSON.stringify(a.layout["adressen-ungenau.icon-size"]).includes('["min",4,'));
+  const ring = a.paint["treffer-haus.circle-stroke-width"];
+  assert.deepEqual(ring.slice(0, 5), ["interpolate", ["linear"], ["zoom"], 12, ["case", ["to-boolean", ["get", "mehrfach"]], 2, 1]]);
+  // ohne Suche bleiben die Grundpunkte unverändert
+  self.treffer = new Set();
+  Karte.prototype.setzeFilter.call(self, { ebene: ["I"], praez: ["haus"], stadtteil: "" });
+  assert.ok(!JSON.stringify(a.paint["adressen-haus.circle-radius"]).includes('"min"'));
 });

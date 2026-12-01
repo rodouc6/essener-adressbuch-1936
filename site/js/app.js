@@ -377,7 +377,10 @@ function zeichneLegende() {
   if (ergebnis && ergebnis.gruppen) { if (mehrfachZahl(ergebnis.gruppen)) html += `<div class="zeile"><span class="punkt ring"></span> in mehreren Gruppen</div>`; }
   else if (ergebnis) html += `<div class="zeile"><span class="punkt" style="background:${FARBEN.treffer}"></span> Suchtreffer</div>`;
   // Themenkacheln zeichnen unter Zoom 14 gleich große Punkte (RADIUS_THEMA), darüber nach Einträgen wie die Grundkarte.
-  html += `<div class="zeile">${themaAktiv ? "Größe = Zahl der Einträge ab Zoom 14, darunter gleich groß" : "Größe = Zahl der Einträge"}</div>`;
+  // Während einer Suche richtet sich die Größe der Treffer nach den Treffern im Haus, die übrigen Punkte sind verkleinert (B21).
+  const groesse = ergebnis ? "Größe = Zahl der Treffer im Haus; übrige Adressen klein und blass"
+    : themaAktiv ? "Größe = Zahl der Einträge ab Zoom 14, darunter gleich groß" : "Größe = Zahl der Einträge";
+  html += `<div class="zeile">${groesse}</div>`;
   document.getElementById("legende").innerHTML = html;
 }
 

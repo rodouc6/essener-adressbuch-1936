@@ -12,6 +12,15 @@ const RADIUS = ["interpolate", ["linear"], ["ln", ["max", ["var", "n"], 1]], 0, 
 const RADIUS_THEMA = ["interpolate", ["linear"], ["zoom"], 10, 1, 12, 2, 14, RADIUS];
 // Symbolgröße = Radius / 16, aber der "zoom"-Ausdruck muss außen bleiben (MapLibre erlaubt kein "/" darüber).
 const ICON_THEMA = ["interpolate", ["linear"], ["zoom"], 10, 1 / 16, 12, 2 / 16, 14, ["/", RADIUS, 16]];
+// Suchtreffer und Vergleichsgruppen (B21): nie kleiner als TREFFER_MIN px, darüber nach Zahl der Treffer im Haus; die
+// übrigen Adresspunkte werden während einer Suche auf höchstens GRUND_MAX px zurückgenommen — so liegen Treffer
+// in jeder Zoomstufe mindestens so groß wie die gedimmten Grundpunkte.
+const TREFFER_MIN = 6;
+const GRUND_MAX = 4;
+const RADIUS_TREFFER = ["max", TREFFER_MIN, RADIUS];
+const RADIUS_GEDIMMT = ["min", GRUND_MAX, RADIUS];
+const RADIUS_THEMA_GEDIMMT = ["interpolate", ["linear"], ["zoom"], 10, 1, 12, 2, 14, RADIUS_GEDIMMT];
+const ICON_THEMA_GEDIMMT = ["interpolate", ["linear"], ["zoom"], 10, 1 / 16, 12, 2 / 16, 14, ["/", RADIUS_GEDIMMT, 16]];
 const THEMA_EBENEN = ["thema-haus", "thema-ungenau", "thema-auswahl"];
 const TREFFER_EBENEN = ["treffer-haus", "treffer-ungenau"];
 
@@ -57,7 +66,8 @@ const RING_BREITE = ["interpolate", ["linear"], ["zoom"], 12, ["case", MEHRFACH,
 const TREFFER_FELD_FARBE = ["match", ["get", "gruppe"], ...FARBEN.gruppen.flatMap((f, i) => [i, f]), FARBEN.treffer];
 const TREFFER_MEHRFACH = ["to-boolean", ["get", "mehrfach"]];
 const TREFFER_RING_FARBE = ["case", TREFFER_MEHRFACH, FARBEN.auswahl, "#fff"];
-const TREFFER_RING_BREITE = ["interpolate", ["linear"], ["zoom"], 12, ["case", TREFFER_MEHRFACH, 2, 0], 14, ["case", TREFFER_MEHRFACH, 2, 1], 16, ["case", TREFFER_MEHRFACH, 2.4, 1.6]];
+// Treffer tragen schon in der Stadtansicht einen weißen Rand (B21), damit sie sich von den Grundpunkten abheben.
+const TREFFER_RING_BREITE = ["interpolate", ["linear"], ["zoom"], 12, ["case", TREFFER_MEHRFACH, 2, 1], 16, ["case", TREFFER_MEHRFACH, 2.4, 1.6]];
 
 const ICONS = { "kreis-gestrichelt": ["bilder/kreis-gestrichelt.svg", true], zeche: ["bilder/zeche.svg", true] };
 const LEERER_STIL = { version: 8, sources: {}, layers: [] };
@@ -316,7 +326,10 @@ export class Karte {
     const farbe = ["case", ["boolean", ["feature-state", "treffer"], false], TREFFER_FARBE, grund];
     // Hauptebenen: Stadtansicht nicht zulaufen lassen. Themenebenen: keine Zoomgrenze — sie sollen von oben alles zeigen.
     const haupt = [...bedingungen, ["any", [">=", ["zoom"], 12], [">=", n, 5]]];
-    const paare = [["adressen-haus", "adressen-ungenau", haupt, RADIUS, ["/", RADIUS, 16]], ["thema-haus", "thema-ungenau", bedingungen, RADIUS_THEMA, ICON_THEMA]];
+    // Während einer Suche treten die Grundpunkte auch in der Größe zurück (B21); Treffer zeichnet die Trefferebene darüber.
+    const suche = this.treffer.size > 0;
+    const paare = [["adressen-haus", "adressen-ungenau", haupt, suche ? RADIUS_GEDIMMT : RADIUS, ["/", suche ? RADIUS_GEDIMMT : RADIUS, 16]],
+      ["thema-haus", "thema-ungenau", bedingungen, suche ? RADIUS_THEMA_GEDIMMT : RADIUS_THEMA, suche ? ICON_THEMA_GEDIMMT : ICON_THEMA]];
     for (const [hausId, ungenauId, bed, radiusRegel, iconRegel] of paare) {
       if (!m.getLayer(hausId)) continue;
       m.setFilter(hausId, ["all", ["==", ["get", "stufe"], "haus"], ...bed]);
@@ -338,13 +351,13 @@ export class Karte {
       m.setFilter("treffer-haus", ["all", ["==", ["get", "stufe"], "haus"], ...tb]);
       m.setFilter("treffer-ungenau", ["all", ["!=", ["get", "stufe"], "haus"], ...tb]);
       m.setPaintProperty("treffer-haus", "circle-color", TREFFER_FELD_FARBE);
-      m.setPaintProperty("treffer-haus", "circle-radius", ["let", "n", tn, RADIUS_THEMA]);
+      m.setPaintProperty("treffer-haus", "circle-radius", ["let", "n", tn, RADIUS_TREFFER]);
       m.setPaintProperty("treffer-haus", "circle-stroke-color", TREFFER_RING_FARBE);
       m.setPaintProperty("treffer-haus", "circle-stroke-width", TREFFER_RING_BREITE);
       m.setPaintProperty("treffer-ungenau", "icon-color", TREFFER_FELD_FARBE);
       m.setPaintProperty("treffer-ungenau", "icon-halo-color", TREFFER_RING_FARBE);
       m.setPaintProperty("treffer-ungenau", "icon-halo-width", TREFFER_RING_BREITE);
-      m.setLayoutProperty("treffer-ungenau", "icon-size", ["let", "n", tn, ICON_THEMA]);
+      m.setLayoutProperty("treffer-ungenau", "icon-size", ["let", "n", tn, ["/", RADIUS_TREFFER, 16]]);
     }
     this._deckkraftSetzen();
   }
@@ -413,7 +426,6 @@ export class Karte {
         m.on("mouseleave", l, () => { m.getCanvas().style.cursor = ""; this.ereignisse.onHover(null, null); });
       }
     }
-    this.setzeFilter(this.zustand);
   }
 
   // Treffer per Feature-State: alle bisherigen zurücksetzen, neue setzen, Rest dimmen. Mit Gruppen
@@ -422,17 +434,17 @@ export class Karte {
     const m = this.map;
     if (!m.getSource("adressen")) return;
     this.trefferGeo = geo && geo.features && geo.features.length ? geo : null;
+    this.treffer = new Set(adressIds || []);
     this._trefferQuelleSetzen();
     const quellen = [["adressen", "adressen"], ...(m.getSource("thema") ? [["thema", "adressen"]] : [])];
     for (const [source, sourceLayer] of quellen) m.removeFeatureState({ source, sourceLayer });
-    this.treffer = new Set(adressIds || []);
     this.gruppen = gruppen;
     const zuordnung = gruppen ? gruppenZuordnung(gruppen) : null;
     for (const [source, sourceLayer] of quellen) for (const id of this.treffer) {
       const z = zuordnung && zuordnung.get(id);
       m.setFeatureState({ source, sourceLayer, id }, z ? { treffer: true, gruppe: z.gruppe, mehrfach: z.mehrfach } : { treffer: true });
     }
-    this._deckkraftSetzen();
+    this.setzeFilter(this.zustand);   // Größen der Grund- und Trefferpunkte hängen davon ab, ob gesucht wird (B21); setzt auch die Deckkraft
   }
 
   setzeAuswahl(adressId) {
