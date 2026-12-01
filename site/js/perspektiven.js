@@ -102,6 +102,12 @@ async function seiteAufbauen() {
     document.getElementById("kapitel").appendChild(sec);
     bindeKapitel(sec, k);
   }
+  // Ein Kapitel-Link (#k-…) kann erst jetzt springen, weil die Kapitel eben erst entstanden sind (B85).
+  if (location.hash) {
+    let ziel = null;
+    try { ziel = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { /* kaputter Anker */ }
+    if (ziel) requestAnimationFrame(() => ziel.scrollIntoView());
+  }
 }
 
 // Markup eines Kapitels: Kopf, Scrolly aus Grafik und Schritten, danach der Grenzen-Abschnitt.
