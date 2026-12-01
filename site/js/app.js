@@ -210,6 +210,7 @@ async function eigMap(ids) { return lader.adressenKurz(ids); }
 
 async function sucheAusfuehren() {
   try {
+    karte.schliessePopup();   // das Popup gehört zur vorigen Suche (B19); gilt auch für „Suche leeren“
     sidebar.markiereVergleich(zustand.vergleich, FARBEN.gruppen);
     if (!auswahl) { ergebnis = null; karte.setzeTreffer(null); await zeigeInhalt(); zeichneLegende(); return; }
     ergebnis = await treffer(auswahl, lader);
@@ -228,6 +229,7 @@ async function sucheAusfuehren() {
 
 async function waehleVorschlag(v) {
   sidebar.setzeVorschlaege(null);
+  karte.schliessePopup();   // B19: auch Person/Firma öffnen ein neues Haus, das alte Popup ist veraltet
   sidebar.suche.value = v.text;
   if (v.art === "person" || v.art === "firma") { setzeZustand({ q: v.text, id: v.adressId, vergleich: [], beruf: "" }, true, true); return oeffneHaus(v.adressId, v.eintragId); }
   if (v.art === "beruf") return setzeZustand({ q: "", vergleich: [], beruf: v.beruf }, true);
