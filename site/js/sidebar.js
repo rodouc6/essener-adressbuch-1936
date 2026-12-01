@@ -85,9 +85,19 @@ export class Sidebar {
       </details>`;
   }
 
+  // Gewählter Stadtteil (B68): Name, Zahl und was man jetzt tun kann, statt einer stummen Karte; „Filter aufheben“ daneben.
+  _stadtteilHtml(z) {
+    if (!z.stadtteil) return "";
+    const s = this.stadtteile.find((x) => x.name === z.stadtteil);
+    const zahl = s ? ` · ${Number(s.zeilen).toLocaleString("de-DE")} ${Number(s.zeilen) === 1 ? "Eintrag" : "Einträge"}` : "";
+    return `<div class="stadtteilzeile"><b>Stadtteil ${esc(z.stadtteil)}</b>${zahl}` +
+      `<p>Die Karte zeigt nur Adressen in diesem Stadtteil. Ein Klick auf einen Punkt öffnet das Haus; oben lässt sich nach Namen, Straßen oder Berufen suchen.</p>` +
+      `<button type="button" data-stadtteil-aus="1">Filter aufheben</button></div>`;
+  }
+
   zeigeSuche(z) {
     this.pills.innerHTML = this._pillsHtml(z);
-    this.inhalt.innerHTML = this._filterHtml(z) +
+    this.inhalt.innerHTML = this._stadtteilHtml(z) + this._filterHtml(z) +
       `<div class="hinweis">Tippe einen Namen, eine Straße, eine Firma, einen Beruf oder eine Gewerberubrik. ${esc(LUECKE_KURZ)}</div>`;
     this._filterEreignisse(z);
   }
@@ -303,6 +313,7 @@ export class Sidebar {
   _klick(ev) {
     const t = ev.target;
     if (t.closest("[data-zurueck]")) return this.a.onZurueck();
+    if (t.closest("[data-stadtteil-aus]")) return this.a.onZustand({ stadtteil: "" });
     if (t.closest("[data-mehr]")) return this._mehrZeilen();
     if (t.closest("[data-export]")) return this.a.onExport();
     const neu = t.closest("[data-q]"); if (neu) return this.a.onSuche(neu.dataset.q);
