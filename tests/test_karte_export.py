@@ -1062,7 +1062,7 @@ def test_themen_definitionen_tragen_baum_und_berufe_faerben_nach_stellung():
     assert b["farbe"]["feld"] == "stellung" and b["schalter"]["feld"] == "stellung"
     assert b["schalter"]["klassen"] == ["arbeiter", "angestellte", "beamte", "selbstaendige", "freie_berufe", "unternehmer", "kaufleute", "ohne_erwerb", "unbestimmt", "gemischt", "ungeprueft"]
     assert set(b["farbe"]["werte"]) == set(b["schalter"]["klassen"]) - {"ungeprueft"}
-    assert b["farbe"]["werte"]["kaufleute"] == "#4b5563" and b["farbe"]["sonst"] == "#c8c8c8"
+    assert b["farbe"]["werte"]["kaufleute"] == "#111827" and b["farbe"]["sonst"] == "#c8c8c8"
     assert all(themen[t].get("baum") is True for t in ("besitz", "bergbau", "berufe"))
     assert "eigentuemerliste" not in themen["besitz"].get("zusatz", {})
     assert all("Kästchen" not in themen[t]["text"] for t in ("besitz", "bergbau", "berufe"))
