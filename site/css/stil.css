@@ -166,7 +166,11 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
   .sidebar[data-stufe="griff"] { height: 120px; }
   .sidebar[data-stufe="halb"] { height: 45vh; }
   .sidebar[data-stufe="voll"] { height: 92vh; }
-  .griff { display: block; flex-shrink: 0; width: 40px; height: 5px; border-radius: 3px; background: #bbb; margin: 8px auto 0; cursor: grab; }
+  /* Griff als Knopf über die ganze Blattbreite, 44 px hoch; der sichtbare Balken ist ::before (B49). */
+  .griff { display: block; flex-shrink: 0; position: relative; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 14px 14px 0 0; background: none; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  .griff::before { content: ""; position: absolute; left: 50%; top: 12px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: #9ca3af; }
+  .griff:focus-visible { outline: 2px solid var(--blau); outline-offset: -3px; }
+  .suchfeld { padding-top: 0; }
   .ebenenfeld { right: 0; top: 76px; }
   .legende { display: none; }
   .legende.offen { display: block; bottom: auto; top: 60px; right: 56px; }

@@ -5,8 +5,7 @@ import { nennerText } from "./formen/skalen.js";
 import { vergleichsleisteHtml, gruppenZuordnung } from "./vergleich.js";
 import { baumHtml, kopfHtml, grundlageHtml } from "./themenbaum.js";
 import { LUECKE_KURZ, lueckeHinweisHtml } from "./luecke.js";
-
-const STUFEN = ["griff", "halb", "voll"];
+import { naechsteStufe, stufeFuerTaste, stufeNachZug, stufenHoehen, griffBeschriftung } from "./blatt.js";
 const BUCHTEIL_TITEL = {
   I: "Teil I des Adressbuchs (Einwohner) auf der Karte ein- oder ausblenden; ein Teil bleibt immer an",
   II: "Teil II des Adressbuchs (Häuser und Eigentümer) auf der Karte ein- oder ausblenden; ein Teil bleibt immer an",
@@ -27,7 +26,7 @@ export class Sidebar {
     this.suche = el.querySelector("#suche");
     this.stadtteile = []; this.berufe = [];
     this.baumZustand = { offen: null, alle: null };   // Klappzustand des Themenbaums — nicht in der URL (Spec Themenbaum §2)
-    el.querySelector("#griff").addEventListener("click", () => this.naechsteStufe());
+    this._griffBedienen(el.querySelector("#griff"));
     this.themenkopf.addEventListener("click", (ev) => this._themenKlick(ev));
     this.themenkopf.addEventListener("change", (ev) => {
       const cb = ev.target.closest("[data-klasse]"); if (!cb || !this._thema) return;
@@ -44,8 +43,56 @@ export class Sidebar {
     });
   }
 
-  setzeStufe(s) { this.el.dataset.stufe = s; }
-  naechsteStufe() { const i = STUFEN.indexOf(this.el.dataset.stufe); this.setzeStufe(STUFEN[(i + 1) % STUFEN.length]); }
+  // vomNutzer: Griff getippt, gezogen oder per Taste bedient — app.js setzt die Stufe dann nicht mehr von sich aus (B58).
+  setzeStufe(s, vomNutzer = false) {
+    this.el.dataset.stufe = s;
+    const g = this.el.querySelector("#griff");
+    if (g) { g.setAttribute("aria-expanded", String(s !== "griff")); g.setAttribute("aria-label", griffBeschriftung(s)); }
+    if (vomNutzer && this.a.onStufeVomNutzer) this.a.onStufeVomNutzer(s);
+  }
+  naechsteStufe() { this.setzeStufe(naechsteStufe(this.el.dataset.stufe), true); }
+
+  // Griff (B49): ein echter Knopf über die ganze Breite (44 px hoch). Tippen, Enter und Leertaste schalten weiter,
+  // ↑/↓/Pos1/Ende wählen gezielt, Ziehen (Pointer Events) lässt das Blatt dem Finger folgen und rastet beim Loslassen
+  // ein. touch-action: none am Griff (stil.css) hält Seitenscrollen und Kartengesten heraus; der Zeiger wird
+  // eingefangen, damit die Karte unter dem Finger nichts abbekommt.
+  _griffBedienen(g) {
+    if (!g) return;
+    this.setzeStufe(this.el.dataset.stufe);
+    let zug = null, nachZug = false;
+    g.addEventListener("click", () => { if (nachZug) { nachZug = false; return; } this.naechsteStufe(); });
+    g.addEventListener("keydown", (ev) => {
+      const s = stufeFuerTaste(this.el.dataset.stufe, ev.key);
+      if (s) { ev.preventDefault(); this.setzeStufe(s, true); }
+    });
+    g.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0) return;
+      zug = { id: ev.pointerId, y: ev.clientY, start: this.el.dataset.stufe, hoehe: this.el.getBoundingClientRect().height, bewegt: false };
+      nachZug = false;
+      try { g.setPointerCapture(ev.pointerId); } catch { /* ältere Browser: ohne Einfangen */ }
+    });
+    g.addEventListener("pointermove", (ev) => {
+      if (!zug || ev.pointerId !== zug.id) return;
+      const dy = ev.clientY - zug.y;
+      if (!zug.bewegt && Math.abs(dy) < 6) return;
+      zug.bewegt = true;
+      const max = stufenHoehen(innerHeight).voll;
+      this.el.style.transition = "none";
+      this.el.style.height = `${Math.round(Math.min(Math.max(zug.hoehe - dy, 60), max))}px`;
+    });
+    const ende = (ev) => {
+      if (!zug || ev.pointerId !== zug.id) return;
+      const z = zug; zug = null;
+      if (!z.bewegt) return;   // kein Zug: das folgende click schaltet weiter
+      this.el.style.transition = ""; this.el.style.height = "";
+      // Abbruch durch den Browser zählt nicht als Wunsch: zurück auf die Ausgangsstufe.
+      this.setzeStufe(ev.type === "pointercancel" ? z.start : stufeNachZug(z.start, ev.clientY - z.y, stufenHoehen(innerHeight)), true);
+      nachZug = ev.type === "pointerup";   // Maus: nach dem Loslassen folgt noch ein click, der sonst weiterschalten würde
+      if (nachZug) setTimeout(() => { nachZug = false; }, 400);
+    };
+    g.addEventListener("pointerup", ende);
+    g.addEventListener("pointercancel", ende);
+  }
   setzeFilteroptionen(stadtteile, berufe) { this.stadtteile = stadtteile || []; this.berufe = berufe || []; }
 
   // plus: mindestens ein Eigentümer ist gewählt — Eigentümer-Vorschläge fügen dann hinzu statt zu ersetzen (Spec 2026-09-29 §6).

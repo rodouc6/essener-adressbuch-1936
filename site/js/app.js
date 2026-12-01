@@ -13,6 +13,7 @@ import { FARBEN, PLAN_FREIGEGEBEN, STILE } from "./konfig.js";
 import { ladeThema, themenListe, themaQuelleFuer } from "./themen.js";
 import { csvAusTreffern, herunterladen } from "./exportcsv.js";
 import { sortiereNachHausnummer, zerlegeAdresse, strassenKandidaten, strassenPool, findeHausnummer } from "./strassenwahl.js";
+import { stufenHoehen } from "./blatt.js";
 
 const lader = new Lader();
 // PLAN_FREIGEGEBEN sperrt die Stadtplan-1935-Ebene hart, auch gegen einen ?plan=1-Link (C1); seit der
@@ -54,7 +55,7 @@ const mobil = () => matchMedia("(max-width: 899px)").matches;
 // gleich danach gesetzt wird und die Höhe per CSS-Übergang wächst.
 function kartenRand(stufe = sidebar.el.dataset.stufe) {
   if (!mobil()) return { left: sidebar.el.getBoundingClientRect().width };
-  return { bottom: { griff: 120, halb: 0.45 * innerHeight, voll: 0.92 * innerHeight }[stufe] || 0 };
+  return { bottom: stufenHoehen(innerHeight)[stufe] || 0 };
 }
 
 // Kurzer Hinweis über der Karte (B22), verschwindet nach 6 s; role=status, damit Screenreader ihn vorlesen.
@@ -82,6 +83,7 @@ const sidebar = new Sidebar(document.getElementById("sidebar"), lader, {
   onExport: () => exportiere(),
   onVergleich: (s, umschalten) => vergleichWaehlen(s, umschalten),
   onKlassen: (klassen) => setzeZustand({ klassen }, false),
+  onStufeVomNutzer: () => { stufeVomNutzer = true; },   // Griff getippt, gezogen oder per Taste (B49, B58)
 });
 // Debughilfe für Sichtprüfungen (Playwright): ?debug=1 legt die Karte auf window.
 const karte = new Karte("karte", zustand, {
@@ -515,7 +517,6 @@ let vorschlagLauf = 0;
 function verwirfVorschlaege() { clearTimeout(timer); vorschlagLauf++; sidebar.setzeVorschlaege(null); }
 // Hat die Nutzerin das Blatt schon selbst bewegt oder ins Suchfeld getippt, setzt start() die Stufe nicht mehr (B58).
 let stufeVomNutzer = false;
-document.getElementById("griff").addEventListener("click", () => { stufeVomNutzer = true; });
 // Nur mit q aus dem Link überschreiben (B14): wer tippt, bevor dieses Modul geladen ist (langsames Netz), behält seinen Text.
 // Bei genau einer Vergleichsgruppe trägt sucheAusfuehren() deren Namen ein.
 if (zustand.q) sidebar.suche.value = zustand.q;
