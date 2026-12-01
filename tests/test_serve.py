@@ -305,3 +305,29 @@ def test_zuordnung_post_gewerbe(server):
     with pytest.raises(urllib.error.HTTPError) as e:
         post(url + "/kuratierung/gewerbe.csv", {"zeilen": [dict(rubrik="Bäcker", gruppe="lebensmittel", art="adel")]})
     assert e.value.code == 400
+
+
+def test_ux_entscheidung_legt_datei_an_und_ersetzt_nach_befund(server):
+    url, _ = server
+    ziel = Handler.wurzel / "docs" / "ux_entscheidungen.csv"
+    zeile = {"befund": "B59", "ids": "BF-01", "titel": "Tastatur", "bereich": "Barrierefreiheit",
+             "schweregrad": "4", "entscheidung": "umsetzen", "notiz": "zuerst, mit Fokus", "commit": ""}
+    with post(url + "/speichern/ux_entscheidungen.csv", {"zeile": zeile}) as r:
+        assert r.status == 200
+    with post(url + "/speichern/ux_entscheidungen.csv", {"zeile": zeile | {"entscheidung": "später"}}) as r:
+        assert r.status == 200
+    rows = lies(ziel)
+    assert len(rows) == 1 and rows[0]["entscheidung"] == "später" and rows[0]["notiz"] == "zuerst, mit Fokus"
+    assert rows[0]["bearbeiter"] == "christos" and rows[0]["datum"]
+    assert list(rows[0].keys())[0] == "befund"
+
+
+@pytest.mark.parametrize("zeile", [{"befund": "B59", "entscheidung": "vielleicht"},
+                                   {"befund": "../x", "entscheidung": "umsetzen"},
+                                   {"befund": "B5", "entscheidung": ""}])
+def test_ux_entscheidung_lehnt_fremdes_ab(server, zeile):
+    url, _ = server
+    with pytest.raises(urllib.error.HTTPError) as e:
+        post(url + "/speichern/ux_entscheidungen.csv", {"zeile": zeile})
+    assert e.value.code == 400
+    assert not (Handler.wurzel / "docs" / "ux_entscheidungen.csv").exists()

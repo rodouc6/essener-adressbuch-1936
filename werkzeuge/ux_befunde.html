@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Sichtung der UI/UX-Befunde</title>
+<!--
+  Sichtung der Befunde aus ux-analyse/bericht.md (lokal, nicht im Repo).
+  Start: python3 werkzeuge/serve.py → http://localhost:8765/werkzeuge/ux_befunde.html
+  Daten: ux-analyse/sichtung/befunde.json (erzeugt von ux-analyse/skripte/BER/sichtung_daten.py)
+  Speichert jede Entscheidung sofort nach docs/ux_entscheidungen.csv (POST /speichern/ux_entscheidungen.csv).
+-->
+<style>
+html,body{height:100%;margin:0;font:14px/1.45 system-ui,sans-serif;color:#222}
+body{display:grid;grid-template-rows:auto 1fr;grid-template-columns:340px 1fr;height:100vh}
+header{grid-column:1/3;display:flex;gap:14px;align-items:center;padding:6px 12px;background:#f3f3f3;border-bottom:1px solid #ccc;flex-wrap:wrap}
+header .status{margin-left:auto;color:#555}header .status.fehler{color:#b00020;font-weight:600}
+nav{overflow:auto;border-right:1px solid #ccc;font-size:13px}
+nav div{padding:4px 8px;cursor:pointer;border-bottom:1px solid #f0f0f0;display:grid;grid-template-columns:34px 18px 1fr auto;gap:6px;align-items:baseline}
+nav div:hover{background:#f7f7f7}nav div.aktiv{background:#fff7d6}
+nav .nr{font-weight:600}nav .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav .e{font-size:11px;padding:0 5px;border-radius:3px}
+nav .grp{background:#e5e7eb;font-weight:600;cursor:default;display:block;color:#444;font-size:12px}
+.s4{color:#fff;background:#991b1b}.s3{color:#fff;background:#c2410c}.s2{background:#fde68a}.s1,.s0{background:#e5e7eb}
+.sg{display:inline-block;min-width:16px;text-align:center;border-radius:3px;font-size:11px;font-weight:600}
+.e-umsetzen{background:#d1fae5;color:#065f46}.e-später{background:#dbeafe;color:#1e40af}
+.e-ablehnen{background:#fee2e2;color:#991b1b}.e-datenfrage{background:#ede9fe;color:#5b21b6}
+main{overflow:auto;padding:12px 18px 40px}
+h1{font-size:18px;margin:0 0 4px}
+.meta{color:#555;font-size:13px;margin-bottom:8px}.meta span{margin-right:12px}
+.marke{display:inline-block;padding:0 6px;border-radius:3px;font-size:12px;margin-right:4px;background:#fef3c7}
+.marke.unv{background:#fee2e2}
+.entscheid{position:sticky;top:-12px;background:#fff;padding:8px 0;border-bottom:1px solid #eee;z-index:2;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.entscheid button{padding:5px 12px;border:1px solid #999;border-radius:4px;background:#fff;cursor:pointer;font:inherit}
+.entscheid button.an{outline:3px solid #111;outline-offset:1px}
+.entscheid button[data-e=umsetzen]{background:#d1fae5}.entscheid button[data-e="später"]{background:#dbeafe}
+.entscheid button[data-e=ablehnen]{background:#fee2e2}.entscheid button[data-e=datenfrage]{background:#ede9fe}
+.entscheid textarea{flex:1 1 320px;height:44px;font:inherit;box-sizing:border-box}
+dl{display:grid;grid-template-columns:140px 1fr;gap:6px 14px;margin:10px 0}
+dt{color:#666;font-size:13px}dd{margin:0}
+code{background:#f3f4f6;padding:0 3px;border-radius:3px;font-size:12.5px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#666;margin:16px 0 6px}
+.bilder{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.bilder figure{margin:0;border:1px solid #ddd;border-radius:4px;overflow:hidden;background:#fafafa}
+.bilder img{width:100%;max-height:340px;object-fit:contain;display:block;cursor:zoom-in;background:#eee}
+.bilder figcaption{font-size:11px;color:#555;padding:3px 6px;word-break:break-all}
+#gross{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:10;cursor:zoom-out}
+#gross img{max-width:96vw;max-height:94vh}
+.hilfe{font-size:12px;color:#666}
+.leer{color:#888;padding:20px}
+</style></head>
+<body>
+<header>
+  <b>UI/UX-Befunde</b>
+  <span id="fortschritt"></span>
+  <label>Zeigen <select id="art"><option value="B">Hauptbefunde (verifiziert)</option><option value="K">Hinweise (nicht verifiziert)</option><option value="">alle</option></select></label>
+  <label>Bereich <select id="bereich"><option value="">alle</option></select></label>
+  <label>Reihenfolge <select id="sort"><option value="bericht">wie im Bericht</option><option value="prio">Top-10, Quick Wins, dann Schweregrad</option><option value="schwere">Schweregrad</option></select></label>
+  <label><input type="checkbox" id="nurOffen"> nur offene</label>
+  <span class="hilfe">↑/↓ blättern · 1 umsetzen · 2 später · 3 ablehnen · 4 Datenfrage · 0 zurücksetzen</span>
+  <span class="status" id="status"></span>
+</header>
+<nav id="liste"></nav>
+<main id="detail"><div class="leer">Lade …</div></main>
+<div id="gross"><img alt=""></div>
+<script>
+const UX = "../ux-analyse/";
+const ENTSCHEIDUNGEN = ["umsetzen", "später", "ablehnen", "datenfrage"];
+const TASTE = { "1": "umsetzen", "2": "später", "3": "ablehnen", "4": "datenfrage", "0": "" };
+let befunde = [], ansicht = [], aktiv = null;
+const stand = {};   // befund -> {entscheidung, notiz, commit}
+const $ = (id) => document.getElementById(id);
+
+function esc(t) { return String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function text(t) {
+  if (!t) return "–";
+  return esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/\[\[([A-Z]+[0-9]*-\d+)(\|[^\]]*)?\]\]/g, "$1").replace(/\n\s*/g, "<br>");
+}
+
+// CSV mit Anführungszeichen (schreib_csv nutzt das csv-Modul von Python)
+function liesCsv(roh) {
+  const zeilen = []; let feld = "", zeile = [], inQ = false;
+  for (let i = 0; i < roh.length; i++) {
+    const c = roh[i];
+    if (inQ) { if (c === '"') { if (roh[i + 1] === '"') { feld += '"'; i++; } else inQ = false; } else feld += c; }
+    else if (c === '"') inQ = true;
+    else if (c === ",") { zeile.push(feld); feld = ""; }
+    else if (c === "\n") { zeile.push(feld); zeilen.push(zeile); zeile = []; feld = ""; }
+    else if (c !== "\r") feld += c;
+  }
+  if (feld || zeile.length) { zeile.push(feld); zeilen.push(zeile); }
+  const [kopf, ...rest] = zeilen;
+  return rest.filter((z) => z.length > 1).map((z) => Object.fromEntries(kopf.map((k, i) => [k, z[i] ?? ""])));
+}
+
+function status(t, fehler = false) { const s = $("status"); s.textContent = t; s.className = "status" + (fehler ? " fehler" : ""); }
+
+function fortschritt() {
+  const zaehle = (p) => { const l = befunde.filter((b) => b.nr[0] === p); return `${l.filter((b) => stand[b.nr]?.entscheidung).length}/${l.length}`; };
+  const je = ENTSCHEIDUNGEN.map((e) => `${e} ${Object.values(stand).filter((s) => s.entscheidung === e).length}`).join(" · ");
+  $("fortschritt").textContent = `gesichtet: Hauptbefunde ${zaehle("B")}, Hinweise ${zaehle("K")} — ${je}`;
+}
+
+function liste() {
+  const art = $("art").value, ber = $("bereich").value, offen = $("nurOffen").checked, sort = $("sort").value;
+  ansicht = befunde.filter((b) => (!art || b.nr[0] === art) && (!ber || b.bereich === ber) && (!offen || !stand[b.nr]?.entscheidung));
+  const prio = (b) => (b.top10 ? b.top10 : b.quickwin ? 20 : 40) * 10 - (b.schweregrad ?? 0);
+  if (sort === "prio") ansicht.sort((a, b) => prio(a) - prio(b) || a.nr.localeCompare(b.nr));
+  if (sort === "schwere") ansicht.sort((a, b) => (b.schweregrad ?? 0) - (a.schweregrad ?? 0) || a.nr.localeCompare(b.nr));
+  let html = "", gruppe = null;
+  for (const b of ansicht) {
+    if (sort === "bericht" && b.bereich !== gruppe) { gruppe = b.bereich; html += `<div class="grp">${esc(gruppe)}</div>`; }
+    const e = stand[b.nr]?.entscheidung || "";
+    html += `<div data-nr="${b.nr}" class="${b.nr === aktiv ? "aktiv" : ""}"><span class="nr">${b.nr}</span>`
+      + `<span class="sg s${b.schweregrad ?? 0}">${b.schweregrad ?? "?"}</span><span class="t" title="${esc(b.titel)}">${esc(b.titel)}</span>`
+      + `<span class="e e-${e}">${e ? esc(e) : ""}</span></div>`;
+  }
+  $("liste").innerHTML = html || `<div class="leer">Nichts mehr offen in dieser Auswahl.</div>`;
+  fortschritt();
+}
+
+function bilder(pfade, unterschrift) {
+  if (!pfade.length) return `<p class="hilfe">keine</p>`;
+  return `<div class="bilder">${pfade.map((p) => `<figure><img loading="lazy" src="${UX + esc(p)}" alt="${esc(unterschrift)}"><figcaption>${esc(p.replace("screenshots/", ""))}</figcaption></figure>`).join("")}</div>`;
+}
+
+function zeige(nr) {
+  const b = befunde.find((x) => x.nr === nr); if (!b) return;
+  aktiv = nr;
+  const s = stand[nr] || {};
+  const marken = [b.top10 ? `<span class="marke">Top-10 · Rang ${b.top10}</span>` : "", b.quickwin ? `<span class="marke">Quick Win</span>` : "",
+    !b.verifiziert ? `<span class="marke unv">nicht verifiziert</span>` : ""].join("");
+  $("detail").innerHTML = `
+    <h1>${b.nr} · ${esc(b.titel)}</h1>
+    <div class="meta">${marken}<span>${esc(b.bereich)}</span><span>Schweregrad <b>${b.schweregrad ?? "?"}</b></span>
+      <span>Reichweite: ${esc(b.reichweite || "–")}</span><span>Aufwand: ${esc(b.aufwand || "–")}</span><span>Konfidenz: ${esc(b.konfidenz || "–")}</span>
+      <span>IDs: ${b.ids.map(esc).join(", ")}</span>${b.nr[0] === "B" ? `<a href="${UX}bericht.html#${b.nr.toLowerCase()}" target="_blank">im Bericht ↗</a>` : ""}</div>
+    <div class="entscheid">
+      ${ENTSCHEIDUNGEN.map((e, i) => `<button data-e="${e}" class="${s.entscheidung === e ? "an" : ""}" title="Taste ${i + 1}">${e}</button>`).join("")}
+      <textarea id="notiz" placeholder="Notiz (wird beim Verlassen des Feldes gespeichert)">${esc(s.notiz || "")}</textarea>
+    </div>
+    <dl>
+      <dt>Betroffen</dt><dd>${text(b.betroffen)}</dd>
+      <dt>Schritte</dt><dd>${text(b.schritte)}</dd>
+      <dt>Erwartet</dt><dd>${text(b.erwartet)}</dd>
+      <dt>Beobachtet</dt><dd>${text(b.beobachtet)}</dd>
+      <dt>${b.verifiziert ? "Verifikation – " + esc(b.urteil) : "Hinweis"}</dt><dd>${text(b.verifikation)}${b.bedingung ? "<br><i>Bedingung:</i> " + text(b.bedingung) : ""}</dd>
+      <dt>Ursache</dt><dd>${text(b.ursache)}</dd>
+      <dt>Vorschlag</dt><dd>${text(b.vorschlag)}</dd>
+      ${b.verwandt ? `<dt>Verwandt</dt><dd>${esc(b.verwandt)}</dd>` : ""}
+      <dt>Protokolle</dt><dd>${b.protokolle.map((p) => `<a href="${UX + p}" target="_blank">${esc(p)}</a>`).join(", ")}${b.messungen.length ? " · Messwerte: " + b.messungen.map((p) => `<a href="${UX + p}" target="_blank">${esc(p.replace("messungen/", ""))}</a>`).join(", ") : ""}</dd>
+    </dl>
+    <h2>Beleg der Verifikation</h2>${b.verifiziert ? bilder(b.beleg_verifikation, "Verifikation") : `<p class="hilfe">nicht verifiziert</p>`}
+    <h2>Beleg des Fundes</h2>${bilder(b.fund, "Fund")}`;
+  $("detail").scrollTop = 0;
+  $("detail").querySelectorAll(".entscheid button").forEach((btn) => btn.onclick = () => entscheide(btn.dataset.e === s.entscheidung ? "" : btn.dataset.e));
+  $("notiz").onchange = () => speichere(nr, { notiz: $("notiz").value });
+  $("detail").querySelectorAll(".bilder img").forEach((img) => img.onclick = () => { $("gross").querySelector("img").src = img.src; $("gross").style.display = "flex"; });
+  document.querySelectorAll("nav div[data-nr]").forEach((d) => d.classList.toggle("aktiv", d.dataset.nr === nr));
+  document.querySelector(`nav div[data-nr="${nr}"]`)?.scrollIntoView({ block: "nearest" });
+  history.replaceState(null, "", "#" + nr);
+}
+
+async function speichere(nr, aenderung) {
+  const b = befunde.find((x) => x.nr === nr);
+  const neu = { entscheidung: "", notiz: "", commit: "", ...stand[nr], ...aenderung };
+  const zeile = { befund: nr, ids: b.ids.join(" "), titel: b.titel, bereich: b.bereich, schweregrad: b.schweregrad ?? "", ...neu };
+  status("speichere …");
+  try {
+    const r = await fetch("/speichern/ux_entscheidungen.csv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ zeile }) });
+    const t = await r.text();
+    if (!r.ok) throw new Error(t);
+    stand[nr] = neu; status(`${nr} gespeichert (${t})`);
+    return true;
+  } catch (e) { status(`Nicht gespeichert: ${e.message}`, true); return false; }
+}
+
+async function entscheide(e) {
+  if (!aktiv) return;
+  const nr = aktiv;
+  const notiz = $("notiz")?.value ?? stand[nr]?.notiz ?? "";
+  if (!(await speichere(nr, { entscheidung: e, notiz }))) return;
+  const i = ansicht.findIndex((b) => b.nr === nr);
+  liste();
+  // weiter zum nächsten Befund der bisherigen Reihenfolge
+  const naechster = e ? (ansicht.find((b, j) => j >= i && b.nr !== nr) || ansicht[0]) : befunde.find((b) => b.nr === nr);
+  if (naechster) zeige(naechster.nr);
+}
+
+function blaettere(d) {
+  const i = ansicht.findIndex((b) => b.nr === aktiv);
+  const n = ansicht[Math.min(Math.max(i + d, 0), ansicht.length - 1)];
+  if (n) zeige(n.nr);
+}
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.target.matches("textarea, input, select")) return;
+  if ($("gross").style.display === "flex") { if (ev.key === "Escape") $("gross").style.display = "none"; return; }
+  if (ev.key === "ArrowDown" || ev.key === "j") { blaettere(1); ev.preventDefault(); }
+  else if (ev.key === "ArrowUp" || ev.key === "k") { blaettere(-1); ev.preventDefault(); }
+  else if (ev.key in TASTE) entscheide(TASTE[ev.key]);
+});
+$("gross").onclick = () => { $("gross").style.display = "none"; };
+$("liste").onclick = (ev) => { const d = ev.target.closest("div[data-nr]"); if (d) zeige(d.dataset.nr); };
+["art", "bereich", "sort", "nurOffen"].forEach((id) => $(id).onchange = () => { liste(); if (ansicht.length && !ansicht.some((b) => b.nr === aktiv)) zeige(ansicht[0].nr); });
+
+(async () => {
+  try {
+    const r = await fetch(UX + "sichtung/befunde.json");
+    if (!r.ok) throw new Error("ux-analyse/sichtung/befunde.json fehlt – erst ux-analyse/skripte/BER/sichtung_daten.py ausführen");
+    befunde = (await r.json()).befunde;
+  } catch (e) { $("detail").innerHTML = `<div class="leer">${esc(e.message)}</div>`; return; }
+  const c = await fetch("../docs/ux_entscheidungen.csv");
+  if (c.ok) for (const z of liesCsv(await c.text())) stand[z.befund] = { entscheidung: z.entscheidung, notiz: z.notiz, commit: z.commit };
+  for (const b of [...new Set(befunde.map((b) => b.bereich))].sort()) $("bereich").insertAdjacentHTML("beforeend", `<option>${esc(b)}</option>`);
+  liste();
+  const start = location.hash.slice(1);
+  zeige(befunde.some((b) => b.nr === start) ? start : ansicht[0]?.nr);
+})();
+</script>
+</body></html>

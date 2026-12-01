@@ -31,6 +31,10 @@ Liefert das Projektverzeichnis statisch aus und nimmt entgegen:
   Zuordnungswerkzeugs (werkzeuge/zuordnung.html); ersetzt nach Schlüssel `rubrik`, setzt
   bearbeiter=christos und datum. (gruppen.csv entfiel 2026-09-25: Berufsgruppen = OhdAB-Hauptgruppen.) 400 bei unbekanntem Schlüssel, unbekanntem
   Vokabular (gruppe/art), geprueft ∉ {ja, leer} oder geprueft=ja mit leerem Feld.
+- POST /speichern/ux_entscheidungen.csv — eine Zeile ({"zeile": {befund, ids, titel, bereich,
+  schweregrad, entscheidung, notiz, commit}}) aus der Sichtung der UI/UX-Befunde
+  (werkzeuge/ux_befunde.html); ersetzt nach Schlüssel `befund`, legt docs/ux_entscheidungen.csv bei
+  Bedarf an, setzt bearbeiter=christos und datum. 400 bei unbekannter Befundnummer oder Entscheidung.
 - GET /reverse?lat=&lon= — Reverse-Geocoding über das lokale Nominatim (NOMINATIM_URL),
   liefert dessen JSON-Antwort weiter (Stadtteil-Vorschlag im Sichtungswerkzeug).
 - GET mit Range-Header — Teilstücke für PMTiles (site/daten/adressen.pmtiles).
@@ -62,6 +66,10 @@ FELDER = ["stufe", "strasse_roh", "hausnr", "hausnr_zusatz", "stadtteil", "stras
 URTEILE = {"", "richtig", "falsche_strasse", "falsche_nummer", "falscher_stadtteil", "unklar"}
 _ZIEL = re.compile(r"^/speichern/(stichprobe_[A-Za-z0-9_-]+\.csv)$")
 _KURATIERUNG = re.compile(r"^/kuratierung/(strassen_1935|strassen_zuordnung)\.csv$")
+# Sichtung der UI/UX-Befunde (werkzeuge/ux_befunde.html): B01–B85 Hauptbefunde, K01… Hinweise.
+UX_FELDER = ["befund", "ids", "titel", "bereich", "schweregrad", "entscheidung", "notiz", "bearbeiter", "datum", "commit"]
+UX_ENTSCHEIDUNGEN = {"", "umsetzen", "später", "ablehnen", "datenfrage"}
+UX_BEFUND = re.compile(r"[BK]\d{2}")
 
 # Grober Rahmen um das Stadtgebiet: ein Klick außerhalb ist ein Versehen, kein Beleg.
 ESSEN_RAHMEN = ((51.30, 51.58), (6.85, 7.20))
@@ -299,6 +307,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._antwort(502, f"Nominatim nicht erreichbar: {e}")
 
     def do_POST(self) -> None:
+        if self.path == "/speichern/ux_entscheidungen.csv":
+            return self._ux()
         if self.path == "/kuratierung/eigentuemer.csv":
             return self._eigentuemer()
         if self.path == "/kuratierung/berufe.csv":
@@ -434,6 +444,24 @@ class Handler(SimpleHTTPRequestHandler):
         n = upsert_viele(pfad, voll, t["schluessel"], t["felder"])
         self._antwort(200, f"{tabelle}.csv: {n} Zeilen")
 
+    def _ux(self) -> None:
+        try:
+            koerper = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))))
+            z = koerper["zeile"]; assert isinstance(z, dict)
+        except (ValueError, KeyError, TypeError, AssertionError):
+            return self._antwort(400, "ungültiger Inhalt")
+        befund = str(z.get("befund", "")).strip()
+        entscheidung = str(z.get("entscheidung", "")).strip()
+        if not UX_BEFUND.fullmatch(befund):
+            return self._antwort(400, f"unbekannte Befundnummer: {befund!r}")
+        if entscheidung not in UX_ENTSCHEIDUNGEN:
+            return self._antwort(400, f"unbekannte Entscheidung: {entscheidung!r}")
+        pfad = self.wurzel / "docs" / "ux_entscheidungen.csv"
+        if not pfad.exists():
+            schreib_csv(pfad, [], UX_FELDER)
+        n = upsert(pfad, {**z, "bearbeiter": "christos", "datum": datetime.date.today().isoformat()}, ("befund",))
+        self._antwort(200, f"ux_entscheidungen.csv: {n} Zeilen")
+
     def log_message(self, fmt, *args):  # nur Speichervorgänge und Fehler ins Terminal
         if self.command == "POST" or (len(args) > 1 and not str(args[1]).startswith(("2", "3"))):
             super().log_message(fmt, *args)
@@ -442,7 +470,7 @@ class Handler(SimpleHTTPRequestHandler):
 def main(port: int) -> None:
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     print(f"http://localhost:{port}/werkzeuge/pruefung.html  ·  /werkzeuge/sichtung.html  ·  /werkzeuge/eigentuemer.html  ·  "
-          "/werkzeuge/zuordnung.html?tabelle=gewerbe  (Strg+C beendet)")
+          "/werkzeuge/zuordnung.html?tabelle=gewerbe  ·  /werkzeuge/ux_befunde.html  (Strg+C beendet)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
