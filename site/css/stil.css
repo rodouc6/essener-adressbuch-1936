@@ -50,7 +50,9 @@ a { color: var(--blau); }
 .ebenenfeld .prozent { min-width: 36px; text-align: right; color: var(--grau); }
 .legende { position: fixed; z-index: 4; right: 10px; bottom: 28px; background: #fff; border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.2); max-width: 220px; }
 .legende .zeile { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
-.legende .punkt { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.legende .punkt { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+.legende .zeile.form { flex-wrap: wrap; column-gap: 4px; color: var(--grau); }   /* Präzision als Form in Grau (B29) */
+.legende .zeile.form .paar { display: inline-flex; align-items: center; gap: 6px; }
 .legende .punkt.ungenau { background: none !important; border: 2px dashed currentColor; }
 .legende .punkt.ring { background: none !important; border: 2px solid #111827; }
 .legende label.schalter { cursor: pointer; } .legende label.schalter input { margin: 0 2px 0 0; }

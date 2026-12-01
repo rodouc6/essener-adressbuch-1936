@@ -1,0 +1,51 @@
+// Kartenlegende der Punkte (B29): zeigt die Farben, die die Karte gerade zeichnet — Themenklassen, Treffer bzw.
+// Vergleichsgruppen mit Nummer, Grundfarbe —, die Präzision nur als neutrale Form. Rein und ohne DOM: app.js rendert.
+// Zeilen: { art: "titel"|"punkt"|"gruppe"|"ring"|"skala"|"text", text, farbe?, form?: "voll"|"ungenau", nr?, stufen? }
+import { FARBEN, EBENEN } from "./konfig.js";
+import { schalterKlassen } from "./themen.js";
+import { anzeigeFuer } from "./kategorien.js";
+
+export const PRAEZ_GRAU = "#6b7280";
+
+// Klassen, die ein Kategorien-Thema gerade färbt: mit Schaltern die eingeschalteten (Reihenfolge des Themas), ohne Schalter
+// alle Farbwerte plus „ungeprüft“ (sonst-Farbe) — wie der Themenbaum.
+export function themaKlassen(thema, klassen = "") {
+  const f = thema.farbe || {}, werte = f.werte || {}, sonst = f.sonst || "#c8c8c8";
+  const namen = anzeigeFuer(f.feld);
+  const liste = thema.schalter ? schalterKlassen(thema, klassen) : [...Object.keys(werte), "ungeprueft"];
+  return liste.map((k) => ({ klasse: k, farbe: werte[k] || sonst, text: thema.schalter?.namen?.[k] || namen[k] || k }));
+}
+
+// mehrfach: Zahl der Häuser in mehreren Vergleichsgruppen (vergleich.js mehrfachZahl).
+export function punktLegende({ thema = null, klassen = "", ergebnis = null, ebene = ["I", "II", "III"], mehrfach = 0 } = {}) {
+  const z = [];
+  // Treffer nur, wenn es welche gibt: bei 0 Treffern zeichnet die Karte alle Punkte wie ohne Suche (Nebenbefund Paket 2).
+  const treffer = !!(ergebnis && ergebnis.adressIds && ergebnis.adressIds.length);
+  const f = thema && thema.farbe;
+  if (f && f.art === "einfach") z.push({ art: "punkt", farbe: treffer ? FARBEN.gedimmt : f.wert, form: "voll", text: thema.legende || thema.titel });
+  else if (f && f.art === "skala") z.push({ art: "skala", stufen: f.stufen.map(([, c]) => c), text: thema.legende || thema.titel });
+  else if (f && f.art === "kategorien") {
+    z.push({ art: "titel", text: `Thema ${thema.titel}` });
+    if (treffer) z.push({ art: "text", text: "Themenfarben ruhen, solange Treffer markiert sind; die Häuser des Themas sind grau." });
+    else {
+      const k = themaKlassen(thema, klassen);
+      if (!k.length) z.push({ art: "punkt", farbe: f.sonst || "#c8c8c8", form: "voll", text: "keine Klasse gewählt: alle Häuser des Themas" });
+      for (const x of k) z.push({ art: "punkt", farbe: x.farbe, form: "voll", text: x.text });
+    }
+  } else if (!treffer) {
+    const farbe = ebene.length === 1 ? FARBEN[ebene[0]] : FARBEN.neutral;
+    z.push({ art: "punkt", farbe, form: "voll", text: `Adresse (${ebene.map((e) => EBENEN[e]).join(", ")})` });
+  }
+  if (treffer && ergebnis.gruppen) {
+    ergebnis.gruppen.forEach((g, i) => z.push({ art: "gruppe", nr: i + 1, farbe: g.farbe, text: g.name }));
+    if (mehrfach) z.push({ art: "ring", text: "in mehreren Gruppen" });
+  } else if (treffer) z.push({ art: "punkt", farbe: FARBEN.treffer, form: "voll", text: "Suchtreffer" });
+  // Präzision als Form in neutralem Grau (B29): die Farbe gehört dem Thema bzw. den Treffern.
+  // Eine Zeile mit Vorsatz „Form:“, damit das Grau nicht als weitere Farbklasse gelesen wird (unbestimmt ist auch grau).
+  z.push({ art: "form", farbe: PRAEZ_GRAU, text: "Form:", voll: "hausgenau", ungenau: "nur straßengenau / Stadtplan 1935" });
+  // Themenkacheln zeichnen unter Zoom 14 gleich große Punkte (RADIUS_THEMA), darüber nach Einträgen wie die Grundkarte.
+  // Während einer Suche richtet sich die Größe der Treffer nach den Treffern im Haus, die übrigen Punkte sind klein und grau (B21, B43).
+  z.push({ art: "text", text: treffer ? "Größe = Zahl der Treffer im Haus; übrige Adressen klein und grau"
+    : thema ? "Größe = Zahl der Einträge ab Zoom 14, darunter gleich groß" : "Größe = Zahl der Einträge" });
+  return z;
+}

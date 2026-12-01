@@ -4,7 +4,9 @@ import { Sidebar } from "./sidebar.js";
 import { vorschlaege, treffer, leerHilfe, strasse as strassenVorschlag, strassenHaeuser } from "./suche.js";
 import { liesZustand, schreibeZustand, MAX_VERGLEICH, schluesselliste, startStufe } from "./zustand.js";
 import { mehrfachZahl, trefferGeoJson } from "./vergleich.js";
-import { popupHtml, esc, heutigeAdresse } from "./popup.js";
+import { popupHtml, esc, heutigeAdresse, gruppenMarke } from "./popup.js";
+import { punktLegende } from "./legende.js";
+import { hell } from "./kontur.js";
 import { steuerungHtml, abweichend } from "./steuerung.js";
 import { dekodiereOderNull } from "./ansicht.js";
 import { ladeEbenen, werteJeEinheit } from "./daten_ebenen.js";
@@ -502,28 +504,16 @@ function zeichneLegende() {
     html += `<div class="zeile klein">Adresspunkte treten zurück, solange eine Fläche eingefärbt ist.</div>`;
   }
 
-  // Themen ohne Baum (einfach/skala): eine Farbzeile. Schalter und Kategorien stehen im Themenbaum der Sidebar (Spec Themenbaum §5).
-  if (themaAktiv && themaAktiv.farbe) {
-    const farbe = themaAktiv.farbe;
-    if (farbe.art === "einfach") {
-      html += `<div class="zeile"><span class="punkt" style="background:${farbe.wert}"></span> ${esc(themaAktiv.legende)}</div>`;
-    } else if (farbe.art === "skala") {
-      const farbeStufen = farbe.stufen.map(([_, c]) => c);
-      const gradient = farbeStufen.map((c, i) => `${c} ${(i / (farbeStufen.length - 1)) * 100}%`).join(", ");
-      html += `<div class="zeile"><span class="punkt" style="background:linear-gradient(90deg, ${gradient})"></span> ${esc(themaAktiv.legende)}</div>`;
-    }
+  // Punkte (B29): Farben, die die Karte gerade zeichnet — Themenklassen, Treffer bzw. Gruppen mit Nummer —, Präzision als graue Form.
+  for (const z of punktLegende({ thema: themaAktiv, klassen: zustand.klassen, ergebnis, ebene: zustand.ebene, mehrfach: ergebnis && ergebnis.gruppen ? mehrfachZahl(ergebnis.gruppen) : 0 })) {
+    if (z.art === "titel") html += `<div class="zeile"><b>${esc(z.text)}</b></div>`;
+    else if (z.art === "text") html += `<div class="zeile klein">${esc(z.text)}</div>`;
+    else if (z.art === "ring") html += `<div class="zeile"><span class="punkt ring"></span> ${esc(z.text)}</div>`;
+    else if (z.art === "gruppe") html += `<div class="zeile">${gruppenMarke(z.nr - 1, z.farbe)} ${esc(z.text)}</div>`;
+    else if (z.art === "skala") html += `<div class="zeile"><span class="punkt" style="background:linear-gradient(90deg, ${z.stufen.map((c, i) => `${esc(c)} ${(i / (z.stufen.length - 1)) * 100}%`).join(", ")})"></span> ${esc(z.text)}</div>`;
+    else if (z.art === "form") html += `<div class="zeile form"><span class="vorsatz">${esc(z.text)}</span> <span class="paar"><span class="punkt" style="background:${esc(z.farbe)}"></span> ${esc(z.voll)}</span> <span class="paar"><span class="punkt ungenau" style="color:${esc(z.farbe)}"></span> ${esc(z.ungenau)}</span></div>`;
+    else html += `<div class="zeile"><span class="punkt${hell(z.farbe) ? " hell" : ""}" style="background:${esc(z.farbe)}"></span> ${esc(z.text)}</div>`;
   }
-
-  const f = zustand.ebene.length === 1 ? FARBEN[zustand.ebene[0]] : FARBEN.neutral;
-  html += `<div class="zeile"><span class="punkt" style="background:${f}"></span> hausgenau</div>` +
-    `<div class="zeile"><span class="punkt ungenau" style="color:${f}"></span> nur straßengenau / Stadtplan 1935</div>`;
-  if (ergebnis && ergebnis.gruppen) { if (mehrfachZahl(ergebnis.gruppen)) html += `<div class="zeile"><span class="punkt ring"></span> in mehreren Gruppen</div>`; }
-  else if (ergebnis) html += `<div class="zeile"><span class="punkt" style="background:${FARBEN.treffer}"></span> Suchtreffer</div>`;
-  // Themenkacheln zeichnen unter Zoom 14 gleich große Punkte (RADIUS_THEMA), darüber nach Einträgen wie die Grundkarte.
-  // Während einer Suche richtet sich die Größe der Treffer nach den Treffern im Haus, die übrigen Punkte sind verkleinert (B21).
-  const groesse = ergebnis ? "Größe = Zahl der Treffer im Haus; übrige Adressen klein und blass"
-    : themaAktiv ? "Größe = Zahl der Einträge ab Zoom 14, darunter gleich groß" : "Größe = Zahl der Einträge";
-  html += `<div class="zeile">${groesse}</div>`;
   document.getElementById("legende").innerHTML = html;
 }
 
