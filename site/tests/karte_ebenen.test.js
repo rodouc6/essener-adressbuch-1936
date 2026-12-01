@@ -306,3 +306,15 @@ test("Suche aktiv: Treffer mindestens 6 px mit weißem Rand, Grund- und Themenpu
   Karte.prototype.setzeFilter.call(self, { ebene: ["I"], praez: ["haus"], stadtteil: "" });
   assert.ok(!JSON.stringify(a.paint["adressen-haus.circle-radius"]).includes('"min"'));
 });
+
+test("stadtteilRahmen: Rechteck eines Stadtteils bzw. der ganzen Stadt, null bei unbekanntem Namen (B23)", async () => {
+  const { stadtteilRahmen } = await import("../js/karte.js");
+  const geo = { features: [
+    { properties: { id: "Kray" }, geometry: { type: "MultiPolygon", coordinates: [[[[7.0, 51.4], [7.1, 51.45], [7.05, 51.5], [7.0, 51.4]]]] } },
+    { properties: { id: "Werden" }, geometry: { type: "Polygon", coordinates: [[[6.9, 51.3], [6.95, 51.35], [6.9, 51.3]]] } },
+  ] };
+  assert.deepEqual(stadtteilRahmen(geo, "Kray"), [[7.0, 51.4], [7.1, 51.5]]);
+  assert.deepEqual(stadtteilRahmen(geo, ""), [[6.9, 51.3], [7.1, 51.5]]);
+  assert.equal(stadtteilRahmen(geo, "Nirgendwo"), null);
+  assert.equal(stadtteilRahmen(null, "Kray"), null);
+});

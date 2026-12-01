@@ -184,11 +184,11 @@ export class Sidebar {
     const s = t.closest("[data-schluessel]"); if (s) return this.a.onVergleich(s.dataset.schluessel, true);
   }
 
-  // Kurzer Hinweis oben im Inhalt (z. B. „Höchstens fünf Eigentümer“), verschwindet nach 2 s.
-  zeigeHinweis(text) {
+  // Kurzer Hinweis oben im Inhalt (z. B. „Höchstens fünf Eigentümer“), verschwindet nach 2 s (oder nach `dauer` ms).
+  zeigeHinweis(text, dauer = 2000) {
     const el = document.createElement("div"); el.className = "hinweis warn fluechtig"; el.textContent = text;
     this.inhalt.prepend(el);
-    setTimeout(() => el.remove(), 2000);
+    setTimeout(() => el.remove(), dauer);
   }
 
   // Kopf einer aktiven Ansicht (Spec §8). `roh` ist der unveränderte URL-String, damit der Link in

@@ -1,4 +1,4 @@
-import { Karte } from "./karte.js";
+import { Karte, stadtteilRahmen } from "./karte.js";
 import { Lader } from "./daten.js";
 import { Sidebar } from "./sidebar.js";
 import { vorschlaege, treffer } from "./suche.js";
@@ -128,6 +128,7 @@ async function setzeZustand(patch, push, nurKarte = false) {
   // veralteten Warter ab, ohne ihn aufzulösen) — daher nicht awaiten, sonst hängt setzeZustand.
   // Die Karte wendet Filter/Plan/Zechen/Treffer/Auswahl in ebenenAufsetzen() selbst wieder an.
   if (alt.karte !== zustand.karte) { karte.setzeStil(zustand.karte); schreibeKarteSpeicher(zustand.karte); }
+  if (alt.stadtteil !== zustand.stadtteil) passeStadtteilEin();   // B23: Karte folgt der Stadtteilwahl
   if (alt.thema !== zustand.thema) await wendeThemaAn();
   else if (alt.klassen !== zustand.klassen && zustand.thema) {
     // Nur die Schalter: Farbregel neu, Kästchen im Baum nachziehen — kein Neuaufbau von Liste und Themenquelle.
@@ -156,6 +157,17 @@ async function setzeZustand(patch, push, nurKarte = false) {
   }
   else await zeigeInhalt();
   zeichneSteuerung(); zeichneLegende();
+}
+
+// Karte auf den gewählten Stadtteil einpassen, bei „alle Stadtteile“ auf die ganze Stadt (B23). Die Grenzen liegen in
+// stadtteile.geojson (Eigenschaft id = Name wie in der Auswahlliste); ein Ladefehler lässt die Karte stehen.
+async function passeStadtteilEin() {
+  try {
+    const rahmen = stadtteilRahmen(await lader.stadtteilePolygone(), zustand.stadtteil);
+    karte.passeRahmen(rahmen, kartenRand());
+  } catch (fehler) {
+    console.error("Stadtteilgrenzen nicht geladen", fehler);
+  }
 }
 
 async function wendeThemaAn() {
@@ -446,6 +458,13 @@ window.addEventListener("popstate", async () => {
 async function start() {
   await karte.bereit();
   const [st, be, kz] = await Promise.all([lader.stadtteile(), lader.berufe(), lader.kennzahlen()]);
+  // Unbekannter Stadtteil aus der URL (B70): verwerfen statt eine leere Karte mit „alle Stadtteile“ im Filter zu zeigen.
+  let unbekannterStadtteil = "";
+  if (st && zustand.stadtteil && !st.some((s) => s.name === zustand.stadtteil)) {
+    unbekannterStadtteil = zustand.stadtteil;
+    zustand = { ...zustand, stadtteil: "" };
+    schreibeUrl(false);
+  }
   sidebar.setzeFilteroptionen(st, be);
   sidebar.zeigeThemenliste(await themenListe(lader), zustand.thema);
   if (kz) document.getElementById("vermerk").textContent = `Work in progress · Datenstand ${kz.stand} · ${kz.stufen.haus} % hausgenau`;
@@ -469,6 +488,7 @@ async function start() {
   // Die Startstufe steht schon seit dem ersten Zeichnen (Inline-Skript in karte.html); hier nur bei Zurück/Vor neu setzen
   // und nie gegen eine Stufe, die die Nutzerin inzwischen gewählt hat (B58).
   if (!stufeVomNutzer) sidebar.setzeStufe(startStufe(zustand, mobil()));
+  if (unbekannterStadtteil) sidebar.zeigeHinweis(`Stadtteil „${unbekannterStadtteil}“ ist unbekannt – die Karte zeigt alle Stadtteile.`, 8000);
 }
 // Kein Zurücksetzen des eigCache bei "sourcedata" mehr: Punkteigenschaften sind pro Build
 // unveränderlich, egal ob sie aus der Kachel oder der Adressscherbe stammen (Task 13-Review).

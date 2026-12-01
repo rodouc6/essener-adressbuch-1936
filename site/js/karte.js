@@ -48,6 +48,15 @@ export function zechePopupHtml(p) {
   return `<b>${esc(p.name)}</b><br>${esc(p.stadtteil || "")}<br>${jahre}${widerspruch}${plan}${link}`;
 }
 
+// Umgebendes Rechteck [[west, süd], [ost, nord]] der Stadtteilgrenzen (stadtteile.geojson, Eigenschaft id = Name):
+// eines Stadtteils, mit id = "" der ganzen Stadt; null, wenn der Stadtteil fehlt (B23).
+export function stadtteilRahmen(geo, id = "") {
+  let w = Infinity, s = Infinity, o = -Infinity, n = -Infinity;
+  const punkte = (k) => { if (typeof k[0] === "number") { w = Math.min(w, k[0]); o = Math.max(o, k[0]); s = Math.min(s, k[1]); n = Math.max(n, k[1]); } else k.forEach(punkte); };
+  for (const f of (geo && geo.features) || []) if (!id || (f.properties && f.properties.id === id)) if (f.geometry) punkte(f.geometry.coordinates);
+  return Number.isFinite(w) ? [[w, s], [o, n]] : null;
+}
+
 // Grau der Einheiten ohne Farbe (unter min_n oder gar nicht in den Ebenendaten) — wie GRAU in formen/skalen.js.
 const GRAU_KARTE = "#c8c8c8";
 
@@ -499,6 +508,13 @@ export class Karte {
     }
     if (!n) return false;
     this.map.fitBounds(b, { padding: this._polster(rand), maxZoom: 16, duration: 600 });
+    return true;
+  }
+
+  // Auf ein Rechteck [[w, s], [o, n]] einpassen, mit demselben Polster wie passeEin (B23).
+  passeRahmen(rahmen, rand = null) {
+    if (!rahmen) return false;
+    this.map.fitBounds(rahmen, { padding: this._polster(rand), maxZoom: 15, duration: 600 });
     return true;
   }
 
