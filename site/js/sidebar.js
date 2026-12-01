@@ -138,7 +138,8 @@ export class Sidebar {
     const reiter = hv ? hv.teil : ebenen.length === 1 ? ebenen[0] : "auto";
     this._haus = { eig, eintraege, faksimile, gruppen };
     this._hausZeichnen(reiter, hervorgehoben);
-    this.setzeStufe("voll");
+    // „halb“ statt „voll“ (B40): am Handy bleibt das Haus auf der Karte über dem Blatt sichtbar.
+    this.setzeStufe("halb");
   }
 
   _hausZeichnen(reiter, hervorgehoben = null) {

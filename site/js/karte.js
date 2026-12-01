@@ -466,13 +466,29 @@ export class Karte {
     if (this.map.getLayer("zechen")) this.map.setLayoutProperty("zechen", "visibility", an ? "visible" : "none");
   }
 
-  fliegeZu(lngLat, zoom = 16) { this.map.flyTo({ center: lngLat, zoom: Math.max(this.map.getZoom(), zoom), duration: 600 }); }
+  // rand: { top, right, bottom, left } in px, die Sidebar bzw. Blatt verdecken (B20/B40). flyTo bekommt einen Versatz statt
+  // padding: padding bliebe nach der Animation an der Karte hängen und verschöbe die Mitte, die in die URL geschrieben wird.
+  fliegeZu(lngLat, zoom = 16, rand = null) {
+    const r = { top: 0, right: 0, bottom: 0, left: 0, ...rand };
+    this.map.flyTo({ center: lngLat, zoom: Math.max(this.map.getZoom(), zoom), duration: 600, offset: [(r.left - r.right) / 2, (r.top - r.bottom) / 2] });
+  }
+
+  // Polster für fitBounds: 60 px rundum plus der verdeckte Rand; nie so groß, dass keine Fläche zum Einpassen bleibt.
+  _polster(rand = null) {
+    const r = { top: 0, right: 0, bottom: 0, left: 0, ...rand };
+    const p = { top: 60 + r.top, right: 60 + r.right, bottom: 60 + r.bottom, left: 60 + r.left };
+    const c = this.map.getContainer();
+    const w = c.clientWidth || 0, h = c.clientHeight || 0;
+    if (w && p.left + p.right > w - 80) { const s = Math.max(0, w - 80) / (p.left + p.right); p.left *= s; p.right *= s; }
+    if (h && p.top + p.bottom > h - 80) { const s = Math.max(0, h - 80) / (p.top + p.bottom); p.top *= s; p.bottom *= s; }
+    return p;
+  }
 
   _rahmen() { return new maplibregl.LngLatBounds(); }
 
   // Auf die Treffer einpassen. Mit Koordinaten (Kurzindex) ohne Kachelabfrage; sonst nur auf die
   // geladenen Treffer — nicht geladene Kacheln kennen wir nicht → dann kein Zoom.
-  passeEin(adressIds, koordinaten = null) {
+  passeEin(adressIds, koordinaten = null, rand = null) {
     const b = this._rahmen();
     let n = 0;
     if (koordinaten) {
@@ -482,7 +498,7 @@ export class Karte {
       for (const x of this.map.querySourceFeatures("adressen", { sourceLayer: "adressen" })) if (ids.has(x.properties.id)) { b.extend(x.geometry.coordinates); n++; }
     }
     if (!n) return false;
-    this.map.fitBounds(b, { padding: 60, maxZoom: 16, duration: 600 });
+    this.map.fitBounds(b, { padding: this._polster(rand), maxZoom: 16, duration: 600 });
     return true;
   }
 

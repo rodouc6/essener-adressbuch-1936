@@ -49,6 +49,13 @@ let ebenenDaten = null;           // aufgelöste Ebenendaten (für Kennzahlen de
 let ansichtFehler = false;        // ?ansicht= war nicht lesbar
 const eigCache = new Map();       // adressId → Punkteigenschaften (aus Kacheln oder Adressscherbe)
 const mobil = () => matchMedia("(max-width: 899px)").matches;
+// Von Sidebar (Laptop) bzw. Blatt (Handy) verdeckter Kartenrand in px, damit Einpassen und Hinfliegen in der sichtbaren
+// Fläche landen (B20/B40). Blatthöhen wie in stil.css (.sidebar[data-stufe]); die Stufe wird übergeben, weil sie oft erst
+// gleich danach gesetzt wird und die Höhe per CSS-Übergang wächst.
+function kartenRand(stufe = sidebar.el.dataset.stufe) {
+  if (!mobil()) return { left: sidebar.el.getBoundingClientRect().width };
+  return { bottom: { griff: 120, halb: 0.45 * innerHeight, voll: 0.92 * innerHeight }[stufe] || 0 };
+}
 
 // Zeigt einen kurzen Hinweis statt einer hängenden UI, wenn ein Ladepfad scheitert (Task 9-Review).
 function fehlerHinweis(fehler, kontext) {
@@ -219,10 +226,10 @@ async function sucheAusfuehren() {
     if (auswahl.art === "strasse") ergebnis.adressIds = sortiereNachHausnummer(ergebnis.adressIds, eig, auswahl.artName);   // B11
     karte.setzeTreffer(ergebnis.adressIds, ergebnis.gruppen, trefferGeoJson(ergebnis.adressIds, ergebnis.zaehler, ergebnis.gruppen, eig));
     const koordinaten = new Map([...eig.values()].map((e) => [e.id, [e.lon, e.lat]]));
-    if (ergebnis.adressIds.length) karte.passeEin(ergebnis.adressIds, koordinaten);
+    sidebar.setzeStufe("halb");
+    if (ergebnis.adressIds.length) karte.passeEin(ergebnis.adressIds, koordinaten, kartenRand("halb"));
     sidebar.zeigeTreffer(zustand, ergebnis, eig, zustand.q);
     zeichneLegende();
-    sidebar.setzeStufe("halb");
   } catch (fehler) {
     fehlerHinweis(fehler, "Suche fehlgeschlagen");
   }
@@ -283,7 +290,8 @@ async function oeffneHaus(id, eintragId) {
     // Kachel-Position bevorzugt (Kachel bereits geladen); außerhalb des Viewports (Kachel nicht
     // geladen) liefert die Adressscherbe lat/lon als Fallback (Task 13-Review).
     const pos = karte.position(id) || (eig && eig.lon != null && eig.lat != null ? [eig.lon, eig.lat] : null);
-    if (pos) karte.fliegeZu(pos);
+    if (pos) karte.fliegeZu(pos, 16, kartenRand("halb"));   // Hausansicht öffnet in „halb“ (B40)
+    if (mobil()) karte.schliessePopup();   // am Handy läge das Popup sonst halb hinter dem Blatt über dem Haus
     sidebar.zeigeHaus(e, eintraege, eintragId, await lader.faksimile(), zustand.ebene, ergebnis && ergebnis.gruppen);
     sidebar.inhalt.querySelectorAll("[data-schluessel]").forEach((n) => { n.title = knopfTitel(n.dataset.schluessel); });
   } catch (fehler) {

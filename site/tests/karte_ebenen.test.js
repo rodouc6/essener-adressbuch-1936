@@ -183,12 +183,27 @@ test("setzeFilter: Trefferfarbe nach Gruppe, Rot ohne Gruppe; Ring über mehrfac
 test("passeEin mit Koordinaten aus dem Kurzindex braucht keine Kachelabfrage", () => {
   const punkte = []; let fit = null;
   const rahmen = { extend: (p) => punkte.push(p) };
-  const self = { map: { querySourceFeatures: () => { throw new Error("nicht erwartet"); }, fitBounds: (b, o) => { fit = [b, o]; } }, _rahmen: () => rahmen };
+  const self = { map: { querySourceFeatures: () => { throw new Error("nicht erwartet"); }, fitBounds: (b, o) => { fit = [b, o]; }, getContainer: () => ({ clientWidth: 400, clientHeight: 800 }) },
+    _rahmen: () => rahmen, _polster: Karte.prototype._polster };
   const ok = Karte.prototype.passeEin.call(self, ["a", "b", "c"], new Map([["a", [7.0, 51.4]], ["b", [7.1, 51.5]]]));
   assert.equal(ok, true);
   assert.deepEqual(punkte, [[7.0, 51.4], [7.1, 51.5]]);     // c fehlt im Kurzindex → übersprungen
   assert.equal(fit[0], rahmen); assert.equal(fit[1].maxZoom, 16);
   assert.equal(Karte.prototype.passeEin.call(self, ["c"], new Map()), false);
+  // B20: verdeckter Rand (Blatt unten) kommt zum Polster hinzu; zu groß wird es auf die Kartenfläche zurückgenommen
+  Karte.prototype.passeEin.call(self, ["a"], new Map([["a", [7.0, 51.4]]]), { bottom: 360 });
+  assert.deepEqual(fit[1].padding, { top: 60, right: 60, bottom: 420, left: 60 });
+  Karte.prototype.passeEin.call(self, ["a"], new Map([["a", [7.0, 51.4]]]), { bottom: 760 });
+  assert.ok(fit[1].padding.top + fit[1].padding.bottom <= 720.001 && fit[1].padding.bottom > fit[1].padding.top);
+});
+
+test("fliegeZu verschiebt das Ziel um den halben verdeckten Rand, ohne dauerhaftes padding (B40)", () => {
+  let o = null;
+  const self = { map: { getZoom: () => 12, flyTo: (x) => { o = x; } } };
+  Karte.prototype.fliegeZu.call(self, [7, 51.4], 16, { bottom: 380 });
+  assert.deepEqual(o.offset, [0, -190]); assert.equal(o.zoom, 16); assert.equal(o.padding, undefined);
+  Karte.prototype.fliegeZu.call(self, [7, 51.4], 16, { left: 360 });
+  assert.deepEqual(o.offset, [180, 0]);
 });
 
 test("Gruppen überleben das Neuaufsetzen: Stilwechsel (ebenenAufsetzen) und Themenquelle (setzeThemaQuelle) tragen gruppe/mehrfach weiter", () => {
