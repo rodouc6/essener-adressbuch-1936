@@ -128,6 +128,9 @@ export class Karte {
     this.map.addControl(standort, "top-right");
     // Impressum/Datenschutz müssen von jeder Seite erreichbar sein — auf der Kartenseite über die Attribution.
     this.map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Adressbuch-Transkription: <a href="https://des.genealogy.net/essen1936/" rel="noopener">Verein für Computergenealogie</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" rel="noopener">CC BY-SA 4.0</a> · <a href="impressum.html">Impressum</a> · <a href="impressum.html#datenschutz">Datenschutz</a>' }), mobil ? "top-left" : "bottom-right");
+    // Am Handy startet die kompakte Attribution sonst ausgeklappt (MapLibre-Standard) und verdeckt bis zur
+    // ersten Kartenbewegung ein Viertel der Karte; eingeklappt bleibt sie über das „i“ erreichbar.
+    if (mobil) this.map.once("load", () => this.map.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
     this.map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), mobil ? "top-left" : "bottom-left");
     this.popup = new maplibregl.Popup({ closeButton: true, maxWidth: "320px", offset: 10 });
     // Icons gehen bei jedem Stilwechsel verloren; MapLibre meldet fehlende Bilder, wir laden sie nach.
