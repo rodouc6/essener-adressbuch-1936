@@ -30,7 +30,7 @@
   "zusatz": {
     "zechen": true
   },
-  "legende": "Farbe = Kategorie des geprüften Eigentümers",
+  "legende": "Farbe = Kategorie des Eigentümers (von Hand geprüft oder per Regel)",
   "darstellung": "punkte",
   "schalter": {
     "feld": "besitz",
