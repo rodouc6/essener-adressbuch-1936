@@ -87,6 +87,20 @@ export function schreibeZustand(z) {
   return p.toString().replace(/%2C/g, ",").replace(/%7C/g, "|").replace(/%3A/g, ":");
 }
 
+// Kartenzustand zu einem Vorschlag der Startseite (Link auf karte.html). B08: Eigentümer, Rubriken und geprüfte Berufe öffnen
+// wie auf der Karte einen Vergleich mit einer Gruppe — vorher landete „Bergmann“ (geprüfter Beruf) als Personensuche auf der
+// Karte, Eigentümer und Rubriken gab es auf der Startseite gar nicht. Straße: reiner Name als q (Task 14 Amendment 1).
+export function vorschlagZustand(v) {
+  let z;
+  if (v.art === "person" || v.art === "firma") z = { ...STANDARD, q: v.text, id: v.adressId + (v.eintragId ? "." + v.eintragId : "") };
+  else if (v.art === "beruf") z = { ...STANDARD, beruf: v.beruf };
+  else if (v.art === "eigentuemer") z = { ...STANDARD, vergleich: [`eig:${v.name}`] };
+  else if (v.art === "rubrik") z = { ...STANDARD, vergleich: [`rub:${v.name}`] };
+  else if (v.art === "ohdab") z = { ...STANDARD, vergleich: [`norm:${v.ohdab}`] };
+  else z = { ...STANDARD, q: v.name };
+  return schreibeZustand(z);
+}
+
 export function zustandGleich(a, b) {
   return schreibeZustand(a) === schreibeZustand(b);
 }

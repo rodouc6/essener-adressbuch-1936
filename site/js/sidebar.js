@@ -104,8 +104,9 @@ export class Sidebar {
     const haeuser = anzahl(ergebnis.adressIds.length, "Haus", "Häuser");
     const kopf = ergebnis.strasse ? `<b>${haeuser}</b>${ergebnis.strasse.zeilen != null ? ` · ${anzahl(ergebnis.strasse.zeilen, "Eintrag", "Einträge")}` : ""}`
       : `<b>${n} Treffer</b> · ${haeuser}`;
+    // CSV nur, wenn es etwas zu laden gibt (B07): bei 0 Treffern enthielte die Datei nur die Kopfzeile.
     html += `<div class="kopf">${kopf}` +
-      `<button class="export" data-export="1">CSV</button></div>`;
+      (ergebnis.adressIds.length ? `<button class="export" data-export="1">CSV</button>` : "") + `</div>`;
     // Personensuche (B02, B09): sagen, wenn abgekürzte Vornamen oder die Reihenfolge „Vorname Nachname“ mitgezählt sind.
     const sn = ergebnis.suchnotiz;
     if (sn && ergebnis.personen && ergebnis.personen.length && (sn.abkuerzungen.length || sn.vertauscht)) {
@@ -116,6 +117,7 @@ export class Sidebar {
     }
     // Lücke H–J (B01, B73): auch neben Treffern aus Teil II/III, mit Link auf die Seiten im Faksimile.
     if (ergebnis.hinweisHJ) html += lueckeHinweisHtml(this.faksimile, n === 0);
+    if (ergebnis.personen && !ergebnis.personen.length) html += this._leerHtml(titel, ergebnis);
     const ids = zuordnung ? [...ergebnis.adressIds].sort((a, b) => zuordnung.get(a).gruppe - zuordnung.get(b).gruppe) : ergebnis.adressIds;
     const zeilen = ergebnis.personen
       ? ergebnis.personen.map((p) => ({ adressId: p.adressId, eintragId: p.eintragId, titel: p.text, untertitel: p.untertitel, teil: p.teil, stufe: (eig.get(p.adressId) || {}).stufe || "unbekannt" }))
@@ -128,6 +130,24 @@ export class Sidebar {
     this._filterEreignisse(z);
     this._mehrZeilen();
     if (!ergebnis.gruppen && ergebnis.adressIds.length >= 500) this._verteilung(ergebnis, eig);
+  }
+
+  // Leere Personensuche (B07, B08): sagen, dass nichts gefunden wurde, und Auswege anbieten — ähnliche Schreibweise, einzelne
+  // Wörter, Einträge anderer Art, Tipps. Klick auf data-q sucht neu, auf data-wahl wählt den Eintrag wie einen Vorschlag.
+  _leerHtml(q, ergebnis) {
+    const h = ergebnis.leer || { varianten: [], woerter: [], andere: [] };
+    this._wahlListe = h.andere;
+    const knopf = (x) => `<button type="button" class="wahlknopf" data-q="${esc(x.q)}">${esc(x.q)} <small>${anzahl(x.n, "Treffer", "Treffer")}</small></button>`;
+    let html = `<div class="leer">`;
+    if (!ergebnis.hinweisHJ) html += `<p><b>Keine Personen zu „${esc(q)}“ gefunden.</b></p>`;
+    if (h.varianten.length) html += `<p>Ähnliche Schreibweise mit Treffern: ${h.varianten.map(knopf).join(" ")}</p>`;
+    if (h.woerter.length) html += `<p>Nur ein Wort als Nachname suchen: ${h.woerter.map(knopf).join(" ")}</p>`;
+    if (h.andere.length) html += `<p>Andere Einträge zu „${esc(q)}“:</p><div class="wahlliste">` + h.andere.map((v, i) =>
+      `<div class="treffer" data-wahl="${i}"><b>${esc(v.text)}</b><small>${esc(v.gruppe)} · ${esc(v.untertitel)}</small></div>`).join("") + `</div>`;
+    html += `<p class="tipps">Tipps: Nur den Anfang des Nachnamens eingeben (z. B. „Kanneng“). Umlaute dürfen als ä oder ae stehen, ß als ss. ` +
+      `Vornamen stehen im Adressbuch oft abgekürzt („Wilh.“) oder nur als Anfangsbuchstabe („W.“) – dann nur den Nachnamen suchen.` +
+      (/\d/.test(q || "") ? ` Eine Hausnummer wird hinter einem Straßennamen erkannt („Alfredstraße 48“).` : "") + `</p></div>`;
+    return html;
   }
 
   _mehrZeilen() {
@@ -266,6 +286,8 @@ export class Sidebar {
     if (t.closest("[data-zurueck]")) return this.a.onZurueck();
     if (t.closest("[data-mehr]")) return this._mehrZeilen();
     if (t.closest("[data-export]")) return this.a.onExport();
+    const neu = t.closest("[data-q]"); if (neu) return this.a.onSuche(neu.dataset.q);
+    const wahl = t.closest("[data-wahl]"); if (wahl) return this.a.onVorschlag(this._wahlListe[+wahl.dataset.wahl]);
     const th = t.closest("[data-thema]"); if (th) return this.a.onZustand({ thema: th.dataset.thema });
     const weg = t.closest("[data-weg]"); if (weg) return this.a.onVergleich(weg.dataset.weg, true);
     const s = t.closest("[data-schluessel]"); if (s) return this.a.onVergleich(s.dataset.schluessel, false);

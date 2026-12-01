@@ -1,7 +1,7 @@
 import { Lader } from "./daten.js";
 import { vorschlaege } from "./suche.js";
 import { esc, teilUntertitel } from "./popup.js";
-import { schreibeZustand, STANDARD } from "./zustand.js";
+import { schreibeZustand, STANDARD, vorschlagZustand } from "./zustand.js";
 import { setzeFaksimileLinks } from "./luecke.js";
 
 const lader = new Lader();
@@ -11,17 +11,6 @@ let liste = [];
 let letzterQuery = "";
 // Links „im Faksimile ansehen“ (Lücke H–J, B73) bekommen ihr Ziel aus der Faksimile-Tabelle; ohne sie bleiben sie Text.
 lader.faksimile().then((f) => setzeFaksimileLinks(document, f)).catch((fehler) => console.error("Startseite: Faksimile-Tabelle fehlt", fehler));
-
-function zielUrl(v) {
-  let z;
-  if (v.art === "person" || v.art === "firma") z = { ...STANDARD, q: v.text, id: v.adressId + (v.eintragId ? "." + v.eintragId : "") };
-  else if (v.art === "beruf") z = { ...STANDARD, beruf: v.beruf };
-  // v.art === "strasse": v.text trägt den Ort in Klammern ("Name (Ort)") — für den q-Parameter
-  // den reinen Namen verwenden, sonst findet ihn app.js' Straßenindex-Abgleich nicht exakt
-  // (Task 14 Amendment 1).
-  else z = { ...STANDARD, q: v.name };
-  return "karte.html?" + schreibeZustand(z);
-}
 
 // Personen führen "alle n anzeigen" auf die Karte (volle Personensuche dort); Straßen/Firmen/Berufe
 // laden stattdessen die eigene Gruppe hier auf der Startseite ungekürzt nach (Spec §6).
@@ -34,10 +23,11 @@ function zeige(g) {
   liste = [];
   if (!g || g.gesamt === 0) { box.hidden = true; return; }
   let html = "";
-  for (const [k, titel] of [["personen", "Personen"], ["strassen", "Straßen"], ["firmen", "Firmen"], ["berufe", "Berufe"]]) {
+  // dieselben Gruppen wie auf der Karte (sidebar.js setzeVorschlaege), sonst bliebe bei „Baugeschäft“ eine leere Liste offen (B08)
+  for (const [k, titel] of [["personen", "Personen"], ["strassen", "Straßen"], ["firmen", "Firmen"], ["berufe", "Berufe"], ["eigentuemer", "Eigentümer"], ["rubriken", "Rubriken"]]) {
     if (!g[k].length) continue;
     html += `<div class="gruppe">${titel}</div>`;
-    for (const v of g[k]) { html += `<a class="eintrag" href="${zielUrl(v)}">${esc(v.text)}<small>${esc(teilUntertitel(v))}</small></a>`; liste.push(v); }
+    for (const v of g[k]) { html += `<a class="eintrag" href="karte.html?${vorschlagZustand(v)}">${esc(v.text)}<small>${esc(teilUntertitel(v))}</small></a>`; liste.push(v); }
     const gesamt = g[`gesamt_${k}`] ?? g[k].length;
     if (gesamt > g[k].length) html += alleZeile(k, gesamt);
   }

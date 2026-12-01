@@ -1,7 +1,7 @@
 import { Karte, stadtteilRahmen } from "./karte.js";
 import { Lader } from "./daten.js";
 import { Sidebar } from "./sidebar.js";
-import { vorschlaege, treffer } from "./suche.js";
+import { vorschlaege, treffer, leerHilfe } from "./suche.js";
 import { liesZustand, schreibeZustand, MAX_VERGLEICH, schluesselliste, startStufe } from "./zustand.js";
 import { mehrfachZahl, trefferGeoJson } from "./vergleich.js";
 import { popupHtml, esc } from "./popup.js";
@@ -76,6 +76,7 @@ const sidebar = new Sidebar(document.getElementById("sidebar"), lader, {
   onHausWaehlen: (id) => oeffneHaus(id, null),
   onEintragWaehlen: (eid, id) => oeffneHaus(id, eid),
   onVorschlag: (v) => waehleVorschlag(v),
+  onSuche: (q) => { sidebar.suche.value = q; document.getElementById("suche-leeren").hidden = !q; sucheAusText(q); },
   onAlleVorschlaege: (art) => alleVorschlaege(art),
   onZurueck: () => history.back(),
   onExport: () => exportiere(),
@@ -243,6 +244,8 @@ async function sucheAusfuehren(einpassen = true) {
     sidebar.markiereVergleich(zustand.vergleich, FARBEN.gruppen);
     if (!auswahl) { ergebnis = null; karte.setzeTreffer(null); await zeigeInhalt(); zeichneLegende(); return; }
     ergebnis = await treffer(auswahl, lader);
+    // 0 Personentreffer (B07, B08): ähnliche Schreibweisen, Einzelwörter und Einträge anderer Art suchen.
+    if (ergebnis.personen && !ergebnis.personen.length) ergebnis.leer = await leerHilfe(auswahl.q, lader).catch(() => null);
     // Faksimile-Tabelle für den Link im H–J-Hinweis (B73); fehlt sie, steht der Hinweis ohne Link.
     if (ergebnis.hinweisHJ && sidebar.faksimile === undefined) sidebar.faksimile = await lader.faksimile().catch(() => null);
     if (ergebnis.gruppen && ergebnis.gruppen.length === 1 && !zustand.q) { sidebar.suche.value = ergebnis.gruppen[0].name; document.getElementById("suche-leeren").hidden = false; }

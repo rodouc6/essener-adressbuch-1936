@@ -234,3 +234,23 @@ test("Personensuche: reine Logik der Vornamenwörter (B02)", async () => {
   assert.equal(personPasst(["sepeur anna", "Sepeur", "Anna"], "anna sepeur", ["anna", "sepeur"]).vertauscht, true);
   assert.equal(personPasst(["sepeur anna", "Sepeur", "Anna"], "sepe anna", ["sepe", "anna"]), null);   // Nachname zuerst: vollständig
 });
+
+test("0 Treffer: Schreibvarianten des ersten Worts (Umlaut ohne e, einfacher/doppelter Mitlaut) (B07)", async () => {
+  const { schreibVarianten } = await import("../js/suche.js");
+  assert.ok(schreibVarianten("Muller").includes("Müller"));
+  assert.ok(schreibVarianten("Kannengieser").includes("Kannengiesser"));
+  assert.ok(schreibVarianten("Kanengießer").includes("Kannengießer"));
+  assert.ok(schreibVarianten("Muller Karl").includes("Müller Karl"));    // nur das erste Wort wird variiert
+  assert.ok(!schreibVarianten("Mueller").includes("Müeller"));           // vor e kein Umlaut
+});
+
+test("0 Treffer: Hilfe mit Schreibvariante, Einzelwörtern und Einträgen anderer Art (B07, B08)", async () => {
+  const { leerHilfe } = await import("../js/suche.js");
+  const l = lader();
+  const v = await leerHilfe("Kannengieser", l);
+  assert.deepEqual(v.varianten, [{ q: "Kannengiesser", n: 5 }]);   // „ß“ und „ss“ werden gleich gefaltet
+  const w = await leerHilfe("Hoffmann Xaver", l);
+  assert.deepEqual(w.woerter, [{ q: "Hoffmann", n: 2 }]);
+  const r = await leerHilfe("Schneider für", l);
+  assert.deepEqual(r.andere.map((x) => [x.gruppe, x.text]), [["Rubrik", "Schneider für Herren"]]);
+});

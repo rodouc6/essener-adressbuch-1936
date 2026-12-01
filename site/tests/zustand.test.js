@@ -110,3 +110,12 @@ test("startStufe: Handy bei Suche/Vergleich/Beruf/Thema/Haus halb, sonst griff; 
   for (const q of ["q=M%C3%BCller", "thema=bergbau", "beruf=Bergm.", "vergleich=eig:Krupp", "eigentuemer=Krupp", "id=abc"]) assert.equal(startStufe(liesZustand("?" + q), true), "halb", q);
   assert.equal(startStufe(liesZustand(""), false), "halb");
 });
+
+test("vorschlagZustand: Startseiten-Vorschläge führen wie auf der Karte zu Vergleich, Beruf, Haus oder Straße (B08)", async () => {
+  const { vorschlagZustand } = await import("../js/zustand.js");
+  assert.equal(vorschlagZustand({ art: "rubrik", name: "Baugeschäft" }), "vergleich=rub:Baugesch%C3%A4ft");
+  assert.equal(vorschlagZustand({ art: "eigentuemer", name: "Fried. Krupp AG" }), "vergleich=eig:Fried.+Krupp+AG");
+  assert.equal(vorschlagZustand({ art: "ohdab", name: "Bergmann", ohdab: "B 21112-100" }), "vergleich=norm:B+21112-100");
+  assert.equal(vorschlagZustand({ art: "beruf", beruf: "Bergm." }), "beruf=Bergm.");
+  assert.equal(vorschlagZustand({ art: "person", text: "Muceika, Michael", adressId: "a1", eintragId: "7" }), "id=a1.7&q=Muceika,+Michael");
+});

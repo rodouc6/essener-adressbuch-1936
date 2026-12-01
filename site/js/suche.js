@@ -142,6 +142,50 @@ export async function vorschlaege(q, lader, alle = {}) {
   };
 }
 
+// ---- 0 Personentreffer (B07, B08) ----
+// Schreibvarianten des ersten Worts: Umlaut ohne e („Muller“ → „Müller“), einfacher statt doppelter Mitlaut und umgekehrt
+// („Kannengieser“ → „Kannengiesser“, „Kanengießer“ → „Kannengießer“). Nur Varianten, zu denen es Personen gibt, werden angeboten.
+const UMLAUT = { a: "ä", o: "ö", u: "ü", A: "Ä", O: "Ö", U: "Ü" };
+export function schreibVarianten(q) {
+  const t = (q || "").trim(); const ende = t.search(/\s/); const wort = ende < 0 ? t : t.slice(0, ende); const rest = ende < 0 ? "" : t.slice(ende);
+  const aus = new Set();
+  for (let i = 0; i < wort.length; i++) {
+    const c = wort[i], n = wort[i + 1] || "";
+    if (UMLAUT[c] && n.toLowerCase() !== "e") aus.add(wort.slice(0, i) + UMLAUT[c] + wort.slice(i + 1));
+    if (/[bcdfgklmnprstz]/i.test(c) && i > 0) {
+      if (n.toLowerCase() === c.toLowerCase()) aus.add(wort.slice(0, i) + wort.slice(i + 1));
+      else if ((wort[i - 1] || "").toLowerCase() !== c.toLowerCase()) aus.add(wort.slice(0, i + 1) + c.toLowerCase() + wort.slice(i + 1));
+    }
+  }
+  aus.delete(wort);
+  return [...aus].map((v) => v + rest);
+}
+
+// Hilfe für die leere Trefferliste: ähnliche Schreibweisen mit Treffern, einzelne Wörter als Nachname (bei mehreren Wörtern,
+// z. B. wenn der Vorname im Adressbuch nur als Anfangsbuchstabe steht) und passende Einträge anderer Art (Straße, Firma, Beruf,
+// Eigentümer, Rubrik — „Baugeschäft“ ist eine Rubrik, keine Person).
+export async function leerHilfe(q, lader) {
+  const hilfe = { varianten: [], woerter: [], andere: [] };
+  const k = falte(q); if (k.length < 2) return hilfe;
+  for (const v of schreibVarianten(q)) {
+    const n = (await personenSuche(v, lader)).zeilen.length;
+    if (n) hilfe.varianten.push({ q: v, n });
+  }
+  hilfe.varianten.sort((a, b) => b.n - a.n).splice(3);
+  const roh = q.trim().split(/\s+/);
+  if (roh.length >= 2 && roh.length <= LESARTEN_MAX) for (const w of roh) {
+    if (falte(w).length < 2) continue;
+    const n = (await personenSuche(w, lader)).zeilen.length;
+    if (n) hilfe.woerter.push({ q: w, n });
+  }
+  const g = await vorschlaege(q, lader);
+  for (const [gruppe, titel] of [["strassen", "Straße"], ["firmen", "Firma"], ["berufe", "Beruf"], ["eigentuemer", "Eigentümer"], ["rubriken", "Rubrik"]]) {
+    for (const v of g[gruppe]) hilfe.andere.push({ ...v, gruppe: titel });
+  }
+  hilfe.andere.splice(6);
+  return hilfe;
+}
+
 // Auswahl → Treffermenge. adressIds sind die Häuser, die die Karte hervorhebt; zaehler zählt
 // Einträge je Haus; personen ist nur bei Namenssuche gefüllt (Liste zeigt dann Personen).
 export async function treffer(auswahl, lader) {
