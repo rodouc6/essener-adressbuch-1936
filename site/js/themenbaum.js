@@ -11,8 +11,12 @@ const TOOLTIP = { gemischt: "mehrere Klassen im Haus, keine mit Mehrheit", ungep
   unbestimmt: "Bezeichnung lässt die Stellung offen (z. B. „Friseur“ ohne Zusatz)",
   kaufleute: "„Kaufmann“ ohne Zusatz: Angestellter oder Selbständiger, aus der Bezeichnung nicht zu entscheiden" };
 
-export function kopfHtml(thema) {
-  return `<div class="thema"><b>${esc(thema.titel)}</b><p>${esc(thema.text)}</p><button data-thema-aus="1">Thema verlassen</button></div>`;
+// Themenkopf (B34): Titel und „Thema verlassen“ in einer Zeile, Erklärtext auf zwei Zeilen gekürzt (CSS line-clamp) mit
+// „mehr“/„weniger“; ausgeklappt folgt die Grundlage. offen = Erklärtext ausgeklappt (Sidebar-Zustand, nicht in der URL).
+export function kopfHtml(thema, offen = false) {
+  const knopf = thema.text ? `<button class="text-auf" data-text-auf="1" aria-expanded="${offen}" aria-controls="thementext">${offen ? "weniger" : "mehr"}</button>` : "";
+  return `<div class="thema"><div class="titelzeile"><b>${esc(thema.titel)}</b><button data-thema-aus="1">Thema verlassen</button></div>` +
+    `<p id="thementext" class="thementext${offen ? " offen" : ""}">${esc(thema.text)}</p>${knopf}${offen ? grundlageHtml(thema) : ""}</div>`;
 }
 export function grundlageHtml(thema) { return thema.grundlage ? `<small class="grundlage">${esc(thema.grundlage)}</small>` : ""; }
 

@@ -3,7 +3,7 @@ import { esc, hausHtml, trefferzeileHtml, heutigeAdresse, anzahl, teilUntertitel
 import { ansichtTitel } from "./ansicht_farben.js";
 import { nennerText } from "./formen/skalen.js";
 import { vergleichsleisteHtml, gruppenZuordnung } from "./vergleich.js";
-import { baumHtml, kopfHtml, grundlageHtml } from "./themenbaum.js";
+import { baumHtml, kopfHtml } from "./themenbaum.js";
 import { LUECKE_KURZ, lueckeHinweisHtml } from "./luecke.js";
 import { naechsteStufe, stufeFuerTaste, stufeNachZug, stufenHoehen, griffBeschriftung } from "./blatt.js";
 const BUCHTEIL_TITEL = {
@@ -282,7 +282,7 @@ export class Sidebar {
     // Neurendern darf die Scrollposition der offenen Pill-Liste nicht verlieren (Review 2026-09-29).
     const alt = this.themenkopf.querySelector(".pills-s");
     const scroll = alt ? alt.scrollTop : 0;
-    this.themenkopf.innerHTML = kopfHtml(t) + baum + grundlageHtml(t);
+    this.themenkopf.innerHTML = kopfHtml(t, !!this.baumZustand.text) + baum;   // Grundlage steht im ausgeklappten Kopf (B34)
     const neu = this.themenkopf.querySelector(".pills-s");
     if (neu && scroll) neu.scrollTop = scroll;
   }
@@ -292,6 +292,7 @@ export class Sidebar {
   _themenKlick(ev) {
     const t = ev.target;
     if (t.closest("[data-thema-aus]")) return this.a.onZustand({ thema: "" });
+    if (t.closest("[data-text-auf]")) { this.baumZustand.text = !this.baumZustand.text; this._baumZeichnen(); return this.themenkopf.querySelector("[data-text-auf]").focus(); }
     if (t.closest("[data-alle-an]")) return this.a.onKlassen("");
     if (t.closest("[data-alle-aus]")) return this.a.onKlassen("keine");
     const nur = t.closest("[data-nur]"); if (nur) return this.a.onKlassen(nur.dataset.nur);   // Farbpunkt = nur diese Klasse

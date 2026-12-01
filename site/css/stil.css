@@ -161,6 +161,13 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
 .teil.hervor h4 { color: var(--f); }
 .pmehr { color: var(--blau); cursor: pointer; margin-top: 8px; padding-top: 6px; border-top: 1px solid #eee; }
 .thema { background: #eef2ff; border-radius: 8px; padding: 8px 12px; margin: 10px 12px 0; font-size: 13px; }
+/* Themenkopf kompakt (B34): Titel und „Thema verlassen“ in einer Zeile, Erklärtext zwei Zeilen mit „mehr“. */
+.thema .titelzeile { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.thema .titelzeile button { margin: 0; padding: 4px 10px; font-size: 12px; min-height: 28px; }
+.thema .thementext { margin: 4px 0 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.thema .thementext.offen { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+.thema .text-auf { display: inline-block; margin: 2px 0 0; padding: 2px 0; border: 0; background: none; color: var(--blau); font-size: 12px; text-decoration: underline; min-height: 24px; }
+.thema .grundlage { display: block; margin-top: 6px; font-size: 11px; color: var(--grau); }
 /* Themenkopf darf die Trefferliste (.inhalt) nicht verdrängen: feste Höhe, Eigentümerliste scrollt für sich. */
 #themenkopf { flex: none; }
 /* Kopf einer aktiven Ansicht (Spec §8) — eigener Kasten, damit er den Themenkopf nicht verdrängt. */
@@ -173,8 +180,9 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
 .themenliste .themaknopf { display: inline-block; margin: 0; padding: 3px 9px; font-size: 12px; border-radius: 12px; }
 .baum { padding: 4px 12px 6px; }
 .baum .klein { font-size: 11px; color: var(--grau); margin: 2px 0 4px; }
-.baum .ober { display: flex; align-items: center; gap: 4px; margin: 2px 0; font-size: 13px; }
-.baum .ober label.schalter { display: flex; align-items: center; gap: 6px; flex: 1; cursor: pointer; min-height: 26px; }
+.baum .vorschlag-schalter { display: flex; align-items: center; gap: 6px; cursor: pointer; min-height: 24px; }
+.baum .ober { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 13px; }
+.baum .ober label.schalter { display: flex; align-items: center; gap: 6px; flex: 1; cursor: pointer; min-height: 24px; }   /* 24 px statt 26 (B34), mit Finger 32 px */
 .baum .ober input { margin: 0; } .baum .ober small { color: var(--grau); }
 .baum .ober .punkt { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex: none; border: 0; padding: 0; cursor: pointer; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
 .baum .ober .punkt:hover { box-shadow: 0 0 0 2px var(--text); }
@@ -184,13 +192,12 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
 .baum .alle-klassen { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 12px; }
 .baum .alle-klassen button { border: 1px solid var(--rand); background: #fff; border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
 .baum .alle-klassen button:disabled { color: var(--grau); cursor: default; opacity: .6; }
-.baum .alle-klassen small { color: var(--grau); margin-left: auto; }
-.baum .auf { border: 0; background: none; cursor: pointer; font-size: 14px; padding: 2px 6px; color: var(--grau); min-width: 28px; min-height: 26px; }
+.baum .alle-klassen small { color: var(--text); margin-left: auto; }   /* Hinweis für Farbfehlsichtige gut lesbar (B31) */
+.baum .auf { border: 0; background: none; cursor: pointer; font-size: 14px; padding: 2px 6px; color: var(--grau); min-width: 28px; min-height: 24px; }
 .pills-s { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 8px 22px; max-height: 28vh; overflow: auto; }
 .pill-s, .pills-s .alle { display: inline-block; margin: 0; padding: 3px 9px; font-size: 12px; border-radius: 12px; border: 1px solid var(--rand); background: #fff; cursor: pointer; }
 .pill-s small { color: var(--grau); } .pill-s[aria-pressed="true"] small { color: inherit; }   /* Zahl in der Schriftfarbe der Pill (B62) */
 .pills-s .alle { color: var(--blau); border-style: dashed; }
-#themenkopf .grundlage { display: block; padding: 0 12px 8px; font-size: 11px; color: var(--grau); }
 #themenkopf { max-height: 55vh; overflow: auto; }
 .themaknopf[aria-pressed="true"] { background: var(--text); color: #fff; border-color: var(--text); }
 
@@ -241,6 +248,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
   .themenliste .themaknopf, .pill-s, .pills-s .alle, .baum .alle-klassen button, .kopf .export, .reiter button, .vergleich .weg { min-height: 32px; }
   .vergleich .weg { min-width: 32px; }
   .baum .ober label.schalter { min-height: 32px; }
+  .thema .titelzeile button, .thema .text-auf, .baum .vorschlag-schalter { min-height: 32px; }
   .filter summary { padding: 6px 0; }
   .praez-filter label { padding: 5px 0; }
   .teil .z { padding: 5px 0; }

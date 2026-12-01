@@ -49,7 +49,10 @@ test("baumHtml ohne Liste (altes Datenpaket): Zeilen ohne Zahl und ohne Pfeil; B
 });
 
 test("kopfHtml und grundlageHtml", () => {
-  assert.equal(kopfHtml(T), `<div class="thema"><b>Besitz</b><p>Häuser nach Art des Eigentümers.</p><button data-thema-aus="1">Thema verlassen</button></div>`);
+  // B34: Titelzeile mit „Thema verlassen“, Erklärtext gekürzt mit „mehr“; ausgeklappt mit „weniger“ und Grundlage
+  assert.equal(kopfHtml(T), `<div class="thema"><div class="titelzeile"><b>Besitz</b><button data-thema-aus="1">Thema verlassen</button></div>` +
+    `<p id="thementext" class="thementext">Häuser nach Art des Eigentümers.</p><button class="text-auf" data-text-auf="1" aria-expanded="false" aria-controls="thementext">mehr</button></div>`);
+  assert.match(kopfHtml(T, true), /class="thementext offen".*aria-expanded="true"[^>]*>weniger<\/button><small class="grundlage">eigentuemer\.csv<\/small><\/div>$/);
   assert.equal(grundlageHtml(T), `<small class="grundlage">eigentuemer.csv</small>`);
   assert.equal(grundlageHtml({ ...T, grundlage: "" }), "");
 });
