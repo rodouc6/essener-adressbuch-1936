@@ -60,7 +60,7 @@ function kartenRand(stufe = sidebar.el.dataset.stufe) {
 // Zeigt einen kurzen Hinweis statt einer hängenden UI, wenn ein Ladepfad scheitert (Task 9-Review).
 function fehlerHinweis(fehler, kontext) {
   console.error(kontext, fehler);
-  document.getElementById("inhalt").innerHTML = `<div class="hinweis warn">Daten konnten nicht geladen werden.</div>`;
+  document.getElementById("inhalt").innerHTML = `<div class="hinweis warn">Daten konnten nicht geladen werden. Bitte erneut versuchen.</div>`;
 }
 
 const sidebar = new Sidebar(document.getElementById("sidebar"), lader, {
@@ -286,7 +286,9 @@ async function strasseAusZustand(q) {
 }
 
 async function sucheAusText(q) {
-  const s = await strasseAusZustand(q);
+  let s;
+  try { s = await strasseAusZustand(q); }
+  catch (fehler) { return fehlerHinweis(fehler, "Straßenindex nicht geladen"); }   // offline: Meldung statt stillem Abbruch (B13)
   auswahl = s || { art: "person", q };
   setzeZustand({ q, id: "", beruf: "", vergleich: [] }, true, true);
   await sucheAusfuehren();
@@ -453,7 +455,7 @@ window.addEventListener("popstate", async () => {
   }
   sidebar.suche.value = zustand.q || "";
   document.getElementById("suche-leeren").hidden = !sidebar.suche.value;   // Knopf folgt dem Feld (Review-Minor)
-  await start();
+  try { await start(); } catch (fehler) { fehlerHinweis(fehler, "Start fehlgeschlagen"); }
 });
 
 // Nur beim ersten Laden gilt ein Ausschnitt (z, c) aus dem Link als gewollt; bei Zurück/Vor passt die Suche wie bisher ein.
@@ -462,7 +464,10 @@ async function start() {
   const ausschnittAusLink = ersterStart && (zustand.z != null || zustand.c != null);
   ersterStart = false;
   await karte.bereit();
-  const [st, be, kz] = await Promise.all([lader.stadtteile(), lader.berufe(), lader.kennzahlen()]);
+  // allSettled (B25): fehlt eine dieser kleinen Dateien, fehlt nur ihr Teil (Filterliste, Datenstand) — nicht Pills,
+  // Themen, Steuerung und Legende.
+  const [st, be, kz] = (await Promise.allSettled([lader.stadtteile(), lader.berufe(), lader.kennzahlen()]))
+    .map((r) => { if (r.status === "fulfilled") return r.value; console.error("Startdatei fehlt", r.reason); return null; });
   // Unbekannter Stadtteil aus der URL (B70): verwerfen statt eine leere Karte mit „alle Stadtteile“ im Filter zu zeigen.
   let unbekannterStadtteil = "";
   if (st && zustand.stadtteil && !st.some((s) => s.name === zustand.stadtteil)) {
@@ -471,9 +476,10 @@ async function start() {
     schreibeUrl(false);
   }
   sidebar.setzeFilteroptionen(st, be);
-  sidebar.zeigeThemenliste(await themenListe(lader), zustand.thema);
+  try { sidebar.zeigeThemenliste(await themenListe(lader), zustand.thema); }
+  catch (fehler) { console.error("Themenliste nicht geladen", fehler); }
   if (kz) document.getElementById("vermerk").textContent = `Work in progress · Datenstand ${kz.stand} · ${kz.stufen.haus} % hausgenau`;
-  await wendeThemaAn();
+  try { await wendeThemaAn(); } catch (fehler) { console.error("Thema nicht geladen", fehler); }
   await wendeAnsichtAn();
   karte.setzeFilter(zustand); karte.setzePlan(zustand.plan); karte.setzeZechen(zustand.zechen);
   zeichneSteuerung(); zeichneLegende();
@@ -497,6 +503,6 @@ async function start() {
 }
 // Kein Zurücksetzen des eigCache bei "sourcedata" mehr: Punkteigenschaften sind pro Build
 // unveränderlich, egal ob sie aus der Kachel oder der Adressscherbe stammen (Task 13-Review).
-await start();
+try { await start(); } catch (fehler) { fehlerHinweis(fehler, "Start fehlgeschlagen"); }   // B25: sichtbare Meldung statt halb leerer Seite
 window.karte = karte;
 window.app = { zustand: () => zustand };

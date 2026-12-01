@@ -68,3 +68,17 @@ test("Lader hängt die Versionsmarke an jede Daten-URL, im Entwicklungsmodus nic
   await new Lader("daten/", fetchFn, "dev").json("kennzahlen.json");
   assert.deepEqual(urls, ["daten/kennzahlen.json?v=abc1234", "daten/kennzahlen.json"]);
 });
+
+test("Lader: gescheiterter Ladeversuch bleibt nicht im Speicher, der nächste lädt neu (B13)", async () => {
+  let netz = false, aufrufe = 0;
+  const f = async (u) => { aufrufe++; if (!netz) throw new TypeError("Failed to fetch"); return { ok: true, status: 200, json: async () => ({ da: 1 }) }; };
+  const l = new Lader("daten/", f, "dev");
+  await assert.rejects(l.kennzahlen());
+  netz = true;
+  assert.deepEqual(await l.kennzahlen(), { da: 1 });
+  assert.deepEqual(await l.kennzahlen(), { da: 1 });
+  assert.equal(aufrufe, 2);                                   // Erfolg bleibt im Speicher
+  const l2 = new Lader("daten/", async () => ({ ok: false, status: 500 }), "dev");
+  await assert.rejects(l2.kennzahlen()); await Promise.resolve();
+  assert.equal(l2.cache.size, 0);
+});

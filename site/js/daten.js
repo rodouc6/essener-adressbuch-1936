@@ -1,7 +1,8 @@
 import { DATEN, VERSION } from "./konfig.js";
 
 // Lädt Dateien des Datenpakets und hält sie im Speicher. Ein 404 (Scherbe existiert nicht) ist
-// kein Fehler, sondern "keine Daten" → null.
+// kein Fehler, sondern "keine Daten" → null. Ein gescheiterter Ladeversuch (Netz weg, 500) bleibt nicht im
+// Speicher: der nächste Aufruf lädt neu, statt die Suche bis zum Neuladen der Seite lahmzulegen (B13).
 export class Lader {
   constructor(basis = DATEN, fetchFn = (u) => fetch(u), version = VERSION) {
     this.basis = basis;
@@ -13,14 +14,16 @@ export class Lader {
   async json(pfad) {
     const url = this.basis + pfad + (this.version && this.version !== "dev" ? `?v=${this.version}` : "");
     if (!this.cache.has(url)) {
-      this.cache.set(url, (async () => {
+      const p = (async () => {
         const r = await this.fetchFn(url);
         if (!r.ok) {
           if (r.status === 404) return null;
           throw new Error(`Laden fehlgeschlagen: ${url} (${r.status})`);
         }
         return r.json();
-      })());
+      })();
+      this.cache.set(url, p);
+      p.catch(() => { if (this.cache.get(url) === p) this.cache.delete(url); });
     }
     return this.cache.get(url);
   }
