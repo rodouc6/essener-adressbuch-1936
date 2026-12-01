@@ -16,6 +16,9 @@ export const PRAEZISION = {
   unbekannt: "Präzision unbekannt (Daten nicht geladen)",
 };
 export const PLAN_FREIGEGEBEN = true;
+// Werkstatt (werkstatt.html) ist noch nicht gebaut: solange false, zeigen Karte und Schlaglichter keinen Link dorthin,
+// der auf eine 404-Seite führte (B80). Mit der Werkstatt auf true setzen.
+export const WERKSTATT_FREIGEGEBEN = false;
 export const STADTPLAN_EXPORT = "https://geo.essen.de/arcgis/rest/services/historischerverein/Stadtplan_1935/MapServer/export";
 export const ESSEN_MITTE = [7.0131, 51.4556];
 export const DES_PROJEKT = "https://des.genealogy.net/essen1936/";

@@ -3,6 +3,7 @@
 // zwischen den Schritten um und öffnet den Detailkasten zu einer angeklickten Einheit.
 // Browsercode; alles Prüfbare steht in perspektiven_modell.js.
 import { Lader } from "./daten.js";
+import { WERKSTATT_FREIGEGEBEN } from "./konfig.js";
 import { normalisiere } from "./ansicht.js";
 import { filterEinheiten, ladeEbenen, werteJeEinheit } from "./daten_ebenen.js";
 import { esc, formatZahl, nennerText } from "./formen/skalen.js";
@@ -113,7 +114,7 @@ function kapitelHtml(k) {
     const a = normalisiere(s.ansicht);
     // Punktkarten (Bergbau) führen auf das Thema der Karte, nicht in die Werkstatt; die hausgenaue Karte hat keinen Link.
     const lk = linkKarte(a);
-    const links = [lk ? `<a href="${esc(lk)}">Auf der Karte öffnen</a>` : "", a.form === "punktkarte" ? "" : `<a href="${esc(linkWerkstatt(a))}">In der Werkstatt öffnen (folgt)</a>`].filter(Boolean).join(" · ");
+    const links = [lk ? `<a href="${esc(lk)}">Auf der Karte öffnen</a>` : "", a.form === "punktkarte" || !WERKSTATT_FREIGEGEBEN ? "" : `<a href="${esc(linkWerkstatt(a))}">In der Werkstatt öffnen</a>`].filter(Boolean).join(" · ");
     return `${kopf}${links ? `<p class="links">${links}</p>` : ""}</article>`;
   }).join("");
   const quellen = (Array.isArray(k.quellen) ? k.quellen : []).map((q) => esc(q)).join(" · ");

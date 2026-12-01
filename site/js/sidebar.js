@@ -1,4 +1,4 @@
-import { EBENEN } from "./konfig.js";
+import { EBENEN, WERKSTATT_FREIGEGEBEN } from "./konfig.js";
 import { esc, hausHtml, trefferzeileHtml, heutigeAdresse, anzahl } from "./popup.js";
 import { ansichtTitel } from "./ansicht_farben.js";
 import { nennerText } from "./formen/skalen.js";
@@ -191,7 +191,7 @@ export class Sidebar {
   }
 
   // Kopf einer aktiven Ansicht (Spec §8). `roh` ist der unveränderte URL-String, damit der Link in
-  // die Werkstatt genau dieselbe Ansicht öffnet. Die Werkstatt kommt erst in 5c — darum gekennzeichnet.
+  // die Werkstatt genau dieselbe Ansicht öffnet. Die Werkstatt kommt erst in 5c — bis dahin kein Link (B80).
   zeigeAnsicht(ansicht, roh = "", fehler = false) {
     const el = this.ansichtkopf;
     if (!el) return;
@@ -208,7 +208,7 @@ export class Sidebar {
     el.innerHTML = `<div class="thema ansicht"><b>${esc(ansichtTitel(ansicht))}</b>` +
       `<p>${ansicht.bezug ? `Bezug: ${esc(ansicht.bezug)}. ` : ""}Gruppen: ${esc(gruppen) || "keine"}.` +
       (ansicht.min_n > 0 ? `<br>Einheiten mit weniger als ${ansicht.min_n} ${esc(nennerText(ansicht))} bleiben grau.` : "") + `</p>` +
-      `<a href="werkstatt.html?ansicht=${encodeURIComponent(roh)}">In der Werkstatt öffnen (folgt)</a>` +
+      (WERKSTATT_FREIGEGEBEN ? `<a href="werkstatt.html?ansicht=${encodeURIComponent(roh)}">In der Werkstatt öffnen</a>` : "") +
       `<button data-ansicht-aus="1">Ansicht verlassen</button></div>`;
     el.hidden = false;
     el.querySelector("[data-ansicht-aus]").addEventListener("click", () => this.a.onZustand({ ansicht: "" }));
