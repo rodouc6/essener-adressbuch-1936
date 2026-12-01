@@ -6,6 +6,11 @@ import { vergleichsleisteHtml, gruppenZuordnung } from "./vergleich.js";
 import { baumHtml, kopfHtml, grundlageHtml } from "./themenbaum.js";
 
 const STUFEN = ["griff", "halb", "voll"];
+const BUCHTEIL_TITEL = {
+  I: "Teil I des Adressbuchs (Einwohner) auf der Karte ein- oder ausblenden; ein Teil bleibt immer an",
+  II: "Teil II des Adressbuchs (Häuser und Eigentümer) auf der Karte ein- oder ausblenden; ein Teil bleibt immer an",
+  III: "Teil III des Adressbuchs (Gewerbe) auf der Karte ein- oder ausblenden; ein Teil bleibt immer an",
+};
 
 export class Sidebar {
   constructor(el, lader, aktionen) {
@@ -60,9 +65,10 @@ export class Sidebar {
     this._vorschlagListe = liste; this.vorschlaegeEl.innerHTML = html; this.vorschlaegeEl.hidden = false;
   }
 
+  // Buchteil-Schalter mit Überschrift wie die Themenzeile und Erklärung je Knopf (B79); Bezeichnungen wie auf der Über-Seite.
   _pillsHtml(z) {
-    return ["I", "II", "III"].map((t) =>
-      `<button class="pill ${t}" data-ebene="${t}" aria-pressed="${z.ebene.includes(t)}">${EBENEN[t]}</button>`).join("");
+    return `<span class="gruppe" id="buchteile-titel">Buchteile</span>` + ["I", "II", "III"].map((t) =>
+      `<button class="pill ${t}" data-ebene="${t}" aria-pressed="${z.ebene.includes(t)}" title="${BUCHTEIL_TITEL[t]}">${EBENEN[t]}</button>`).join("");
   }
 
   _filterHtml(z) {

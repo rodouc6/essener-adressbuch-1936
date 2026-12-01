@@ -22,7 +22,8 @@ a { color: var(--blau); }
 .vorschlaege .eintrag { padding: 6px 10px; cursor: pointer; border-top: 1px solid #f1f1f1; min-height: 44px; }
 .vorschlaege .eintrag:hover, .vorschlaege .eintrag.aktiv { background: #eef2ff; }
 .vorschlaege small { display: block; color: var(--grau); }
-.pills { display: flex; gap: 6px; flex-wrap: wrap; padding: 4px 12px 8px; }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 4px 12px 8px; }
+.pills .gruppe { flex-basis: 100%; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); }   /* Überschrift „Buchteile“ (B79) */
 .pill { border: 1px solid #999; background: #fff; border-radius: 16px; padding: 6px 12px; font-size: 13px; cursor: pointer; min-height: 32px; }
 .pill[aria-pressed="true"] { color: #fff; border-color: transparent; }
 .pill.I[aria-pressed="true"] { background: var(--blau); } .pill.II[aria-pressed="true"] { background: var(--gold); color: var(--text); } .pill.III[aria-pressed="true"] { background: var(--rot); }   /* Gold: dunkle Schrift 5,4:1 statt weiß 2,9:1 (B62) */
