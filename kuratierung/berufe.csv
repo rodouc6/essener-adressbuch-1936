@@ -39,9 +39,9 @@ Apothekenbesrin.,5,Apothekenbesitzer,,B 81894-500,,ja,,christos,2026-09-24,,unbe
 Apotheker,109,Apotheker,,B 81804-105,,ja,exakt,christos,2026-09-25,,freie_berufe,ja
 Apparatebau,6,Apparatebau,,B 34342-116,,,aehnlich 0.92,berufe_vorschlag,2026-09-23,,selbstaendige,
 Apparatewärt.,6,Apparatewärter,,B 41312-112,,,katalog; exakt,berufe_vorschlag,2026-09-24,,arbeiter,
-Arb.,107,Arbeiter,,B 20002-500,,ja,katalog; exakt,christos,2026-09-25,,arbeiter,ja
-Arbeit.,474,Arbeiter,,B 20002-500,,ja,katalog; exakt,christos,2026-09-25,,arbeiter,ja
-Arbeiter,8432,Arbeiter,,B 20002-500,,ja,exakt,christos,2026-09-25,,arbeiter,ja
+Arb.,107,Arbeiter,,B 20002-500,ja,ja,katalog; exakt,christos,2026-12-01,"Arbeiter ohne Zusatz: gelernt oder ungelernt offen (Entscheidung 2026-12-01, UX-Befund B41)",arbeiter,ja
+Arbeit.,474,Arbeiter,,B 20002-500,ja,ja,katalog; exakt,christos,2026-12-01,"Arbeiter ohne Zusatz: gelernt oder ungelernt offen (Entscheidung 2026-12-01, UX-Befund B41)",arbeiter,ja
+Arbeiter,8432,Arbeiter,,B 20002-500,ja,ja,exakt,christos,2026-12-01,"Arbeiter ohne Zusatz: gelernt oder ungelernt offen (Entscheidung 2026-12-01, UX-Befund B41)",arbeiter,ja
 Arbeiterin,26,Arbeiterin,,B 20002-500,,ja,exakt,christos,2026-09-25,,arbeiter,ja
 Arbeitsvermittler,6,Arbeitsvermittler,,B 71524-114,,,exakt,berufe_vorschlag,2026-09-23,,unbestimmt,
 Archit.,34,Architekt,,B 31114-103,,ja,,christos,2026-09-25,,freie_berufe,ja
