@@ -219,7 +219,7 @@ test("hausHtml mit Gruppen: Treffer-Einträge tragen Balken in Gruppenfarbe und 
     { id: "3", teil: "II", seite: "II-1", name: "Zeche Zollverein", vorname: "", eigentuemer: "Eigentümer", eigentuemer_kanon: "Zeche Zollverein", kategorie: "bergbau", flags: [], merkmale: [] },
   ];
   const h = hausHtml(EIG, e, null, "alle", GR);
-  assert.match(h, /<div class="eintrag hervor" id="e-2" style="--f:#2563eb"><div class="ename"><b>Sepeur, W\.<\/b><span class="etikett" style="background:#2563eb">Bergmann<\/span><\/div>/);
+  assert.match(h, /<div class="eintrag hervor" id="e-2" style="--f:#2563eb"><div class="ename"><b>Sepeur, W\.<\/b><span class="etikett" style="background:#2563eb;color:#fff">Bergmann<\/span><\/div>/);
   assert.match(h, /<div class="eintrag hervor" id="e-3" style="--f:#dc2626">/);
   assert.match(h, /<div class="eintrag" id="e-1">/);
   assert.doesNotMatch(hausHtml(EIG, e, null, "alle"), /hervor|etikett/);
@@ -234,4 +234,13 @@ test("hausHtml mit Gruppen: Treffer-Einträge tragen Balken in Gruppenfarbe und 
 test("popupZeile Teil III: Rubrik ist ein Vergleichsknopf rub:<Rubrik>", () => {
   const e = { id: "7", teil: "III", seite: "III-1", firma: "Müller, K., Schneider für Herren", rubrik: "Schneider für Herren", flags: [], merkmale: [] };
   assert.equal(popupZeile(e), `<div class="z" data-eintrag="7"><b>Müller, K.</b> <span class="n">· <button class="eiglink" data-schluessel="rub:Schneider für Herren">Schneider für Herren</button></span></div>`);
+});
+
+test("schriftFarbe wählt je Füllfarbe die Schrift mit mindestens 4,5:1 (B62)", async () => {
+  const { schriftFarbe, kontrast } = await import("../js/popup.js");
+  for (const f of ["#dc2626", "#2563eb", "#16a34a", "#7c3aed", "#f59e0b", "#ca8a04", "#1d4ed8", "#c2410c"]) {
+    assert.ok(kontrast(schriftFarbe(f), f) >= 4.5, `${f}: ${kontrast(schriftFarbe(f), f).toFixed(2)}`);
+  }
+  assert.equal(schriftFarbe("#f59e0b"), "#1f2328"); assert.equal(schriftFarbe("#2563eb"), "#fff");
+  assert.equal(schriftFarbe("kein Hex"), "#fff");
 });

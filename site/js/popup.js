@@ -11,6 +11,21 @@ export function esc(t) {
   return String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+// Schriftfarbe auf einer Füllfarbe (B62): Weiß oder das dunkle Textgrau, je nachdem, was den höheren Kontrast nach
+// WCAG 2 hat — auf Orange, Grün und Gold reicht Weiß nicht für 4,5:1.
+const DUNKEL = "#1f2328";
+function leuchtdichte(hex) {
+  let h = String(hex).replace("#", "");
+  if (h.length === 3) h = [...h].map((c) => c + c).join("");
+  const kanal = (i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * kanal(0) + 0.7152 * kanal(2) + 0.0722 * kanal(4);
+}
+export function kontrast(a, b) { const [x, y] = [leuchtdichte(a), leuchtdichte(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
+export function schriftFarbe(hintergrund) {
+  if (!/^#[0-9a-f]{6}$/i.test(String(hintergrund))) return "#fff";
+  return kontrast("#ffffff", hintergrund) >= kontrast(DUNKEL, hintergrund) ? "#fff" : DUNKEL;
+}
+
 export function praezisionText(stufe) { return PRAEZISION[stufe] || stufe; }
 
 // Link auf das Seitenbild in der DigiBib; `bild` ist die Bildnummer aus daten/faksimile.json.
@@ -137,7 +152,7 @@ function eintragHtml(e, faksimile, gruppen = null) {
     .filter(([, w]) => w).map(([k, w, roh]) => `<div><span class="k">${k}</span> ${roh ? w : esc(w)}</div>`).join("");
   const flags = (e.flags || []).map((f) => `<div class="flag">${esc(FLAGTEXT[f] || f)}</div>`).join("");
   const g = gruppeFuerEintrag(e, gruppen);
-  const kopf = g ? `<div class="eintrag hervor" id="e-${esc(e.id)}" style="--f:${esc(g.farbe)}"><div class="ename">${nameZeile(e, false)}<span class="etikett" style="background:${esc(g.farbe)}">${esc(g.name)}</span></div>`
+  const kopf = g ? `<div class="eintrag hervor" id="e-${esc(e.id)}" style="--f:${esc(g.farbe)}"><div class="ename">${nameZeile(e, false)}<span class="etikett" style="background:${esc(g.farbe)};color:${schriftFarbe(g.farbe)}">${esc(g.name)}</span></div>`
                  : `<div class="eintrag" id="e-${esc(e.id)}"><div class="ename">${nameZeile(e, false)}</div>`;
   return kopf + `${felder}${flags}` +
     quelleHtml(e.seite, faksimile ? faksimile[e.seite] : null) + `</div>`;
