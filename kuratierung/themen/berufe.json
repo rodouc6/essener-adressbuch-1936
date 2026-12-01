@@ -11,8 +11,8 @@
     "feld": "stellung",
     "werte": {
       "arbeiter": "#e69f00", "angestellte": "#56b4e9", "beamte": "#009e73", "selbstaendige": "#f0e442",
-      "freie_berufe": "#0072b2", "unternehmer": "#d55e00", "kaufleute": "#4b5563", "ohne_erwerb": "#cc79a7",
-      "unbestimmt": "#9ca3af", "gemischt": "#a16207"
+      "freie_berufe": "#0072b2", "unternehmer": "#d55e00", "kaufleute": "#111827", "ohne_erwerb": "#cc79a7",
+      "unbestimmt": "#6b7280", "gemischt": "#ffffff"
     },
     "sonst": "#c8c8c8"
   },

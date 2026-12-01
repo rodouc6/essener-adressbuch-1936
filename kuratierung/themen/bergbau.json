@@ -14,10 +14,10 @@
     "art": "kategorien",
     "feld": "bergbau",
     "werte": {
-      "leitung": "#7c3aed",
-      "aufsicht": "#1d4ed8",
+      "leitung": "#4c1d95",
+      "aufsicht": "#60a5fa",
       "belegschaft": "#c2410c",
-      "invaliden": "#15803d"
+      "invaliden": "#047857"
     }
   },
   "schalter": {

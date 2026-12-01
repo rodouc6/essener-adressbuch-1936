@@ -172,6 +172,8 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
 .baum .ober input { margin: 0; } .baum .ober small { color: var(--grau); }
 .baum .ober .punkt { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex: none; border: 0; padding: 0; cursor: pointer; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
 .baum .ober .punkt:hover { box-shadow: 0 0 0 2px var(--text); }
+/* Helle Klassenfarben (Gelb, Weiß, Hellgrau …) mit dunklem Rand wie die Punkte auf der Karte (B18, js/kontur.js). */
+.baum .ober .punkt.hell, .legende .punkt.hell { box-shadow: 0 0 0 1px rgba(17,24,39,.6); }
 .baum .ober label.schalter:first-child { flex: none; }
 .baum .alle-klassen { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 12px; }
 .baum .alle-klassen button { border: 1px solid var(--rand); background: #fff; border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; }

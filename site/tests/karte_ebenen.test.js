@@ -174,10 +174,30 @@ test("setzeFilter: Trefferfarbe nach Gruppe, Rot ohne Gruppe; Ring über mehrfac
   assert.equal(farbe[0], "case");
   assert.deepEqual(farbe[2], ["match", ["coalesce", ["feature-state", "gruppe"], -1], 0, "#dc2626", 1, "#2563eb", 2, "#16a34a", 3, "#7c3aed", 4, "#f59e0b", "#dc2626"]);
   const mehrfach = ["boolean", ["feature-state", "mehrfach"], false];
-  assert.deepEqual(paint["adressen-haus.circle-stroke-color"], ["case", mehrfach, "#111827", "#fff"]);
-  assert.deepEqual(paint["adressen-haus.circle-stroke-width"], ["interpolate", ["linear"], ["zoom"], 12, ["case", mehrfach, 2, 0], 14, ["case", mehrfach, 2, 1], 16, ["case", mehrfach, 2.4, 1.6]]);
-  assert.deepEqual(paint["adressen-ungenau.icon-halo-color"], ["case", mehrfach, "#111827", "#fff"]);
-  assert.deepEqual(paint["thema-haus.circle-stroke-color"], paint["adressen-haus.circle-stroke-color"]);
+  // Ring (B18): schwarz bei mehreren Gruppen, sonst Kontur zur Füllfarbe — Treffer nach Gruppenfarbe, Grundpunkt Blau (Einwohner) → weiß
+  const treffer = ["boolean", ["feature-state", "treffer"], false];
+  const ring = paint["adressen-haus.circle-stroke-color"];
+  assert.deepEqual(ring.slice(0, 4), ["case", mehrfach, "#111827", treffer]);
+  assert.deepEqual(ring[4].slice(0, 2), ["match", ["coalesce", ["feature-state", "gruppe"], -1]]);
+  assert.equal(ring[5], "#fff");
+  const breite = paint["adressen-haus.circle-stroke-width"];
+  assert.deepEqual(breite.slice(0, 3), ["interpolate", ["linear"], ["zoom"]]);
+  assert.deepEqual(breite.slice(-4), [14, ["case", mehrfach, 2, 1], 16, ["case", mehrfach, 2.4, 1.6]]);
+  assert.deepEqual(breite[4], ["case", mehrfach, 2, ["case", treffer, breite[4][3][2], false], 0.3, 0]);   // Blau ist nicht hell: in der Stadtansicht kein Rand
+  assert.deepEqual(paint["adressen-ungenau.icon-halo-color"], ring);
+  assert.deepEqual(paint["thema-haus.circle-stroke-color"], ring);
+});
+
+test("setzeFilter: helle Themenfarbe (Gelb) bekommt dunklen Rand, schon ab Zoom 10 (B18)", () => {
+  const paint = {};
+  const map = { getLayer: () => true, setFilter: () => {}, setPaintProperty: (l, k, v) => { paint[`${l}.${k}`] = v; }, setLayoutProperty: () => {} };
+  const ausdruck = ["match", ["get", "stellung"], "selbstaendige", "#f0e442", "beamte", "#009e73", "#c8c8c8"];
+  const self = { map, farbe: { ausdruck }, ansicht: null, treffer: new Set(), _deckkraftSetzen() {} };
+  Karte.prototype.setzeFilter.call(self, { ebene: ["I"], praez: ["haus"], stadtteil: "" });
+  const ring = paint["thema-haus.circle-stroke-color"];
+  assert.deepEqual(ring[5], ["match", ["get", "stellung"], "selbstaendige", "rgba(17,24,39,.6)", "beamte", "#fff", "rgba(17,24,39,.6)"]);
+  const hellAusdruck = paint["thema-haus.circle-stroke-width"][4][3][3];
+  assert.deepEqual(hellAusdruck, ["match", ["get", "stellung"], "selbstaendige", true, "beamte", false, true]);
 });
 
 test("passeEin mit Koordinaten aus dem Kurzindex braucht keine Kachelabfrage", () => {
@@ -244,7 +264,9 @@ test("setzeFilter auf der Trefferebene: Präzision und Stadtteil, keine Ebenen-S
   assert.ok(f.includes('"Kray"') && f.includes('"praez"') === false && f.includes('["get","stufe"]'));
   assert.ok(!f.includes("n_II"));
   assert.deepEqual(a.paint["treffer-haus.circle-color"], ["match", ["get", "gruppe"], 0, "#dc2626", 1, "#2563eb", 2, "#16a34a", 3, "#7c3aed", 4, "#f59e0b", "#dc2626"]);
-  assert.deepEqual(a.paint["treffer-haus.circle-stroke-color"], ["case", ["to-boolean", ["get", "mehrfach"]], "#111827", "#fff"]);
+  const ring = a.paint["treffer-haus.circle-stroke-color"];   // Kontur je Gruppenfarbe (B18): helle Gruppenfarben dunkel umrandet
+  assert.deepEqual(ring.slice(0, 3), ["case", ["to-boolean", ["get", "mehrfach"]], "#111827"]);
+  assert.deepEqual(ring[3].slice(0, 2), ["match", ["get", "gruppe"]]);
   assert.ok(a.filter["treffer-ungenau"] && a.layout["treffer-ungenau.icon-size"]);
 });
 

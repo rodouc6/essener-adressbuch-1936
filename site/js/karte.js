@@ -5,6 +5,7 @@ const MARKE = VERSION && VERSION !== "dev" ? `?v=${VERSION}` : "";
 import { esc } from "./popup.js";
 import { gruppenZuordnung } from "./vergleich.js";
 import { popupAnker, popupVersatz } from "./popuplage.js";
+import { abbilden, konturFarbe, hell } from "./kontur.js";
 
 const WIKIPEDIA_QUELLE = /^https:\/\/de\.wikipedia\.org\//;
 
@@ -67,6 +68,7 @@ const GRAU_KARTE = "#c8c8c8";
 
 // Weißer Rand um jeden Adresspunkt (Spec 2026-09-28 §4): in der Stadtansicht keiner (sonst weiße
 // Flecken), ab Straßenzoom sichtbar — trennt überlappende Punkte und hält den Kontrast auf Liberty.
+// Helle Füllfarben bekommen stattdessen einen dunklen Rand, schon in der Stadtansicht dünn (B18, kontur.js).
 const HALO = ["interpolate", ["linear"], ["zoom"], 12, 0, 14, 1, 16, 1.6];
 
 // Eigentümer-Vergleich (Spec 2026-09-29 §5): Trefferfarbe nach Gruppe (Feature-State), Rot ohne Gruppe.
@@ -74,13 +76,24 @@ const TREFFER_FARBE = ["match", ["coalesce", ["feature-state", "gruppe"], -1], .
 // Ring um Häuser in mehreren gewählten Gruppen. Der Zoom-Ausdruck muss außen bleiben (MapLibre), die
 // Fallunterscheidung sitzt deshalb in den Stützwerten.
 const MEHRFACH = ["boolean", ["feature-state", "mehrfach"], false];
-const RING_FARBE = ["case", MEHRFACH, FARBEN.auswahl, "#fff"];
-const RING_BREITE = ["interpolate", ["linear"], ["zoom"], 12, ["case", MEHRFACH, 2, 0], 14, ["case", MEHRFACH, 2, 1], 16, ["case", MEHRFACH, 2.4, 1.6]];
+const TREFFER_STATE = ["boolean", ["feature-state", "treffer"], false];
+// Rand der Adress- und Themenpunkte zur Füllfarbe `farbe` (Ausdruck ohne Trefferfall): schwarz bei mehreren Gruppen,
+// sonst dunkel bei heller Füllung (ab Zoom 10 dünn, B18), weiß bei dunkler (erst ab Straßenzoom, Spec 2026-09-28 §4).
+export function ringFarbe(farbe) {
+  return ["case", MEHRFACH, FARBEN.auswahl, TREFFER_STATE, abbilden(TREFFER_FARBE, konturFarbe), abbilden(farbe, konturFarbe)];
+}
+export function ringBreite(farbe) {
+  const h = ["case", TREFFER_STATE, abbilden(TREFFER_FARBE, hell), abbilden(farbe, hell)];
+  return ["interpolate", ["linear"], ["zoom"], 10, ["case", MEHRFACH, 2, h, 0.3, 0], 12, ["case", MEHRFACH, 2, h, 0.5, 0],
+    14, ["case", MEHRFACH, 2, 1], 16, ["case", MEHRFACH, 2.4, 1.6]];
+}
+// Gestrichelte Kreise (Symbole) behalten die bisherige Randbreite: ein dunkler Halo machte sie in der Stadtansicht zu Klecksen.
+const RING_BREITE_SYMBOL = ["interpolate", ["linear"], ["zoom"], 12, ["case", MEHRFACH, 2, 0], 14, ["case", MEHRFACH, 2, 1], 16, ["case", MEHRFACH, 2.4, 1.6]];
 // Trefferebene: dieselben Regeln, aber aus den Feldern der GeoJSON-Quelle statt aus dem Feature-State.
 const TREFFER_FELD_FARBE = ["match", ["get", "gruppe"], ...FARBEN.gruppen.flatMap((f, i) => [i, f]), FARBEN.treffer];
 const TREFFER_MEHRFACH = ["to-boolean", ["get", "mehrfach"]];
-const TREFFER_RING_FARBE = ["case", TREFFER_MEHRFACH, FARBEN.auswahl, "#fff"];
-// Treffer tragen schon in der Stadtansicht einen weißen Rand (B21), damit sie sich von den Grundpunkten abheben.
+const TREFFER_RING_FARBE = ["case", TREFFER_MEHRFACH, FARBEN.auswahl, abbilden(TREFFER_FELD_FARBE, konturFarbe)];
+// Treffer tragen schon in der Stadtansicht einen Rand (B21), damit sie sich von den Grundpunkten abheben.
 const TREFFER_RING_BREITE = ["interpolate", ["linear"], ["zoom"], 12, ["case", TREFFER_MEHRFACH, 2, 1], 16, ["case", TREFFER_MEHRFACH, 2.4, 1.6]];
 
 const ICONS = { "kreis-gestrichelt": ["bilder/kreis-gestrichelt.svg", true], zeche: ["bilder/zeche.svg", true] };
@@ -383,7 +396,8 @@ export class Karte {
     if (this.farbe && this.farbe.merkmal) bedingungen.push([">", ["coalesce", ["get", `m_${this.farbe.merkmal}`], 0], 0]);
     if (this.farbe && this.farbe.filter) bedingungen.push(this.farbe.filter);   // Schalter eines Themas (Spec Bergbau §5)
     const grund = this.farbe ? this.farbe.ausdruck : (z.ebene.length === 1 ? FARBEN[z.ebene[0]] : FARBEN.neutral);
-    const farbe = ["case", ["boolean", ["feature-state", "treffer"], false], TREFFER_FARBE, grund];
+    const farbe = ["case", TREFFER_STATE, TREFFER_FARBE, grund];
+    const ring = ringFarbe(grund), ringB = ringBreite(grund);
     // Hauptebenen: Stadtansicht nicht zulaufen lassen. Themenebenen: keine Zoomgrenze — sie sollen von oben alles zeigen.
     const haupt = [...bedingungen, ["any", [">=", ["zoom"], 12], [">=", n, 5]]];
     // Während einer Suche treten die Grundpunkte auch in der Größe zurück (B21); Treffer zeichnet die Trefferebene darüber.
@@ -396,10 +410,10 @@ export class Karte {
       m.setFilter(ungenauId, ["all", ["!=", ["get", "stufe"], "haus"], ...bed]);
       m.setPaintProperty(hausId, "circle-color", farbe);
       m.setPaintProperty(hausId, "circle-radius", ["let", "n", n, radiusRegel]);
-      m.setPaintProperty(hausId, "circle-stroke-color", RING_FARBE);
-      m.setPaintProperty(hausId, "circle-stroke-width", RING_BREITE);
-      m.setPaintProperty(ungenauId, "icon-halo-color", RING_FARBE);
-      m.setPaintProperty(ungenauId, "icon-halo-width", RING_BREITE);
+      m.setPaintProperty(hausId, "circle-stroke-color", ring);
+      m.setPaintProperty(hausId, "circle-stroke-width", ringB);
+      m.setPaintProperty(ungenauId, "icon-halo-color", ring);
+      m.setPaintProperty(ungenauId, "icon-halo-width", RING_BREITE_SYMBOL);
       m.setPaintProperty(ungenauId, "icon-color", farbe);
       m.setLayoutProperty(ungenauId, "icon-size", ["let", "n", n, iconRegel]);
     }

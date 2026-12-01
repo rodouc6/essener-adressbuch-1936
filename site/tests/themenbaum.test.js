@@ -89,5 +89,5 @@ test("baumHtml für ein Kategorien-Thema ohne Schalter: Zeilen mit Farbpunkt und
   assert.match(h, /legende-satz/);
   assert.doesNotMatch(h, /data-klasse|data-alle-an|data-nur/);
   assert.match(h, /<div class="zeile ober"><span class="punkt" style="background:#111827"><\/span> Bergbau<\/div>/);
-  assert.match(h, /<span class="punkt" style="background:#c8c8c8"><\/span> ungeprüft<\/div>/);
+  assert.match(h, /<span class="punkt hell" style="background:#c8c8c8"><\/span> ungeprüft<\/div>/);   // hell: dunkler Rand (B18)
 });

@@ -15,15 +15,15 @@
     "art": "kategorien",
     "feld": "besitz",
     "werte": {
-      "stadt_staat": "#1d4ed8",
+      "stadt_staat": "#413c8b",
       "bergbau": "#111827",
       "industrie": "#b91c1c",
-      "genossenschaft_siedlung": "#15803d",
-      "kirche_stiftung": "#7c3aed",
-      "bank_versicherung": "#0e7490",
+      "genossenschaft_siedlung": "#3c8554",
+      "kirche_stiftung": "#8445e0",
+      "bank_versicherung": "#1e596a",
       "privatperson": "#d97706",
       "sonstige": "#6b7280",
-      "gemischt": "#9a3412"
+      "gemischt": "#ffffff"
     },
     "sonst": "#c8c8c8"
   },

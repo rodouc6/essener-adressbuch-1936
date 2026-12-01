@@ -3,6 +3,7 @@
 import { esc, schriftFarbe } from "./popup.js";
 import { schalterKlassen } from "./themen.js";
 import { anzeigeFuer } from "./kategorien.js";
+import { hell } from "./kontur.js";
 
 export const PILLS_KURZ = 15;
 const TOOLTIP = { gemischt: "mehrere Klassen im Haus, keine mit Mehrheit", ungeprueft: "kein geprüfter Wert für dieses Haus",
@@ -44,10 +45,11 @@ export function baumHtml(thema, liste, opt) {
     const auf = !!(o && o.eintraege.length);
     const offen = auf && opt.offen === k;
     const zahlHtml = zahl == null ? "" : ` <small title="Häuser mit mindestens einem Eintrag dieser Gruppe">${zahl}</small>`;
-    if (!mitSchalter) { html += `<div class="zeile ober"><span class="punkt" style="background:${esc(werte[k] || sonst)}"></span> ${esc(name)}${zahlHtml}</div>`; continue; }
+    const farbe = werte[k] || sonst, punktKlasse = hell(farbe) ? "punkt hell" : "punkt";   // helle Farbe mit dunklem Rand wie auf der Karte (B18)
+    if (!mitSchalter) { html += `<div class="zeile ober"><span class="${punktKlasse}" style="background:${esc(farbe)}"></span> ${esc(name)}${zahlHtml}</div>`; continue; }
     const nur = `nur ${name} zeigen`;
     html += `<div class="zeile ober"><label class="schalter"${tip}><input type="checkbox" id="klasse-${esc(k)}" data-klasse="${esc(k)}"${an.has(k) ? " checked" : ""}></label>` +
-      `<button class="punkt" data-nur="${esc(k)}" style="background:${esc(werte[k] || sonst)}" title="${esc(nur)}" aria-label="${esc(nur)}"></button>` +
+      `<button class="${punktKlasse}" data-nur="${esc(k)}" style="background:${esc(farbe)}" title="${esc(nur)}" aria-label="${esc(nur)}"></button>` +
       `<label class="schalter name" for="klasse-${esc(k)}"${tip}> ${esc(name)}${zahlHtml}</label>` +
       (auf ? `<button class="auf" data-auf="${esc(k)}" aria-expanded="${offen}" aria-label="${offen ? "zuklappen" : "aufklappen"}">${offen ? "▾" : "▸"}</button>` : "") + `</div>`;
     if (offen) {
