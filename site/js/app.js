@@ -228,7 +228,7 @@ async function sucheAusfuehren() {
 }
 
 async function waehleVorschlag(v) {
-  sidebar.setzeVorschlaege(null);
+  verwirfVorschlaege();
   karte.schliessePopup();   // B19: auch Person/Firma öffnen ein neues Haus, das alte Popup ist veraltet
   sidebar.suche.value = v.text;
   if (v.art === "person" || v.art === "firma") { setzeZustand({ q: v.text, id: v.adressId, vergleich: [], beruf: "" }, true, true); return oeffneHaus(v.adressId, v.eintragId); }
@@ -395,6 +395,10 @@ async function exportiere() {
 
 // Suchfeld
 let timer = null;
+// Jeder Vorschlagsabruf trägt eine Laufnummer; Enter, Vorschlagswahl und Escape erhöhen sie, damit ein noch laufender
+// Abruf die Liste nicht nachträglich über den Treffern wieder aufklappt (B15).
+let vorschlagLauf = 0;
+function verwirfVorschlaege() { clearTimeout(timer); vorschlagLauf++; sidebar.setzeVorschlaege(null); }
 // Hat die Nutzerin das Blatt schon selbst bewegt oder ins Suchfeld getippt, setzt start() die Stufe nicht mehr (B58).
 let stufeVomNutzer = false;
 document.getElementById("griff").addEventListener("click", () => { stufeVomNutzer = true; });
@@ -404,14 +408,17 @@ sidebar.suche.addEventListener("input", () => {
   clearTimeout(timer);
   document.getElementById("suche-leeren").hidden = !sidebar.suche.value;
   timer = setTimeout(async () => {
+    const lauf = ++vorschlagLauf;
     try {
-      sidebar.setzeVorschlaege(await vorschlaege(sidebar.suche.value, lader), zustand.vergleich.length > 0);
+      const g = await vorschlaege(sidebar.suche.value, lader);
+      if (lauf !== vorschlagLauf) return;   // inzwischen gesucht oder neu getippt: veraltetes Ergebnis verwerfen
+      sidebar.setzeVorschlaege(g, zustand.vergleich.length > 0);
     } catch (fehler) {
       fehlerHinweis(fehler, "Vorschläge fehlgeschlagen");
     }
   }, 120);
 });
-sidebar.suche.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { sidebar.setzeVorschlaege(null); sucheAusText(sidebar.suche.value.trim()); } });
+sidebar.suche.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { verwirfVorschlaege(); sucheAusText(sidebar.suche.value.trim()); } });
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") schliesseFeld(); });
 document.getElementById("karte").addEventListener("click", schliesseFeld, true);   // #steuerung liegt neben #karte, nicht darin
 document.getElementById("suche-leeren").addEventListener("click", () => { sidebar.suche.value = ""; auswahl = null; setzeZustand({ q: "", id: "", beruf: "", vergleich: [] }, true, true); sucheAusfuehren(); });
