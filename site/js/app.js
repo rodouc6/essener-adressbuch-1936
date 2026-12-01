@@ -438,6 +438,8 @@ document.getElementById("griff").addEventListener("click", () => { stufeVomNutze
 sidebar.suche.value = zustand.q || "";   // bei genau einer Vergleichsgruppe trägt sucheAusfuehren() deren Namen ein
 sidebar.suche.addEventListener("input", () => {
   stufeVomNutzer = true;
+  // Am Handy läge die Vorschlagsliste in Stufe „griff“ unter dem Bildschirmrand, „alle n anzeigen“ wäre unerreichbar (B04).
+  if (mobil() && sidebar.el.dataset.stufe === "griff") sidebar.setzeStufe("halb");
   clearTimeout(timer);
   document.getElementById("suche-leeren").hidden = !sidebar.suche.value;
   timer = setTimeout(async () => {
@@ -468,7 +470,10 @@ document.addEventListener("keydown", (ev) => {
 });
 document.getElementById("karte").addEventListener("click", schliesseFeld, true);   // #steuerung liegt neben #karte, nicht darin
 document.getElementById("suche-leeren").addEventListener("click", () => { sidebar.suche.value = ""; auswahl = null; setzeZustand({ q: "", id: "", beruf: "", vergleich: [] }, true, true); sucheAusfuehren(); });
-document.addEventListener("click", (ev) => { if (!ev.target.closest(".suchfeld")) sidebar.setzeVorschlaege(null); });
+// composedPath statt target.closest (B04): „alle n anzeigen“ ersetzt die Liste, bevor dieser Listener läuft — das
+// abgelöste Klickziel hat dann keine .suchfeld-Vorfahren mehr, der beim Auslösen festgehaltene Pfad aber schon.
+function imSuchfeld(ev) { return ev.composedPath().some((n) => n.classList && n.classList.contains("suchfeld")); }
+document.addEventListener("click", (ev) => { if (!imSuchfeld(ev)) sidebar.setzeVorschlaege(null); });
 window.addEventListener("popstate", async () => {
   zustand = gateZustand(liesZustand(location.search));
   if (!new URLSearchParams(location.search).has("karte")) {

@@ -61,7 +61,8 @@ suche.addEventListener("input", () => {
 suche.addEventListener("keydown", (ev) => {
   if (ev.key === "Enter" && suche.value.trim()) location.href = "karte.html?" + schreibeZustand({ ...STANDARD, q: suche.value.trim() });
 });
-document.addEventListener("click", (ev) => { if (!ev.target.closest(".suchfeld")) box.hidden = true; });
+// composedPath (B04): das Klickziel kann beim Nachladen einer Gruppe schon aus der Liste entfernt sein.
+document.addEventListener("click", (ev) => { if (!ev.composedPath().some((n) => n.classList && n.classList.contains("suchfeld"))) box.hidden = true; });
 
 // Top-level await: ein Ladefehler (z. B. Netz weg) darf die Seite nicht leer/kaputt lassen — die
 // Suchleiste und die statischen Kacheln bleiben auch dann nutzbar.
