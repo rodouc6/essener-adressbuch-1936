@@ -227,7 +227,8 @@ async function zeigeInhalt() {
 // Nachladen fetter Adressscherben, keine Kachelabfrage je Haus.
 async function eigMap(ids) { return lader.adressenKurz(ids); }
 
-async function sucheAusfuehren() {
+// einpassen=false: Karte bleibt im Ausschnitt (geteilter Link mit z/c, B67).
+async function sucheAusfuehren(einpassen = true) {
   try {
     karte.schliessePopup();   // das Popup gehört zur vorigen Suche (B19); gilt auch für „Suche leeren“
     sidebar.markiereVergleich(zustand.vergleich, FARBEN.gruppen);
@@ -239,7 +240,7 @@ async function sucheAusfuehren() {
     karte.setzeTreffer(ergebnis.adressIds, ergebnis.gruppen, trefferGeoJson(ergebnis.adressIds, ergebnis.zaehler, ergebnis.gruppen, eig));
     const koordinaten = new Map([...eig.values()].map((e) => [e.id, [e.lon, e.lat]]));
     sidebar.setzeStufe("halb");
-    if (ergebnis.adressIds.length) karte.passeEin(ergebnis.adressIds, koordinaten, kartenRand("halb"));
+    if (einpassen && ergebnis.adressIds.length) karte.passeEin(ergebnis.adressIds, koordinaten, kartenRand("halb"));
     sidebar.zeigeTreffer(zustand, ergebnis, eig, zustand.q);
     zeichneLegende();
   } catch (fehler) {
@@ -455,7 +456,11 @@ window.addEventListener("popstate", async () => {
   await start();
 });
 
+// Nur beim ersten Laden gilt ein Ausschnitt (z, c) aus dem Link als gewollt; bei Zurück/Vor passt die Suche wie bisher ein.
+let ersterStart = true;
 async function start() {
+  const ausschnittAusLink = ersterStart && (zustand.z != null || zustand.c != null);
+  ersterStart = false;
   await karte.bereit();
   const [st, be, kz] = await Promise.all([lader.stadtteile(), lader.berufe(), lader.kennzahlen()]);
   // Unbekannter Stadtteil aus der URL (B70): verwerfen statt eine leere Karte mit „alle Stadtteile“ im Filter zu zeigen.
@@ -479,7 +484,7 @@ async function start() {
     auswahl = s || { art: "person", q: zustand.q };
   }
   else auswahl = null;
-  await sucheAusfuehren();
+  await sucheAusfuehren(!ausschnittAusLink);   // B67: geteilter Ausschnitt wird nicht durch Einpassen überschrieben
   if (zustand.id) {
     const [aid, eid] = zustand.id.split(".");   // "adressId" oder "adressId.eintragId"
     oeffneHaus(aid, eid || null);
