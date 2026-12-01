@@ -8,7 +8,7 @@ import re
 import subprocess
 import tempfile
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from pipeline.lib.bergbau import GRUPPEN as BB_GRUPPEN, NAMEN as BB_NAMEN, RANG as BB_RANG, lade_bergbau, pruefe_gegen_berufe, rang_gruppe
@@ -404,26 +404,39 @@ def _strassengruppen(adressen: dict[str, dict]) -> dict[tuple, dict]:
             paare.append((roh, "1936", vorort))
         for name, art, o in paare:
             g = gruppen.setdefault((name, art, o), dict(schluessel=falte(name), name=name, art=art, ort=o,
-                                                        zeilen=0, adressen=[]))
+                                                        zeilen=0, adressen=[], heute=Counter()))
             g["zeilen"] += n
-            g["adressen"].append(a["id"])
+            g["adressen"].append((a["id"], n))
+            if art == "1936" and a["strasse_heute"]:
+                g["heute"][a["strasse_heute"]] += 1
     return gruppen
 
 
+def _heutige_namen(g: dict, n: int = 3) -> list[str]:
+    """Heutige Straßennamen einer 1936er Gruppe, häufigste zuerst (B10: „Wasserstr. → heute Rahmbruchsweg“)."""
+    return [name for name, _ in sorted(g["heute"].items(), key=lambda x: (-x[1], x[0]))[:n]]
+
+
 def baue_strassenindex(adressen: dict[str, dict]) -> list[dict]:
-    """Straßenindex: je (Name, Art, Ort) ein dict mit Schlüssel, Name, Art, Ort, Zeilenanzahl, Adressanzahl."""
+    """Straßenindex: je (Name, Art, Ort) ein dict mit Schlüssel, Name, Art, Ort, Zeilenanzahl, Adressanzahl; bei Namen von
+    1936 zusätzlich "heute": die heutigen Namen der Adressen (höchstens drei, häufigste zuerst), sofern bekannt."""
     gruppen = _strassengruppen(adressen)
-    return sorted(({"schluessel": g["schluessel"], "name": g["name"], "art": g["art"], "ort": g["ort"],
-                   "zeilen": g["zeilen"], "adressen_n": len(g["adressen"])} for g in gruppen.values()),
-                 key=lambda g: (g["schluessel"], g["art"], g["ort"]))
+    def eintrag(g):
+        e = {"schluessel": g["schluessel"], "name": g["name"], "art": g["art"], "ort": g["ort"],
+             "zeilen": g["zeilen"], "adressen_n": len(g["adressen"])}
+        if g["art"] == "1936" and g["heute"]:
+            e["heute"] = _heutige_namen(g)
+        return e
+    return sorted((eintrag(g) for g in gruppen.values()), key=lambda g: (g["schluessel"], g["art"], g["ort"]))
 
 
-def baue_strassenscherben(adressen: dict[str, dict]) -> dict[str, dict[str, list[str]]]:
-    """Straßenscherben: Scherbe (praefix2(Name)) → "Name|Art|Ort" → sortierte Liste der Adress-IDs."""
+def baue_strassenscherben(adressen: dict[str, dict]) -> dict[str, dict[str, list[list]]]:
+    """Straßenscherben: Scherbe (praefix2(Name)) → "Name|Art|Ort" → nach ID sortierte Paare [Adress-ID, Einträge im Haus].
+    Die Zahl je Haus zeigt die Straßenliste je Zeile (Nachtrag zu B12); ihre Summe ist "zeilen" im Straßenindex."""
     gruppen = _strassengruppen(adressen)
-    scherben: dict[str, dict[str, list[str]]] = defaultdict(dict)
+    scherben: dict[str, dict[str, list[list]]] = defaultdict(dict)
     for g in gruppen.values():
-        scherben[praefix2(g["name"])][f"{g['name']}|{g['art']}|{g['ort']}"] = sorted(g["adressen"])
+        scherben[praefix2(g["name"])][f"{g['name']}|{g['art']}|{g['ort']}"] = [[aid, n] for aid, n in sorted(g["adressen"])]
     return dict(scherben)
 
 

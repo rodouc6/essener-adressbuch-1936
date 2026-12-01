@@ -138,10 +138,21 @@ def test_strassenindex_heute_und_1936():
 
 def test_strassenscherben():
     sch = baue_strassenscherben(_adressen())
-    lattenkamp = sorted([adress_id(_v(id="1")), adress_id(_v(id="2", hausnr="27"))])
-    grenzstr = sorted([adress_id(_v(id="1")), adress_id(_v(id="2", hausnr="27"))])
-    assert sch["la"]["Lattenkamp|heute|Katernberg"] == lattenkamp
-    assert sch["gr"]["Grenzstr.|1936|Katernberg"] == grenzstr
+    # Paare [Adress-ID, Einträge im Haus], nach ID sortiert; die Summe ist "zeilen" im Straßenindex (Nachtrag zu B12)
+    erwartet = sorted([[adress_id(_v(id="1")), None], [adress_id(_v(id="2", hausnr="27")), None]])
+    for key, scherbe in [("Lattenkamp|heute|Katernberg", "la"), ("Grenzstr.|1936|Katernberg", "gr")]:
+        paare = sch[scherbe][key]
+        assert [p[0] for p in paare] == [e[0] for e in erwartet]
+        assert all(isinstance(p[1], int) and p[1] >= 1 for p in paare)
+    index = {(x["name"], x["art"], x["ort"]): x for x in baue_strassenindex(_adressen())}
+    assert sum(p[1] for p in sch["la"]["Lattenkamp|heute|Katernberg"]) == index[("Lattenkamp", "heute", "Katernberg")]["zeilen"]
+    assert sum(p[1] for p in sch["gr"]["Grenzstr.|1936|Katernberg"]) == index[("Grenzstr.", "1936", "Katernberg")]["zeilen"]
+
+
+def test_strassenindex_nennt_heutige_namen_bei_1936():
+    s = {(x["name"], x["art"], x["ort"]): x for x in baue_strassenindex(_adressen())}
+    assert s[("Grenzstr.", "1936", "Katernberg")]["heute"] == ["Lattenkamp"]
+    assert "heute" not in s[("Lattenkamp", "heute", "Katernberg")]
 
 
 def test_berufsindex_und_stadtteile():
