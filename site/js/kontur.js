@@ -4,7 +4,7 @@
 import { kontrast } from "./popup.js";
 
 export const GRUNDKARTE = "#f2f3f0";              // Hintergrund von Positron; Liberty (#f8f4f0) liegt um weniger als 0,1 darüber
-export const KONTUR_DUNKEL = "rgba(17,24,39,.6)";  // auf Positron etwa #6c6e6f, 4,8:1
+export const KONTUR_DUNKEL = "rgba(17,24,39,.6)";  // auf Positron etwa #6b7077, 4,5:1
 export const KONTUR_HELL = "#fff";
 
 const HEX = /^#[0-9a-f]{6}$/i;
