@@ -6,6 +6,7 @@ import { anzeigeFuer } from "./kategorien.js";
 import { hell } from "./kontur.js";
 
 export const PILLS_KURZ = 15;
+const zahlText = (n) => Number(n).toLocaleString("de-DE");
 const TOOLTIP = { gemischt: "mehrere Klassen im Haus, keine mit Mehrheit", ungeprueft: "kein geprüfter Wert für dieses Haus",
   unbestimmt: "Bezeichnung lässt die Stellung offen (z. B. „Friseur“ ohne Zusatz)",
   kaufleute: "„Kaufmann“ ohne Zusatz: Angestellter oder Selbständiger, aus der Bezeichnung nicht zu entscheiden" };
@@ -38,14 +39,21 @@ export function baumHtml(thema, liste, opt) {
     html += `<div class="zeile alle-klassen"><button data-alle-an="1"${alleAn ? " disabled" : ""}>alle an</button>` +
       `<button data-alle-aus="1"${alleAus ? " disabled" : ""}>alle aus</button><small>Punkt anklicken = nur diese Klasse</small></div>`;
   }
+  // Bedeutung der Zahlen (B33); Bergbau färbt nach der höchsten eingeschalteten Gruppe, die Zahl gilt für „alle an“.
+  if (liste && (liste.oberkategorien || []).some((o) => o.farbig != null)) {
+    html += `<div class="zeile klein zahl-satz">Zahl = Häuser in dieser Farbe${thema.schalter?.praefix ? ", wenn alle Klassen an sind" : ""}</div>`;
+  }
   for (const k of klassen) {
     const o = ober.get(k);
-    const zahl = o ? o.adressen : k === "gemischt" && liste ? liste.gemischt : k === "ungeprueft" && liste ? liste.ungeprueft : null;
+    // B33: eine Zählweise für alle Zeilen — Häuser in dieser Farbe (farbig; ältere Datenpakete ohne farbig: mindestens ein Eintrag)
+    const zahl = o ? (o.farbig ?? o.adressen) : k === "gemischt" && liste ? liste.gemischt : k === "ungeprueft" && liste ? liste.ungeprueft : null;
     const name = thema.schalter?.namen?.[k] || namen[k] || k;
     const tip = TOOLTIP[k] ? ` title="${esc(TOOLTIP[k])}"` : "";
     const auf = !!(o && o.eintraege.length);
     const offen = auf && opt.offen === k;
-    const zahlHtml = zahl == null ? "" : ` <small title="Häuser mit mindestens einem Eintrag dieser Gruppe">${zahl}</small>`;
+    const zahlTitel = o && o.farbig != null ? `${zahlText(o.farbig)} Häuser in dieser Farbe; ${zahlText(o.adressen)} Häuser mit mindestens einem Eintrag dieser Gruppe`
+      : o ? "Häuser mit mindestens einem Eintrag dieser Gruppe" : "Häuser in dieser Farbe";
+    const zahlHtml = zahl == null ? "" : ` <small title="${esc(zahlTitel)}">${zahlText(zahl)}</small>`;
     const farbe = werte[k] || sonst, punktKlasse = hell(farbe) ? "punkt hell" : "punkt";   // helle Farbe mit dunklem Rand wie auf der Karte (B18)
     if (!mitSchalter) { html += `<div class="zeile ober"><span class="${punktKlasse}" style="background:${esc(farbe)}"></span> ${esc(name)}${zahlHtml}</div>`; continue; }
     const nur = `nur ${name} zeigen`;

@@ -533,12 +533,14 @@ OBERKATEGORIEN = {
 
 
 def _liste(thema: str, je_kat: dict[str, dict[str, dict]], adressen_je_kat: dict[str, int], gemischt: int, ungeprueft: int,
-           handgeprueft_anteil: float | None) -> dict:
-    """je_kat: Oberkategorie → Schlüssel → dict(schluessel, name, adressen). Einträge nach Häusern absteigend, dann Name."""
+           handgeprueft_anteil: float | None, farbig_je_kat: dict[str, int]) -> dict:
+    """je_kat: Oberkategorie → Schlüssel → dict(schluessel, name, adressen). Einträge nach Häusern absteigend, dann Name.
+    adressen = Häuser mit mindestens einem Eintrag der Oberkategorie, farbig = Häuser, die die Karte in ihrer Farbe zeichnet
+    (Mehrheit bzw. höchste Gruppe, alle Klassen an) — dieselbe Zählweise wie gemischt/ungeprueft (B33)."""
     ober = []
     for k, name in OBERKATEGORIEN[thema]:
         eintraege = sorted(je_kat.get(k, {}).values(), key=lambda e: (-e["adressen"], e["name"]))
-        ober.append(dict(id=k, name=name, adressen=adressen_je_kat.get(k, 0), eintraege=eintraege))
+        ober.append(dict(id=k, name=name, adressen=adressen_je_kat.get(k, 0), farbig=farbig_je_kat.get(k, 0), eintraege=eintraege))
     return dict(oberkategorien=ober, gemischt=gemischt, ungeprueft=ungeprueft, handgeprueft_anteil=handgeprueft_anteil)
 
 
@@ -587,17 +589,22 @@ def baue_themen_listen(adressen: dict[str, dict]) -> dict[str, dict]:
     for a in adressen.values():
         if a.get("besitz_quelle") or any(e.get("teil") == "II" for e in a["eintraege"]):
             je_klasse[a.get("besitz", "ungeprueft")] += 1
-    aus["besitz"] = _liste("besitz", je_kat, je_klasse, je_klasse.get("gemischt", 0), je_klasse.get("ungeprueft", 0), None)
+    # Besitz: ein Wert je Adresse — Häuser mit Klasse = Häuser in ihrer Farbe
+    aus["besitz"] = _liste("besitz", je_kat, je_klasse, je_klasse.get("gemischt", 0), je_klasse.get("ungeprueft", 0), None, je_klasse)
     # Bergbau: Häuser je Gruppe = n_bb_<g> > 0; Normen je Gruppe nach den meisten Nennungen
     je_gruppe: dict[str, int] = defaultdict(int)
+    hoechste: dict[str, int] = defaultdict(int)      # Farbe auf der Karte: höchste Gruppe im Haus (punkt_feature → bergbau)
     for a in adressen.values():
         z = zaehlfelder(a)
         for g in BB_RANG:
             if z.get(f"n_bb_{g}", 0) > 0:
                 je_gruppe[g] += 1
-    aus["bergbau"] = _liste("bergbau", _normen_je_kategorie(adressen, lambda b: b.get("bergbau")), je_gruppe, 0, 0, None)
+        if rang_gruppe(z):
+            hoechste[rang_gruppe(z)] += 1
+    aus["bergbau"] = _liste("bergbau", _normen_je_kategorie(adressen, lambda b: b.get("bergbau")), je_gruppe, 0, 0, None, hoechste)
     # Berufe: Häuser je Stellung = mindestens ein geprüfter Bewohner dieser Stellung; Anteil handgeprüft nach Nennungen
     je_st: dict[str, int] = defaultdict(int)
+    mehrheit: dict[str, int] = defaultdict(int)      # Farbe auf der Karte: Stellung der Mehrheit (Feld stellung)
     hand = geprueft = 0
     for a in adressen.values():
         klassen = set()
@@ -609,11 +616,12 @@ def baue_themen_listen(adressen: dict[str, dict]) -> dict[str, dict]:
                 hand += b.get("stellung_quelle") == "hand"
         for k in klassen:
             je_st[k] += 1
+        mehrheit[a.get("stellung", "ungeprueft")] += 1
     gemischt = sum(1 for a in adressen.values() if a.get("stellung") == "gemischt")
     # nur Häuser mit Teil-I-Eintrag: die Kacheln des Themas tragen keine anderen (Review 2026-09-29)
     ungeprueft = sum(1 for a in adressen.values() if a.get("stellung", "ungeprueft") == "ungeprueft" and any(e.get("teil") == "I" for e in a["eintraege"]))
     anteil = round(hand / geprueft, 3) if geprueft else None
-    aus["berufe"] = _liste("berufe", _normen_je_kategorie(adressen, lambda b: b.get("stellung") or UNBESTIMMT), je_st, gemischt, ungeprueft, anteil)
+    aus["berufe"] = _liste("berufe", _normen_je_kategorie(adressen, lambda b: b.get("stellung") or UNBESTIMMT), je_st, gemischt, ungeprueft, anteil, mehrheit)
     return aus
 
 

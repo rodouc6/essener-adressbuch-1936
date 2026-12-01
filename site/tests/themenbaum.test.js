@@ -78,6 +78,15 @@ test("Minors nach Review: Legendensatz als erste Zeile, Tooltips an den Zahlen, 
   assert.match(h, /Bergbau <small title="Häuser mit mindestens einem Eintrag dieser Gruppe">2<\/small>/);
   assert.match(h, /Zeche 0 <small title="Häuser mit mindestens einer Nennung dieser Bezeichnung">100<\/small>/);
   assert.match(baumHtml(TL, L, { ...opt, klassen: "keine" }), /<div class="zeile klein">Keine Klasse gewählt – alle Adressen in Grundfarbe\.<\/div>/);
+  // B33: mit farbig zählt jede Zeile die Häuser in ihrer Farbe (Tausenderpunkt), der Tooltip nennt beide Zahlen
+  const LF = { ...L, oberkategorien: L.oberkategorien.map((o) => ({ ...o, farbig: o.id === "privatperson" ? 26285 : 1, adressen: o.id === "privatperson" ? 36563 : o.adressen })) };
+  const hf = baumHtml(TL, LF, opt);
+  assert.match(hf, /Privatperson <small title="26\.285 Häuser in dieser Farbe; 36\.563 Häuser mit mindestens einem Eintrag dieser Gruppe">26\.285<\/small>/);
+  assert.match(hf, /<div class="zeile klein zahl-satz">Zahl = Häuser in dieser Farbe<\/div>/);
+  assert.match(hf, /mehrere Kategorien <small title="Häuser in dieser Farbe">4<\/small>/);
+  assert.doesNotMatch(h, /zahl-satz/);   // älteres Datenpaket ohne farbig: kein Satz, alte Zahl
+  const BBT = { id: "bergbau", farbe: { art: "kategorien", feld: "bergbau", werte: { leitung: "#4c1d95" } }, schalter: { praefix: "n_bb_", klassen: ["leitung"] } };
+  assert.match(baumHtml(BBT, { oberkategorien: [{ id: "leitung", name: "Leitung", adressen: 5, farbig: 5, eintraege: [] }] }, opt), /Zahl = Häuser in dieser Farbe, wenn alle Klassen an sind/);
   assert.doesNotMatch(h, /Keine Klasse gewählt/);
   const B = { id: "berufe", farbe: { art: "kategorien", feld: "stellung", werte: { arbeiter: "#e69f00" } }, schalter: { feld: "stellung", klassen: ["arbeiter", "ungeprueft"] } };
   assert.match(baumHtml(B, { oberkategorien: [], gemischt: 0, ungeprueft: 0, handgeprueft_anteil: 0.916 }, opt), /Stellung handgeprüft bei 92 % der Nennungen mit geprüftem Beruf, sonst Vorschlag der Automatik\./);

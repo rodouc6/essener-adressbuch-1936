@@ -1053,6 +1053,10 @@ def test_themen_listen_besitz_bergbau_berufe():
     assert st["angestellte"]["eintraege"] == [dict(schluessel="norm:S1", name="Steiger", adressen=2)]
     assert L["berufe"]["gemischt"] == 1 and L["berufe"]["ungeprueft"] == 1      # Haus 4 (Teil I ohne geprüften Beruf), nicht Haus 5
     assert L["berufe"]["handgeprueft_anteil"] == 0.8      # 4 von 5 Nennungen mit geprüftem Beruf sind handgeprüft
+    # B33: farbig = Häuser in der Farbe der Klasse (Mehrheit bzw. höchste Gruppe), adressen = mindestens ein Eintrag
+    assert (st["arbeiter"]["farbig"], st["angestellte"]["farbig"], st["angestellte"]["adressen"]) == (1, 1, 2)
+    assert bb["belegschaft"]["farbig"] == 1 and bb["aufsicht"]["farbig"] == 2 and bb["invaliden"]["farbig"] == 0   # Haus 1: Belegschaft vor Invaliden
+    assert bs["industrie"]["farbig"] == bs["industrie"]["adressen"] == 2
 
 
 def test_themen_definitionen_tragen_baum_und_berufe_faerben_nach_stellung():
