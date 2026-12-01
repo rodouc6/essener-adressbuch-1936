@@ -111,6 +111,7 @@ export function zustandGleich(a, b) {
 // schon vor dem Laden der Module in der Endstufe steht und nicht springt — bei Änderungen beide anpassen.
 export function startStufe(z, mobil) {
   if (!mobil) return "halb";
-  // stadtteil (B68): die Zeile mit Stadtteilname und Hinweis steht im Blatt und soll gleich sichtbar sein.
-  return z.q || z.thema || z.beruf || (z.vergleich && z.vergleich.length) || z.id || z.stadtteil ? "halb" : "griff";
+  // stadtteil (B68): die Zeile mit Stadtteilname und Hinweis steht im Blatt und soll gleich sichtbar sein; ebenso der Kopf
+  // einer Ansicht (B48), der sagt, was die Karte einfärbt.
+  return z.q || z.thema || z.beruf || (z.vergleich && z.vergleich.length) || z.id || z.stadtteil || z.ansicht ? "halb" : "griff";
 }
