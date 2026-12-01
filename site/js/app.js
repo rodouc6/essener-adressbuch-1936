@@ -438,6 +438,9 @@ async function klickPunkt(id, lngLat) {
 }
 
 let feldOffen = false;   // Ebenenfeld auf/zu — nicht in der URL
+// Deckkraft, auf die der Schalter „1935“ den Stadtplan stellt (B28): die zuletzt gewählte, anfangs 70 % — bei 100 % verschwinden
+// die heutigen Straßennamen, bei 70–75 % bleiben sie lesbar (Prüfung VER16). Nicht in der URL.
+let letztePlanDeckkraft = zustand.plan > 0 ? zustand.plan : 0.7;
 
 // Einmal bauen, danach nur Werte setzen: ein Neubau des DOM bei jedem `input` des Reglers würde die
 // Zieh-Geste abbrechen (Spec §5). Der Regler wird nicht überschrieben, solange er fokussiert ist.
@@ -452,9 +455,15 @@ function zeichneSteuerung() {
     // volle Zustandskaskade (URL, Trefferliste, Legende) erst bei change, also beim Loslassen.
     const p = s.querySelector("[data-plan]");
     if (p) {
-      p.oninput = () => { karte.setzePlan(+p.value); s.querySelector(".prozent").textContent = `${Math.round(p.value * 100)} %`; };
-      p.onchange = () => setzeZustand({ plan: Math.round(p.value * 100) / 100 }, false);
+      // Übernehmen auch 300 ms nach dem letzten input (B28): WebKit meldet beim Antippen der Reglerbahn kein change, der Plan
+      // stünde sonst auf der Karte, aber nicht im Zustand — und der Schalter „1935“ schaltete falsch herum.
+      let warte = null;
+      const uebernehmen = () => { clearTimeout(warte); const w = Math.round(p.value * 100) / 100; if (w > 0) letztePlanDeckkraft = w; if (w !== zustand.plan) setzeZustand({ plan: w }, false); };
+      p.oninput = () => { karte.setzePlan(+p.value); s.querySelector(".prozent").textContent = `${Math.round(p.value * 100)} %`; clearTimeout(warte); warte = setTimeout(uebernehmen, 300); };
+      p.onchange = uebernehmen;
     }
+    const ps = s.querySelector("[data-plan-schalter]");
+    if (ps) ps.onclick = () => { if (zustand.plan > 0) { letztePlanDeckkraft = zustand.plan; setzeZustand({ plan: 0 }, false); } else setzeZustand({ plan: letztePlanDeckkraft }, false); };
     const l = s.querySelector("[data-legende]"); if (l) l.onclick = () => document.getElementById("legende").classList.toggle("offen");
   }
   const knopf = s.querySelector("[data-feld]");
@@ -463,6 +472,7 @@ function zeichneSteuerung() {
   s.querySelector(".ebenenfeld").hidden = !feldOffen;
   s.querySelectorAll("[data-karte]").forEach((b) => b.setAttribute("aria-pressed", String(zustand.karte === b.dataset.karte)));
   s.querySelector("[data-zechen]").setAttribute("aria-pressed", String(!!zustand.zechen));
+  s.querySelector("[data-plan-schalter]")?.setAttribute("aria-pressed", String(zustand.plan > 0));
   const p = s.querySelector("[data-plan]");
   if (p) { if (document.activeElement !== p) p.value = zustand.plan; s.querySelector(".prozent").textContent = `${Math.round(zustand.plan * 100)} %`; }
 }

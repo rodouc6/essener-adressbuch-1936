@@ -40,7 +40,10 @@ a { color: var(--blau); }
 .ebenenfeld .gruppe button:first-child { border-radius: 6px 0 0 6px; } .ebenenfeld .gruppe button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
 .ebenenfeld .schalter { border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; }
 .ebenenfeld .gruppe button[aria-pressed="true"], .ebenenfeld .schalter[aria-pressed="true"] { background: var(--text); color: #fff; border-color: var(--text); }
-.ebenenfeld input[type=range] { width: 100px; vertical-align: middle; }
+.ebenenfeld .planzeile { flex-wrap: wrap; row-gap: 2px; }
+.ebenenfeld .planzeile input[type=range] { flex-basis: 100%; width: 100%; margin: 0; }   /* ganze Feldbreite (B28) */
+.planknopf { width: auto; min-width: 32px; padding: 0 6px; font-size: 12px; font-weight: 700; }
+.planknopf[aria-pressed="true"] { background: var(--text); color: #fff; }
 .ebenenfeld .prozent { min-width: 36px; text-align: right; color: var(--grau); }
 .legende { position: fixed; z-index: 4; right: 10px; bottom: 28px; background: #fff; border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.2); max-width: 220px; }
 .legende .zeile { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
@@ -192,7 +195,6 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
      Scrollbalken (B48): vorher lagen Suchfeld und Themenknöpfe bei aktivem Thema in „halb“ unter dem Bildschirmrand. */
   .suchfeld { order: 1; } .pills { order: 2; } .themenliste { order: 3; } #ansichtkopf { order: 4; } #themenkopf { order: 5; } .inhalt { order: 6; }
   #themenkopf, #ansichtkopf { flex: 0 1 auto; min-height: 0; overflow: auto; }
-  .ebenenfeld { right: 0; top: 76px; }
   .legende { display: none; }
   .legende.offen { display: block; bottom: auto; top: 60px; right: 64px; }
   .vermerk { display: none; }
@@ -212,7 +214,10 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
   .kartenseite .maplibregl-ctrl-group button { width: 44px; height: 44px; }
   .ebenenknopf { width: 44px; height: 44px; }
   .steuerung { top: 162px; }   /* unter Zoom (10–98) und Standort (108–152) */
-  .ebenenfeld { right: 50px; top: 0; }   /* links neben der breiteren Knopfspalte */
+  .ebenenfeld { right: 50px; width: min(280px, calc(100vw - 80px)); }   /* links neben der Knopfspalte (B28) */
+  .ebenenfeld .gruppe button, .ebenenfeld .schalter { min-height: 36px; }
+  .ebenenfeld .planzeile input[type=range] { height: 44px; }
+  .planknopf { min-width: 44px; }
   .suchfeld input { min-height: 44px; padding-right: 48px; }
   .suchfeld button { top: auto; bottom: 6px; right: 12px; min-width: 44px; min-height: 44px; }
   .themenliste .themaknopf, .pill-s, .pills-s .alle, .baum .alle-klassen button, .kopf .export, .reiter button, .vergleich .weg { min-height: 32px; }
@@ -235,6 +240,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
   .suchfeld { order: 1; } .pills { order: 2; } .themenliste { order: 3; } #ansichtkopf { order: 4; } #themenkopf { order: 5; } .inhalt { order: 6; }   /* wie am Handy (B48) */
   .vermerk { display: none; }
   [data-legende] { display: grid; }
+  .ebenenfeld { top: auto; bottom: 0; }   /* nach oben aufklappen, sonst ragte es unter den Bildschirmrand */
   .legende { display: none; }
   .legende.offen { display: block; bottom: auto; top: 10px; right: 64px; max-height: calc(100vh - 20px); overflow: auto; }
 }
