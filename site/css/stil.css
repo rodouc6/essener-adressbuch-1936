@@ -81,6 +81,10 @@ a { color: var(--blau); }
   [data-legende] { display: none; }
   .logo, .kartenkopf { left: calc(var(--breite-sidebar) + 10px); }
   .kartenseite .maplibregl-ctrl-bottom-left { left: var(--breite-sidebar); }   /* Maßstab nicht hinter der Sidebar (B51) */
+  /* Attribution mit dem Quellenvermerk „Stadtplan 1935: Stadt Essen …“ bricht innerhalb der Kartenfläche um, statt unter
+     die Sidebar zu laufen; links bleibt Platz für den Maßstab, die Legende steht darüber (B27, --attribution-oben aus karte.js). */
+  .kartenseite .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { max-width: calc(100vw - var(--breite-sidebar) - 140px); }
+  .legende { bottom: calc(var(--attribution-oben, 34px) + 6px); max-height: calc(100vh - var(--attribution-oben, 34px) - 270px); overflow: auto; }
   .suchfeld { padding-top: 14px; }
 }
 .filter { border: 1px solid var(--rand); border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 13px; }
@@ -199,7 +203,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
   .legende.offen { display: block; bottom: auto; top: 60px; right: 64px; }
   .vermerk { display: none; }
   .kartenseite .maplibregl-ctrl-top-left { top: 44px; }
-  .kartenseite .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib { max-width: calc(100vw - 70px); }   /* nicht unter die Zoomknöpfe */
+  .kartenseite .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib { max-width: calc(100vw - 110px); }   /* nicht unter die Zoomknöpfe: 36 px Innenrand + 54 px Knopfspalte + Abstände (B27) */
   .kartennav { font-size: 12px; } .kartennav a { padding: 7px 7px; }   /* Attribution und Maßstab unter dem Logo, über dem Blatt (B51) */
 }
 

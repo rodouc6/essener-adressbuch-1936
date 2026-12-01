@@ -149,11 +149,28 @@ export class Karte {
     for (const c of [this.attribution, this.massstab]) if (this.map.hasControl(c)) this.map.removeControl(c);
     this.map.addControl(this.attribution, mobil ? "top-left" : "bottom-right");
     this.map.addControl(this.massstab, mobil ? "top-left" : "bottom-left");
-    if (!mobil) return;
-    // Am Handy startet die kompakte Attribution sonst ausgeklappt (MapLibre-Standard) und verdeckt bis zur
-    // ersten Kartenbewegung ein Viertel der Karte; eingeklappt bleibt sie über das „i“ erreichbar.
-    const zu = () => this.map.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
+    this._attributionBeobachten(mobil);
+    // Am Handy (und quer bei wenig Höhe, B52) startet die kompakte Attribution sonst ausgeklappt (MapLibre-Standard) und
+    // verdeckt bis zur ersten Kartenbewegung ein Viertel der Karte; eingeklappt bleibt sie über das „i“ erreichbar.
+    if (!mobil && !matchMedia("(max-height: 500px)").matches) return;
+    const zu = () => { if (!this._planSichtbar) this._attributionElement()?.classList.remove("maplibregl-compact-show"); };
     if (this.map.loaded()) zu(); else this.map.once("load", zu);
+  }
+
+  _attributionElement() { return this.map.getContainer().querySelector(".maplibregl-ctrl-attrib"); }
+
+  // Neben der Sidebar steht die Legende über der Attribution statt auf ihr (B27): --attribution-oben = Abstand der
+  // Attributions-Oberkante vom unteren Fensterrand, nachgeführt bei jedem Umbruch, Ein- und Ausklappen.
+  _attributionBeobachten(mobil) {
+    if (!this._attributionHoehe) this._attributionHoehe = new ResizeObserver(() => {
+      const el = this._attributionElement();
+      const oben = el && !this._attributionOben ? innerHeight - el.getBoundingClientRect().top : 0;
+      document.documentElement.style.setProperty("--attribution-oben", `${Math.max(0, Math.round(oben))}px`);
+    });
+    this._attributionHoehe.disconnect();
+    this._attributionOben = mobil;
+    const el = this._attributionElement();
+    if (el) this._attributionHoehe.observe(el);
   }
 
   _eigeneQuellen() {
@@ -499,6 +516,11 @@ export class Karte {
     if (!PLAN_FREIGEGEBEN || !this.map.getLayer("stadtplan-1935")) return;
     this.map.setLayoutProperty("stadtplan-1935", "visibility", deckkraft > 0 ? "visible" : "none");
     this.map.setPaintProperty("stadtplan-1935", "raster-opacity", deckkraft);
+    // Beim Einschalten des Plans die Attribution aufklappen (B27), damit der Quellenvermerk der Stadt Essen zu sehen ist —
+    // auch dort, wo sie sonst eingeklappt startet (Handy). Zuklappen bleibt wie gewohnt über das „i“ oder Verschieben.
+    const an = deckkraft > 0;
+    if (an && !this._planSichtbar) this._attributionElement()?.classList.add("maplibregl-compact-show");
+    this._planSichtbar = an;
   }
 
   setzeZechen(an) {
