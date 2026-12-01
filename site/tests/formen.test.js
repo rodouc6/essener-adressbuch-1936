@@ -36,6 +36,16 @@ test("balken: Gesamtbalken mit Segmenten, unbestimmt grau, Zahlenzeile", () => {
   assert.match(je.svg, /data-id="Katernberg"/); assert.match(je.svg, /data-id="Südviertel"/);
 });
 
+test("balken: Prozentzahlen beziehen sich auf die einbezogenen Nennungen, Grau trägt die absolute Zahl (B81)", () => {
+  const a = normalisiere({ daten: "stellung", ebene: "stadtteil", form: "balken", gruppen: G, bezug: "Arbeiter", min_n: 0 });
+  const r = balken.zeige(a, daten, { breite: 600, hoehe: 200 });
+  const texte = [...r.svg.matchAll(/class="wert">([^<]*)</g)].map((m) => m[1]);
+  const prozente = texte.filter((t) => t.endsWith("%")).map((t) => parseInt(t, 10));
+  const summe = prozente.reduce((x, y) => x + y, 0);
+  assert.ok(summe >= 98 && summe <= 102, `Gruppen ergeben zusammen etwa 100 % der einbezogenen, nicht ${summe} %`);
+  assert.ok(texte.includes("55"), "graues Segment mit absoluter Zahl der ausgeschlossenen");
+});
+
 test("balken: ausschlussText ersetzt „unbestimmt/ungeprüft“ in Legende und Segmenttitel", () => {
   const a = normalisiere({ daten: "stellung", ebene: "stadtteil", form: "balken", gruppen: G, bezug: "Arbeiter", min_n: 0 });
   const r = balken.zeige(a, daten, { breite: 600, hoehe: 200, ausschlussText: "Beruf ungeprüft oder Stellung unbestimmt" });

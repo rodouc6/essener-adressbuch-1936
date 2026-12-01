@@ -1,5 +1,6 @@
 // site/js/formen/balken.js — Gesamtbalken (ein Balken für alle Einheiten) oder ein Balken je Einheit.
-// Die Segmente sind proportional zu N + n_aus; das letzte Segment ist immer grau „ausgeschlossen“.
+// Die Segmente sind proportional zu N + n_aus; das letzte Segment ist immer grau „ausgeschlossen“. Die Prozentzahlen
+// darunter beziehen sich auf N (einbezogene Nennungen), das graue Segment ist mit seiner Zahl beschriftet (B81).
 import { werteJeEinheit, filterEinheiten } from "../daten_ebenen.js";
 import { esc, formatProzent, formatZahl, GRAU, einheitKlasse, nennerText, r2, schraffurDefs, schraffurId, svgKopf, zahlenZeile } from "./skalen.js";
 
@@ -107,10 +108,13 @@ export function zeige(ansicht, daten, optionen = {}) {
   const regel = werte.reduce((s, w) => s + (w.regel || 0), 0);
   const h = Math.max(16, Math.min(48, hoehe - oben - 40));
   teile.push(balkenZeile(segmente(ansicht, zaehler, zahlen.n_aus, regel, ausschluss), RAND, oben, breite - 2 * RAND, h, summe, false, muster));
+  // Beschriftung (B81): Anteile der Gruppen an den einbezogenen Nennungen (N, ohne Grau) — dieselbe Bezugsgröße wie Text
+  // und Detailkasten; das graue Segment trägt die absolute Zahl. Die Breiten bleiben proportional zu N + n_aus.
   let x = RAND;
   for (const seg of segmente(ansicht, zaehler, zahlen.n_aus, 0, ausschluss)) {
     const b = summe > 0 ? (seg.wert / summe) * (breite - 2 * RAND) : 0;
-    if (b > 30) teile.push(`<text x="${r2(x + 4)}" y="${r2(oben + h + 14)}" class="wert">${formatProzent(summe ? seg.wert / summe : 0)}</text>`);
+    const text = seg.id === "ausgeschlossen" ? formatZahl(seg.wert) : formatProzent(zahlen.N ? seg.wert / zahlen.N : 0);
+    if (b > 30) teile.push(`<text x="${r2(x + 4)}" y="${r2(oben + h + 14)}" class="wert">${text}</text>`);
     x += b;
   }
   const genutzt = Math.round(oben + h + 30);   // Balken plus Prozentzeile darunter
