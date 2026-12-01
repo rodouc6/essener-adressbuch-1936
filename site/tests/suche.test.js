@@ -9,6 +9,22 @@ const DATEIEN = {
     ["sepeur wilh", "Sepeur", "Wilh.", "Bergm.", "Lattenkamp 25, Katernberg", "1", "a1", "I"],
     ["seppelt karl", "Seppelt", "Karl", "Kfm.", "Viehofer Str. 3", "3", "c3", "I"],
   ],
+  // Auszug aus dem echten Namenindex (Kannengießer, Scherbe „ka“) und zwei Zeilen „Hoffmann“ (Scherbe „ho“, Teil II/III)
+  "daten/suche/namen/ka.json": [
+    ["kannengiesser heinr", "Kannengießer", "Heinr.", "Arbeiter", "Heisinger Straße 483, Heisingen", "14041878", "22ecaf3eca10", "I"],
+    ["kannengiesser heinrich", "Kannengießer", "Heinrich", "Stoßer", "Helenenstraße 72, Altendorf", "14041880", "510dafde96ea", "I"],
+    ["kannengiesser karl", "Kannengießer", "Karl", "Bergm.", "Eltingstraße 25, Nordviertel", "14041898", "3b0bae0aa517", "I"],
+    ["kannengiesser wilh", "Kannengießer", "Wilh.", "Kontrolleur", "Markscheide 21, Altendorf", "14041904", "af87224e32b9", "I"],
+    ["kannengiesser wilh", "Kannengießer", "Wilh.", "Putzer", "Frintroper Straße 536, Frintrop", "14041906", "b1106e44465b", "I"],
+    ["karl franz", "Karl", "Franz", "Schlosser", "Testweg 1", "70", "k70", "I"],
+  ],
+  "daten/suche/namen/fr.json": [["franz paul", "Franz", "Paul", "Bergm.", "Testweg 2", "71", "f71", "I"]],
+  "daten/suche/namen/pa.json": [["paul franziska", "Paul", "Franziska", "", "Testweg 3", "72", "p72", "I"]],
+  "daten/suche/namen/ho.json": [
+    ["hoffmann wilh", "Hoffmann", "Wilh.", "Hausbes.", "Testweg 4", "80", "h80", "II"],
+    ["hoffmann wilhelm", "Hoffmann", "Wilhelm", "Kaufm.", "Testweg 5", "81", "h81", "III"],
+  ],
+  "daten/suche/namen/wi.json": [["wilhelm anton", "Wilhelm", "Anton", "", "Testweg 6", "90", "w90", "I"]],
   "daten/suche/firmen/se.json": [["sepp soehne kohlen", "Sepp & Söhne, Kohlen", "Viehofer Str. 3", "9", "c3"]],
   "daten/suche/strassen.json": [
     { schluessel: "grenzstr", name: "Grenzstr.", art: "1936", ort: "Katernberg", zeilen: 3, adressen_n: 2 },
@@ -105,7 +121,7 @@ test("Hinweis auf Lücke H–J", async () => {
   assert.ok(hinweisHJ("Hoffmann"));
   assert.ok(hinweisHJ("jäger"));
   assert.ok(!hinweisHJ("Sepeur"));
-  const t = await treffer({ art: "person", q: "Hoffmann" }, lader());
+  const t = await treffer({ art: "person", q: "Hinrichs" }, lader());
   assert.equal(t.hinweisHJ, true);
   assert.deepEqual(t.adressIds, []);
 });
@@ -146,4 +162,47 @@ test("anzahl: Einzahl bei 1, sonst Mehrzahl (B12)", async () => {
   const { anzahl } = await import("../js/popup.js");
   assert.equal(anzahl(1, "Eintrag", "Einträge"), "1 Eintrag"); assert.equal(anzahl(0, "Haus", "Häuser"), "0 Häuser");
   assert.equal(anzahl(5, "Eintrag", "Einträge"), "5 Einträge");
+});
+
+test("Personensuche: ausgeschriebener Vorname findet die Abkürzung mit Punkt, nicht umgekehrt ohne Punkt (B02)", async () => {
+  const l = lader();
+  const w = await treffer({ art: "person", q: "Kannengießer Wilhelm" }, l);
+  assert.deepEqual(w.personen.map((p) => p.eintragId), ["14041904", "14041906"]);
+  assert.deepEqual(w.suchnotiz, { abkuerzungen: ["Wilh."], vertauscht: false });
+  const h = await treffer({ art: "person", q: "Kannengiesser Heinrich" }, l);
+  assert.deepEqual(h.personen.map((p) => p.text), ["Kannengießer, Heinr.", "Kannengießer, Heinrich"]);
+  // bisheriges Verhalten bleibt: Anfang von „Nachname Vorname“
+  assert.equal((await treffer({ art: "person", q: "Kannengießer Wilh" }, l)).personen.length, 2);
+  assert.deepEqual((await treffer({ art: "person", q: "Kannengießer Wilh" }, l)).suchnotiz, { abkuerzungen: [], vertauscht: false });
+  // Abkürzung erst ab drei Buchstaben und nur mit Punkt: „Franz“ findet nicht „Franziska“, „Pauline“ nicht „Paul“
+  // „Paul Franz“: „Paul, Franziska“ (franz ist Anfang von franziska) und „Franz, Paul“ (Vorname zuerst)
+  assert.deepEqual((await treffer({ art: "person", q: "Paul Franz" }, l)).personen.map((p) => p.eintragId).sort(), ["71", "72"]);
+  assert.equal((await treffer({ art: "person", q: "Franz Pauline" }, l)).personen.length, 0);
+});
+
+test("Personensuche: Vorname zuerst findet den Nachnamen, auch abgekürzt und in anderer Scherbe (B09)", async () => {
+  const l = lader();
+  const k = await treffer({ art: "person", q: "Karl Kannengießer" }, l);
+  assert.deepEqual(k.personen.map((p) => p.eintragId), ["14041898"]);
+  assert.equal(k.suchnotiz.vertauscht, true);
+  const h = await treffer({ art: "person", q: "Wilhelm Hoffmann" }, l);
+  assert.deepEqual(h.personen.map((p) => p.eintragId), ["80", "81"]);   // „Wilhelm, Anton“ passt nicht
+  assert.deepEqual(h.suchnotiz, { abkuerzungen: ["Wilh."], vertauscht: true });
+  // Nachname am Ende darf unvollständig sein (wird zuletzt getippt)
+  assert.equal((await treffer({ art: "person", q: "Karl Kanneng" }, l)).personen.length, 1);
+  // Vorschläge nutzen dieselbe Suche
+  const v = await vorschlaege("Wilhelm Hoffmann", l);
+  assert.equal(v.gesamt_personen, 2);
+});
+
+test("Personensuche: reine Logik der Vornamenwörter (B02)", async () => {
+  const { vornamenWoerter, vornameWortPasst, personPasst } = await import("../js/suche.js");
+  assert.deepEqual(vornamenWoerter("Joh.-Heinr. Wilhelm"), [{ w: "joh", abk: true, roh: "Joh." }, { w: "heinr", abk: true, roh: "Heinr." }, { w: "wilhelm", abk: false, roh: "Wilhelm" }]);
+  assert.equal(vornameWortPasst("wilhelm", { w: "wilh", abk: true }), "abk");
+  assert.equal(vornameWortPasst("wilh", { w: "wilhelm", abk: false }), true);
+  assert.equal(vornameWortPasst("friedrich", { w: "fr", abk: true }), false);    // unter drei Buchstaben
+  assert.equal(vornameWortPasst("franziska", { w: "franz", abk: false }), false); // ohne Punkt keine Abkürzung
+  assert.equal(personPasst(["sepeur anna", "Sepeur", "Anna"], "sep", ["sep"]).vertauscht, false);
+  assert.equal(personPasst(["sepeur anna", "Sepeur", "Anna"], "anna sepeur", ["anna", "sepeur"]).vertauscht, true);
+  assert.equal(personPasst(["sepeur anna", "Sepeur", "Anna"], "sepe anna", ["sepe", "anna"]), null);   // Nachname zuerst: vollständig
 });

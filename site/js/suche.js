@@ -14,7 +14,79 @@ export function hinweisHJ(q) {
 
 function person(z) {
   return { art: "person", text: `${z[1]}, ${z[2]}`.replace(/, $/, ""), untertitel: [z[3], z[4]].filter(Boolean).join(" · "),
-           eintragId: z[5], adressId: z[6], teil: z[7], q: z[1] };
+           eintragId: z[5], adressId: z[6], teil: z[7], q: z[1], nachname: z[1] };
+}
+
+// ---- Personensuche (B02, B09) ----
+// Zeile des Namenindex: [Schlüssel "nachname vorname" (gefaltet), Nachname, Vorname, Beruf, Adresse, Eintrag-ID, Adress-ID, Teil].
+export function woerter(text) { return falte(text).split(" ").filter(Boolean); }
+
+// Vornamenwörter mit Abkürzungsmarke: „Wilh. Heinr.“ → [{ w: "wilh", abk: true, roh: "Wilh." }, …]. Als Abkürzung zählt nur ein
+// Wort mit Punkt; ohne Punkt („Franz“, „Paul“) wäre „Franziska“ bzw. „Pauline“ sonst ein Treffer.
+export function vornamenWoerter(vorname) {
+  return ((vorname || "").match(/[\p{L}\d]+\.?/gu) || []).map((roh) => ({ w: falte(roh).replace(/ /g, ""), abk: roh.endsWith("."), roh })).filter((x) => x.w);
+}
+
+// Ein Suchwort passt auf ein Vornamenwort, wenn es dessen Anfang ist („Wilh“ → „Wilhelm“) oder wenn eine Abkürzung mit Punkt
+// von mindestens drei Buchstaben der Anfang des Suchworts ist („Wilhelm“ → „Wilh.“, „Heinrich“ → „Heinr.“; nicht „F.“ oder
+// „Fr.“). Ergebnis: false, true (gewöhnlich) oder "abk" (nur über die Abkürzung).
+export function vornameWortPasst(such, v) {
+  if (v.w.startsWith(such)) return true;
+  return v.abk && v.w.length >= 3 && such.startsWith(v.w) ? "abk" : false;
+}
+
+// Suchwörter der Reihe nach auf die ersten Vornamenwörter; null = passt nicht, sonst die über Abkürzung getroffenen Rohwörter.
+export function vornamePasst(such, vn) {
+  if (!such.length || such.length > vn.length) return null;
+  const abk = [];
+  for (const [i, s] of such.entries()) {
+    const p = vornameWortPasst(s, vn[i]);
+    if (!p) return null;
+    if (p === "abk") abk.push(vn[i].roh);
+  }
+  return abk;
+}
+
+// Passt eine Zeile zur Suche? k = gefaltete Suche, w = ihre Wörter. Lesarten:
+//  1. wie bisher: k ist der Anfang von „Nachname Vorname“ („Kannengießer W“, „Sep“);
+//  2. Nachname vollständig, dann Vorname, Vornamen auch abgekürzt („Kannengießer Wilhelm“ → „Wilh.“);
+//  3. Vorname zuerst, dann der Nachname oder sein Anfang („Wilhelm Hoffmann“, „Karl Kannengießer“).
+// Rückgabe null oder { abk: [Rohwörter], vertauscht: bool }.
+const LESARTEN_MAX = 4;   // mehr Wörter: nur Lesart 1
+export function personPasst(z, k, w) {
+  if (z[0].startsWith(k)) return { abk: [], vertauscht: false };
+  if (w.length < 2 || w.length > LESARTEN_MAX) return null;
+  const nach = woerter(z[1]).join(" ");
+  const vn = vornamenWoerter(z[2]);
+  for (let i = 1; i < w.length; i++) {
+    if (w.slice(0, i).join(" ") === nach) { const abk = vornamePasst(w.slice(i), vn); if (abk) return { abk, vertauscht: false }; }
+    const rest = w.slice(i).join(" ");
+    if (rest && nach.startsWith(rest)) { const abk = vornamePasst(w.slice(0, i), vn); if (abk) return { abk, vertauscht: true }; }
+  }
+  return null;
+}
+
+// Personen zur Suche q: Scherbe des Suchanfangs (Lesarten 1 und 2), bei mehreren Wörtern zusätzlich die Scherben der
+// möglichen Nachnamen am Ende (Lesart 3). Reihenfolge: Scherbe für Scherbe in Indexfolge, jede Eintrag-ID einmal.
+export async function personenSuche(q, lader) {
+  const k = falte(q); const w = k.split(" ").filter(Boolean);
+  const ergebnis = { zeilen: [], abkuerzungen: [], vertauscht: false };
+  if (!k) return ergebnis;
+  const praefixe = [praefix2(k)];
+  if (w.length >= 2 && w.length <= LESARTEN_MAX) for (let i = 1; i < w.length; i++) praefixe.push(praefix2(w.slice(i).join(" ")));
+  const scherben = await Promise.all([...new Set(praefixe)].map((p) => lader.namen(p)));
+  const anfaenge = [k, w[0], ...w.slice(1).map((_, i) => w.slice(i + 1).join(" "))];   // Vorfilter: der Schlüssel beginnt mit dem Nachnamen
+  const gesehen = new Set(); const abk = new Set();
+  for (const scherbe of scherben) for (const z of scherbe || []) {
+    if (gesehen.has(z[5]) || !anfaenge.some((a) => z[0].startsWith(a))) continue;
+    const p = personPasst(z, k, w);
+    if (!p) continue;
+    gesehen.add(z[5]); ergebnis.zeilen.push(z);
+    for (const a of p.abk) abk.add(a);
+    if (p.vertauscht) ergebnis.vertauscht = true;
+  }
+  ergebnis.abkuerzungen = [...abk];
+  return ergebnis;
 }
 
 function strasse(s) {
@@ -32,8 +104,8 @@ export async function vorschlaege(q, lader, alle = {}) {
                  gesamt_personen: 0, gesamt_strassen: 0, gesamt_firmen: 0, gesamt_berufe: 0, gesamt_eigentuemer: 0, gesamt_rubriken: 0 };
   if (k.length < 2) return leer;
   const [namen, firmen, strassen, berufe, berufeNorm, eigentuemer, rubriken] = await Promise.all([
-    lader.namen(praefix2(k)), lader.firmen(praefix2(k)), lader.strassen(), lader.berufe(), lader.berufeNorm(), lader.eigentuemer(), lader.rubriken()]);
-  const alleP = (namen || []).filter((z) => z[0].startsWith(k)).map(person);
+    personenSuche(q, lader), lader.firmen(praefix2(k)), lader.strassen(), lader.berufe(), lader.berufeNorm(), lader.eigentuemer(), lader.rubriken()]);
+  const alleP = namen.zeilen.map(person);
   const alleS = (strassen || []).filter((s) => s.schluessel.startsWith(k)).map(strasse);
   const alleF = (firmen || []).filter((z) => z[0].startsWith(k))
     .map((z) => ({ art: "firma", text: z[1], untertitel: z[2], eintragId: z[3], adressId: z[4] }));
@@ -69,6 +141,7 @@ export async function treffer(auswahl, lader) {
   let personen = null;
   let hinweis = false;
   let gruppen = null;
+  let suchnotiz = null;   // Personensuche: über abgekürzte Vornamen bzw. Vorname zuerst gefunden (B02, B09)
   // Straße (B12): der Straßenindex führt jede Adresse einmal — Zahl der Einträge je Haus ist hier nicht bekannt, nur die
   // Summe über die Straße (zeilen im Index). Die Liste zeigt deshalb Häuser und diese Summe, keine „1 Einträge“ je Zeile.
   const strasse = auswahl.art === "strasse" ? { zeilen: Number.isFinite(auswahl.zeilen) ? auswahl.zeilen : null } : null;
@@ -81,9 +154,9 @@ export async function treffer(auswahl, lader) {
     const s = await lader.berufeScherbe(praefix2(auswahl.beruf));
     for (const [a, n] of (s && s[auswahl.beruf]) || []) zaehler.set(a, n);
   } else if (auswahl.art === "person") {
-    const k = falte(auswahl.q);
-    const namen = (await lader.namen(praefix2(k))) || [];
-    personen = namen.filter((z) => z[0].startsWith(k)).map(person);
+    const namen = await personenSuche(auswahl.q, lader);
+    personen = namen.zeilen.map(person);
+    suchnotiz = { abkuerzungen: namen.abkuerzungen, vertauscht: namen.vertauscht };
     for (const p of personen) zaehler.set(p.adressId, (zaehler.get(p.adressId) || 0) + 1);
     hinweis = personen.length === 0 && hinweisHJ(auswahl.q);
   } else if (auswahl.art === "firma") {
@@ -115,5 +188,5 @@ export async function treffer(auswahl, lader) {
       gruppen.push({ schluessel: s, name, farbe: FARBEN.gruppen[i % FARBEN.gruppen.length], adressIds: [...z.keys()], zaehler: z });
     }
   }
-  return { adressIds: [...zaehler.keys()], zaehler, personen, hinweisHJ: hinweis, gruppen, strasse };
+  return { adressIds: [...zaehler.keys()], zaehler, personen, hinweisHJ: hinweis, gruppen, strasse, suchnotiz };
 }

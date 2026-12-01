@@ -106,6 +106,14 @@ export class Sidebar {
       : `<b>${n} Treffer</b> · ${haeuser}`;
     html += `<div class="kopf">${kopf}` +
       `<button class="export" data-export="1">CSV</button></div>`;
+    // Personensuche (B02, B09): sagen, wenn abgekürzte Vornamen oder die Reihenfolge „Vorname Nachname“ mitgezählt sind.
+    const sn = ergebnis.suchnotiz;
+    if (sn && ergebnis.personen && ergebnis.personen.length && (sn.abkuerzungen.length || sn.vertauscht)) {
+      const saetze = [];
+      if (sn.abkuerzungen.length) saetze.push(`Mitgefunden sind abgekürzte Vornamen: ${sn.abkuerzungen.slice(0, 4).map((a) => `„${esc(a)}“`).join(", ")}${sn.abkuerzungen.length > 4 ? " …" : ""}.`);
+      if (sn.vertauscht) saetze.push("Die Eingabe wurde auch als „Vorname Nachname“ gelesen.");
+      html += `<div class="hinweis suchnotiz">${saetze.join(" ")}</div>`;
+    }
     if (ergebnis.hinweisHJ) html += `<div class="hinweis warn">Keine Treffer. Die Namen H bis J fehlen in der Transkription (Seiten 186–258 des Teils I). Straßen und Firmen sind nicht betroffen.</div>`;
     const ids = zuordnung ? [...ergebnis.adressIds].sort((a, b) => zuordnung.get(a).gruppe - zuordnung.get(b).gruppe) : ergebnis.adressIds;
     const zeilen = ergebnis.personen
