@@ -126,6 +126,34 @@ test("Hinweis auf Lücke H–J", async () => {
   assert.deepEqual(t.adressIds, []);
 });
 
+test("Lücke H–J: Hinweis auch neben Treffern aus Teil II/III und unabhängig von der Wortfolge (B01, B09)", async () => {
+  const l = lader();
+  // Hoffmann: Treffer nur aus Teil II und III → Hinweis
+  const h = await treffer({ art: "person", q: "Hoffmann" }, l);
+  assert.equal(h.personen.length, 2); assert.equal(h.hinweisHJ, true);
+  assert.equal((await treffer({ art: "person", q: "Wilhelm Hoffmann" }, l)).hinweisHJ, true);   // H-Wort am Ende
+  // H-Wort als Vorname, Nachname außerhalb H–J mit Treffer aus Teil I → kein Hinweis
+  assert.equal((await treffer({ art: "person", q: "Kannengießer Heinrich" }, l)).hinweisHJ, false);
+  assert.equal((await treffer({ art: "person", q: "Heinrich Kannengießer" }, l)).hinweisHJ, false);
+  // ohne H/I/J kein Hinweis, auch bei 0 Treffern
+  assert.equal((await treffer({ art: "person", q: "Xqzw" }, l)).hinweisHJ, false);
+  // reine Regel
+  assert.equal(hinweisHJ("Müller Johann", [{ teil: "I", nachname: "Müller" }]), false);
+  assert.equal(hinweisHJ("Müller Johann", [{ teil: "II", nachname: "Müller" }]), true);
+  assert.equal(hinweisHJ("Jansen", [{ teil: "I", nachname: "Jansen" }]), true);   // Teil-I-Treffer mit J (Seite 185/259) zählen nicht
+  // Vorschläge (Startseite): gleiche Regel, aber nicht, wenn nur Straßen u. Ä. passen
+  assert.equal((await vorschlaege("Hoffmann", l)).hinweisHJ, true);
+  assert.equal((await vorschlaege("Sepeur", l)).hinweisHJ, false);
+});
+
+test("Buchteil vor dem Untertitel eines Personenvorschlags und als Marke in der Trefferzeile (B01)", async () => {
+  const { teilUntertitel, trefferzeileHtml } = await import("../js/popup.js");
+  assert.equal(teilUntertitel({ art: "person", teil: "II", untertitel: "Hausbes. · Testweg 4" }), "Eigentümer · Hausbes. · Testweg 4");
+  assert.equal(teilUntertitel({ art: "strasse", untertitel: "heutiger Name" }), "heutiger Name");
+  assert.match(trefferzeileHtml({ adressId: "a", titel: "Hoffmann, Wilh.", untertitel: "", stufe: "haus", teil: "III" }), /<span class="buchteil" style="--f:#c2410c">Gewerbe<\/span>/);
+  assert.doesNotMatch(trefferzeileHtml({ adressId: "a", titel: "Alfredstraße 48", untertitel: "", stufe: "haus" }), /buchteil/);
+});
+
 test("treffer vergleich: Gruppen je Schlüssel in Reihenfolge mit Farbe; eig: über die Eigentümerscherbe, norm: über Normindex + Normscherbe", async () => {
   const geladen = []; const l = new Lader("daten/", async (u) => { geladen.push(u); return fetchFake(u); });
   const t = await treffer({ art: "vergleich", schluessel: ["eig:Fried. Krupp AG", "norm:B 21112-100", "eig:Stadt Essen"] }, l);

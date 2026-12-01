@@ -1,6 +1,6 @@
 import { Lader } from "./daten.js";
-import { vorschlaege, hinweisHJ } from "./suche.js";
-import { esc } from "./popup.js";
+import { vorschlaege } from "./suche.js";
+import { esc, teilUntertitel } from "./popup.js";
 import { schreibeZustand, STANDARD } from "./zustand.js";
 import { setzeFaksimileLinks } from "./luecke.js";
 
@@ -37,7 +37,7 @@ function zeige(g) {
   for (const [k, titel] of [["personen", "Personen"], ["strassen", "Straßen"], ["firmen", "Firmen"], ["berufe", "Berufe"]]) {
     if (!g[k].length) continue;
     html += `<div class="gruppe">${titel}</div>`;
-    for (const v of g[k]) { html += `<a class="eintrag" href="${zielUrl(v)}">${esc(v.text)}<small>${esc(v.untertitel)}</small></a>`; liste.push(v); }
+    for (const v of g[k]) { html += `<a class="eintrag" href="${zielUrl(v)}">${esc(v.text)}<small>${esc(teilUntertitel(v))}</small></a>`; liste.push(v); }
     const gesamt = g[`gesamt_${k}`] ?? g[k].length;
     if (gesamt > g[k].length) html += alleZeile(k, gesamt);
   }
@@ -58,7 +58,8 @@ suche.addEventListener("input", () => {
     letzterQuery = suche.value;
     const g = await vorschlaege(suche.value, lader);
     zeige(g);
-    document.getElementById("hinweis-hj").hidden = !(g.personen.length === 0 && hinweisHJ(suche.value) && suche.value.length >= 2);
+    // Lücke H–J (B01, B09): Regel wie in der Trefferliste der Karte (suche.js hinweisHJ), nicht mehr nur bei 0 Personen.
+    document.getElementById("hinweis-hj").hidden = !(g.hinweisHJ && suche.value.trim().length >= 2);
   }, 120);
 });
 suche.addEventListener("keydown", (ev) => {

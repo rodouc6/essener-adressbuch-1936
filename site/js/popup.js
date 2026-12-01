@@ -187,11 +187,16 @@ export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", grup
     `</div>${reiterHtml}${teile}`;
 }
 
+// Personenvorschlag mit Buchteil vorn (B01): „Eigentümer · Hausbes. · Adresse“ — bei H–J sieht man so, woher der Treffer stammt.
+export function teilUntertitel(v) { return v.art === "person" && EBENEN[v.teil] ? [EBENEN[v.teil], v.untertitel].filter(Boolean).join(" · ") : v.untertitel; }
+
 export function trefferzeileHtml(t) {
-  // t = { adressId, titel, untertitel, stufe, n, eintragId?, farbe?, mehrfach? } — farbe/mehrfach beim Eigentümer-Vergleich
+  // t = { adressId, titel, untertitel, stufe, n, eintragId?, teil?, farbe?, mehrfach? } — farbe/mehrfach beim Eigentümer-Vergleich
   const kennText = t.stufe === "stadtplan" ? "Stadtplan 1935" : t.stufe === "unbekannt" ? "Präzision unbekannt" : "nur Straße";
   const kenn = t.stufe === "haus" ? "" : `<span class="kenn">${kennText}</span>`;
   const punkt = t.farbe ? `<span class="punkt" style="background:${esc(t.farbe)}"></span>` : "";
+  // Buchteil je Personenzeile (B01): bei H–J stammen die Treffer aus Teil II/III — das soll man der Liste ansehen.
+  const teil = EBENEN[t.teil] ? `<span class="buchteil" style="--f:${FARBEN[t.teil]}">${EBENEN[t.teil]}</span>` : "";
   return `<div class="treffer${t.mehrfach ? " mehrfach" : ""}" data-adresse="${esc(t.adressId)}"${t.eintragId ? ` data-eintrag="${esc(t.eintragId)}"` : ""}>` +
-    `${punkt}<b>${esc(t.titel)}</b>${kenn}<small>${esc(t.untertitel)}</small></div>`;
+    `${punkt}<b>${esc(t.titel)}</b>${teil}${kenn}<small>${esc(t.untertitel)}</small></div>`;
 }

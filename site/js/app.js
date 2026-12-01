@@ -243,6 +243,8 @@ async function sucheAusfuehren(einpassen = true) {
     sidebar.markiereVergleich(zustand.vergleich, FARBEN.gruppen);
     if (!auswahl) { ergebnis = null; karte.setzeTreffer(null); await zeigeInhalt(); zeichneLegende(); return; }
     ergebnis = await treffer(auswahl, lader);
+    // Faksimile-Tabelle für den Link im H–J-Hinweis (B73); fehlt sie, steht der Hinweis ohne Link.
+    if (ergebnis.hinweisHJ && sidebar.faksimile === undefined) sidebar.faksimile = await lader.faksimile().catch(() => null);
     if (ergebnis.gruppen && ergebnis.gruppen.length === 1 && !zustand.q) { sidebar.suche.value = ergebnis.gruppen[0].name; document.getElementById("suche-leeren").hidden = false; }
     const eig = await eigMap(ergebnis.adressIds);
     if (auswahl.art === "strasse") ergebnis.adressIds = sortiereNachHausnummer(ergebnis.adressIds, eig, auswahl.artName);   // B11

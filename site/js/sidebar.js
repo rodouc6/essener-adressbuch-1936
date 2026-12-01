@@ -1,10 +1,10 @@
 import { EBENEN, WERKSTATT_FREIGEGEBEN } from "./konfig.js";
-import { esc, hausHtml, trefferzeileHtml, heutigeAdresse, anzahl } from "./popup.js";
+import { esc, hausHtml, trefferzeileHtml, heutigeAdresse, anzahl, teilUntertitel } from "./popup.js";
 import { ansichtTitel } from "./ansicht_farben.js";
 import { nennerText } from "./formen/skalen.js";
 import { vergleichsleisteHtml, gruppenZuordnung } from "./vergleich.js";
 import { baumHtml, kopfHtml, grundlageHtml } from "./themenbaum.js";
-import { LUECKE_KURZ } from "./luecke.js";
+import { LUECKE_KURZ, lueckeHinweisHtml } from "./luecke.js";
 
 const STUFEN = ["griff", "halb", "voll"];
 const BUCHTEIL_TITEL = {
@@ -57,7 +57,7 @@ export class Sidebar {
       html += `<div class="gruppe">${titel}</div>`;
       for (const v of g[k]) {
         const zusatz = plus && (k === "eigentuemer" || k === "rubriken" || v.art === "ohdab") ? `<span class="plus" title="zum Vergleich hinzufügen">+</span>` : "";
-        html += `<div class="eintrag" data-index="${liste.length}">${esc(v.text)}${zusatz}<small>${esc(v.untertitel)}</small></div>`;
+        html += `<div class="eintrag" data-index="${liste.length}">${esc(v.text)}${zusatz}<small>${esc(teilUntertitel(v))}</small></div>`;
         liste.push(v);
       }
       const gesamt = g[`gesamt_${k}`] ?? g[k].length;
@@ -114,10 +114,11 @@ export class Sidebar {
       if (sn.vertauscht) saetze.push("Die Eingabe wurde auch als „Vorname Nachname“ gelesen.");
       html += `<div class="hinweis suchnotiz">${saetze.join(" ")}</div>`;
     }
-    if (ergebnis.hinweisHJ) html += `<div class="hinweis warn">Keine Treffer. Die Namen H bis J fehlen in der Transkription (Seiten 186–258 des Teils I). Straßen und Firmen sind nicht betroffen.</div>`;
+    // Lücke H–J (B01, B73): auch neben Treffern aus Teil II/III, mit Link auf die Seiten im Faksimile.
+    if (ergebnis.hinweisHJ) html += lueckeHinweisHtml(this.faksimile, n === 0);
     const ids = zuordnung ? [...ergebnis.adressIds].sort((a, b) => zuordnung.get(a).gruppe - zuordnung.get(b).gruppe) : ergebnis.adressIds;
     const zeilen = ergebnis.personen
-      ? ergebnis.personen.map((p) => ({ adressId: p.adressId, eintragId: p.eintragId, titel: p.text, untertitel: p.untertitel, stufe: (eig.get(p.adressId) || {}).stufe || "unbekannt" }))
+      ? ergebnis.personen.map((p) => ({ adressId: p.adressId, eintragId: p.eintragId, titel: p.text, untertitel: p.untertitel, teil: p.teil, stufe: (eig.get(p.adressId) || {}).stufe || "unbekannt" }))
       : ids.map((id) => { const e = eig.get(id) || {}; const g = zuordnung && zuordnung.get(id);
           return { adressId: id, titel: e.historisch ? heutigeAdresse(e) : id, untertitel: ergebnis.strasse ? (e.historisch || "") : `${anzahl(ergebnis.zaehler.get(id), "Eintrag", "Einträge")}${e.historisch ? " · " + e.historisch : ""}`, stufe: e.stufe || "unbekannt",
                    farbe: g ? ergebnis.gruppen[g.gruppe].farbe : undefined, mehrfach: !!(g && g.mehrfach) }; });

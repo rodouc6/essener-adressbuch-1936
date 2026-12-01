@@ -7,9 +7,14 @@ import { anzahl } from "./popup.js";
 
 const MAX = { personen: 5, strassen: 3, firmen: 3, berufe: 3, eigentuemer: 3, rubriken: 3 };
 
-export function hinweisHJ(q) {
-  const k = falte(q);
-  return /^[hij]/.test(k);
+// Hinweis auf die Lücke H–J (B01, B09): Teil I enthält fast keine Nachnamen mit H, I und J. Er erscheint, sobald ein Wort der Suche
+// mit H, I oder J beginnt — gleich, ob es als Vor- oder als Nachname gemeint ist und auch neben Treffern aus Teil II/III.
+// Ausnahme: Ein Treffer aus Teil I hat einen Nachnamen außerhalb von H–J. Dann ist das H/I/J-Wort der Vorname, und die
+// Lücke betrifft die Suche nicht („Kannengießer Heinrich“, „Müller Johann“).
+const HJ = /^[hij]/;
+export function hinweisHJ(q, personen = []) {
+  if (!woerter(q).some((w) => HJ.test(w))) return false;
+  return !personen.some((p) => p.teil === "I" && !HJ.test(falte(p.nachname || "")));
 }
 
 function person(z) {
@@ -100,7 +105,7 @@ function strasse(s) {
 // vorschlaege(); dafür startet der Aufrufer die eigentliche Personensuche (sucheAusText).
 export async function vorschlaege(q, lader, alle = {}) {
   const k = falte(q);
-  const leer = { personen: [], strassen: [], firmen: [], berufe: [], eigentuemer: [], rubriken: [], gesamt: 0,
+  const leer = { hinweisHJ: false, personen: [], strassen: [], firmen: [], berufe: [], eigentuemer: [], rubriken: [], gesamt: 0,
                  gesamt_personen: 0, gesamt_strassen: 0, gesamt_firmen: 0, gesamt_berufe: 0, gesamt_eigentuemer: 0, gesamt_rubriken: 0 };
   if (k.length < 2) return leer;
   const [namen, firmen, strassen, berufe, berufeNorm, eigentuemer, rubriken] = await Promise.all([
@@ -121,7 +126,10 @@ export async function vorschlaege(q, lader, alle = {}) {
   // Gewerberubriken (Teil III, Index suche/rubriken.json): Vorschlagsart "rubrik" → Vergleich rub:<Rubrik>
   const alleR = (rubriken || []).filter((z) => z[0].startsWith(k))
     .map((z) => ({ art: "rubrik", text: z[1], untertitel: `${anzahl(z[2], "Betrieb", "Betriebe")} · ${GEWERBE_TEXT[z[3]] || z[3]}`, name: z[1] }));
+  const andere = alleS.length + alleF.length + alleB.length + alleE.length + alleR.length;
   return {
+    // Startseite: H–J-Hinweis wie in der Trefferliste, aber nicht, wenn nur Straßen, Firmen usw. passen („Hindenburgstraße“).
+    hinweisHJ: hinweisHJ(q, alleP) && (alleP.length > 0 || andere === 0),
     personen: alleP.slice(0, MAX.personen),
     strassen: alle.strassen ? alleS : alleS.slice(0, MAX.strassen),
     firmen: alle.firmen ? alleF : alleF.slice(0, MAX.firmen),
@@ -158,7 +166,7 @@ export async function treffer(auswahl, lader) {
     personen = namen.zeilen.map(person);
     suchnotiz = { abkuerzungen: namen.abkuerzungen, vertauscht: namen.vertauscht };
     for (const p of personen) zaehler.set(p.adressId, (zaehler.get(p.adressId) || 0) + 1);
-    hinweis = personen.length === 0 && hinweisHJ(auswahl.q);
+    hinweis = hinweisHJ(auswahl.q, personen);
   } else if (auswahl.art === "firma") {
     zaehler.set(auswahl.adressId, 1);
   } else if (auswahl.art === "vergleich") {
