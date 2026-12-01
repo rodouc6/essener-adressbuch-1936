@@ -54,10 +54,14 @@ a { color: var(--blau); }
 .vermerk { position: fixed; z-index: 4; left: 10px; bottom: 6px; font-size: 11px; color: var(--grau); background: rgba(255,255,255,.8); padding: 2px 6px; border-radius: 4px; }
 .kartenhinweis { position: fixed; z-index: 6; top: 56px; left: 16px; right: 16px; margin: 0 auto; width: fit-content; max-width: 420px; background: #fff7e0; border-left: 3px solid #d4a017; border-radius: 6px; padding: 8px 12px; font-size: 13px; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
 .kartenhinweis[hidden] { display: none; }
-@media (min-width: 900px) { .kartenhinweis { left: calc(var(--breite-sidebar) + 16px); } }
+@media (min-width: 700px), (orientation: landscape) and (min-width: 560px) { .kartenhinweis { left: calc(var(--breite-sidebar) + 16px); } }
 .maplibregl-popup-content { font-size: 13px; line-height: 1.35; padding: 10px 12px; }
 
-@media (min-width: 900px) {
+/* Seitliche Sidebar ab 700 px Breite und im Querformat ab 560 px (B52, B53): Tablet hochkant (768 px) und Handy quer
+   behalten neben der 320 px breiten Sidebar 408–543 px Karte, statt ein Blatt über die volle Breite zu bekommen, das
+   in „voll“ 27–82 px Karte ließ. Gleiche Bedingung wie BLATT_MEDIA in js/konfig.js (dort das Gegenstück). */
+@media (min-width: 560px) and (max-width: 899px) { :root { --breite-sidebar: 320px; } }
+@media (min-width: 700px), (orientation: landscape) and (min-width: 560px) {
   .sidebar { top: 0; bottom: 0; left: 0; width: var(--breite-sidebar); }
   [data-legende] { display: none; }
   .logo, .kartenkopf { left: calc(var(--breite-sidebar) + 10px); }
@@ -160,7 +164,8 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
 #themenkopf { max-height: 55vh; overflow: auto; }
 .themaknopf[aria-pressed="true"] { background: var(--text); color: #fff; border-color: var(--text); }
 
-@media (max-width: 899px) {
+/* Blatt (Bottom-Sheet) nur noch am Handy hochkant und unter 560 px Breite; Bedingung = BLATT_MEDIA in js/konfig.js. */
+@media (max-width: 699px) and (orientation: portrait), (max-width: 559px) {
   /* z-index 5: das Blatt liegt über Kartensteuerung und Legende (beide 4), die sonst in Stufe „voll“ über Suchfeld und Pills schwebten (B54) */
   .sidebar { left: 0; right: 0; bottom: 0; border-radius: 14px 14px 0 0; transition: height .2s; z-index: 5; }
   .sidebar[data-stufe="griff"] { height: 120px; }
@@ -178,6 +183,19 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
   .kartenseite .maplibregl-ctrl-top-left { top: 44px; }
   .kartenseite .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib { max-width: calc(100vw - 70px); }   /* nicht unter die Zoomknöpfe */
   .kartennav { font-size: 12px; } .kartennav a { padding: 7px 7px; }   /* Attribution und Maßstab unter dem Logo, über dem Blatt (B51) */
+}
+
+/* Handy quer (seitliche Sidebar, wenig Höhe, B52): die Sidebar scrollt als Ganzes, statt Suchfeld, Buchteile und Themen
+   fest stehen zu lassen und der Liste darunter kaum Platz zu geben. Legende wie am Handy hinter dem Knopf „≡“, sonst
+   deckte sie ein Drittel der Karte ab; offen links neben der Knopfspalte. Der Vermerk „Work in progress“ entfällt wie am
+   Handy (er lag über dem unteren Rand der Sidebar). */
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 500px) {
+  .sidebar { overflow-y: auto; }
+  .inhalt, #themenkopf { flex: none; overflow: visible; max-height: none; }
+  .vermerk { display: none; }
+  [data-legende] { display: grid; }
+  .legende { display: none; }
+  .legende.offen { display: block; bottom: auto; top: 10px; right: 64px; max-height: calc(100vh - 20px); overflow: auto; }
 }
 
 /* Startseite: der Stadtplan 1935 liegt abgedunkelt und entsättigt als feststehender Hintergrund über der

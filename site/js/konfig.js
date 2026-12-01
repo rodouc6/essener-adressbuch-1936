@@ -17,6 +17,10 @@ export const PRAEZISION = {
   unbekannt: "Präzision unbekannt (Daten nicht geladen)",
 };
 export const PLAN_FREIGEGEBEN = true;
+// Wann die Kartenseite das Blatt (Bottom-Sheet) statt der seitlichen Sidebar zeigt (B52, B53): am Handy hochkant und unter
+// 560 px Breite. Tablet hochkant (ab 700 px) und Handy quer (ab 560 px) bekommen die Sidebar. Dieselbe Bedingung steht in
+// stil.css (@media) und im Inline-Skript von karte.html — bei Änderungen alle drei anpassen (Test in blatt.test.js).
+export const BLATT_MEDIA = "(max-width: 699px) and (orientation: portrait), (max-width: 559px)";
 // Werkstatt (werkstatt.html) ist noch nicht gebaut: solange false, zeigen Karte und Schlaglichter keinen Link dorthin,
 // der auf eine 404-Seite führte (B80). Mit der Werkstatt auf true setzen.
 export const WERKSTATT_FREIGEGEBEN = false;

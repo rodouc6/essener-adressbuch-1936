@@ -9,7 +9,7 @@ import { steuerungHtml, abweichend } from "./steuerung.js";
 import { dekodiereOderNull } from "./ansicht.js";
 import { ladeEbenen, werteJeEinheit } from "./daten_ebenen.js";
 import { ansichtTitel, werteFarben, legendeFuer } from "./ansicht_farben.js";
-import { FARBEN, PLAN_FREIGEGEBEN, STILE } from "./konfig.js";
+import { FARBEN, PLAN_FREIGEGEBEN, STILE, BLATT_MEDIA } from "./konfig.js";
 import { ladeThema, themenListe, themaQuelleFuer } from "./themen.js";
 import { csvAusTreffern, herunterladen } from "./exportcsv.js";
 import { sortiereNachHausnummer, zerlegeAdresse, strassenKandidaten, strassenPool, findeHausnummer } from "./strassenwahl.js";
@@ -49,7 +49,7 @@ let ebenenVersprechen = null;     // ladeEbenen() nur einmal je Seite
 let ebenenDaten = null;           // aufgelöste Ebenendaten (für Kennzahlen der Legende)
 let ansichtFehler = false;        // ?ansicht= war nicht lesbar
 const eigCache = new Map();       // adressId → Punkteigenschaften (aus Kacheln oder Adressscherbe)
-const mobil = () => matchMedia("(max-width: 899px)").matches;
+const mobil = () => matchMedia(BLATT_MEDIA).matches;   // Blatt statt Sidebar (B52, B53)
 // Von Sidebar (Laptop) bzw. Blatt (Handy) verdeckter Kartenrand in px, damit Einpassen und Hinfliegen in der sichtbaren
 // Fläche landen (B20/B40). Blatthöhen wie in stil.css (.sidebar[data-stufe]); die Stufe wird übergeben, weil sie oft erst
 // gleich danach gesetzt wird und die Höhe per CSS-Übergang wächst.
@@ -405,7 +405,8 @@ async function klickPunkt(id, lngLat) {
     const [eig, eintraege] = await Promise.all([eigVon(id), lader.scherbe(id)]);
     if (!eig || !eintraege) return;
     karte.setzeAuswahl(id);
-    karte.zeigePopup(lngLat, popupHtml(eig, eintraege, mobil(), zustand.ebene));
+    // Kompakt (zwei Zeilen je Teil) am Handy und bei wenig Höhe, z. B. Handy quer mit Sidebar (B52).
+    karte.zeigePopup(lngLat, popupHtml(eig, eintraege, mobil() || innerHeight < 600, zustand.ebene));
     // B69: eigener Verlaufseintrag (gleiche URL), damit Browser-Zurück das Popup schließt statt die Seite zu verlassen;
     // ein weiteres Popup ersetzt das alte, ohne neuen Eintrag.
     if (!verlauf()._popup) { history.pushState({ _tiefe: (verlauf()._tiefe || 0) + 1, _popup: true }, "", location.href); popupEintrag = true; }

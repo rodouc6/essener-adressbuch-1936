@@ -35,3 +35,14 @@ test("griffBeschriftung nennt Zustand und Wirkung (B49)", () => {
   assert.match(griffBeschriftung("griff"), /eingeklappt/);
   assert.match(griffBeschriftung("voll"), /Einklappen/);
 });
+
+test("BLATT_MEDIA steht gleich in konfig.js, im Inline-Skript von karte.html und in stil.css (B52, B53)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { BLATT_MEDIA } = await import("../js/konfig.js");
+  const html = readFileSync(new URL("../karte.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../css/stil.css", import.meta.url), "utf8");
+  assert.ok(html.includes(`matchMedia("${BLATT_MEDIA}")`), "karte.html");
+  assert.ok(css.includes(`@media ${BLATT_MEDIA} {`), "stil.css: Blatt");
+  assert.ok(css.includes("@media (min-width: 700px), (orientation: landscape) and (min-width: 560px) {"), "stil.css: Gegenstück Sidebar");
+  assert.ok(!/@media \(max-width: 899px\) \{|@media \(min-width: 900px\)/.test(css.split("/* Startseite")[0]), "alter Umschaltpunkt 900 px in den Kartenregeln");
+});

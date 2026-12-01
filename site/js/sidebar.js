@@ -249,7 +249,9 @@ export class Sidebar {
     const hv = hervorgehoben ? eintraege.find((e) => e.id === hervorgehoben) : null;
     const reiter = hv ? hv.teil : ebenen.length === 1 ? ebenen[0] : "auto";
     this._haus = { eig, eintraege, faksimile, gruppen };
-    this._hausZeichnen(reiter, hervorgehoben);
+    const ziel = this._hausZeichnen(reiter, hervorgehoben);
+    // Scrollt die Sidebar als Ganzes (Handy quer, B52), beginnt die Hausansicht oben im Bild statt unter Suchfeld und Themen.
+    if (!ziel && getComputedStyle(this.el).overflowY === "auto") this.el.scrollTop = this.inhalt.offsetTop;
     // „halb“ statt „voll“ (B40): am Handy bleibt das Haus auf der Karte über dem Blatt sichtbar.
     this.setzeStufe("halb");
   }
@@ -260,6 +262,7 @@ export class Sidebar {
     this.inhalt.querySelectorAll("[data-teil]").forEach((b) => b.addEventListener("click", () => { this._hausZeichnen(b.dataset.teil); this.inhalt.scrollTop = 0; }));
     const ziel = hervorgehoben ? this.inhalt.querySelector(`#e-${CSS.escape(hervorgehoben)}`) : this.inhalt.querySelector(".eintrag.hervor");
     if (ziel) { ziel.classList.add("hervor"); ziel.scrollIntoView({ block: "center" }); }
+    return ziel;
   }
 
   // Themenkopf (Spec Themenbaum §2): Kopf, Baum (Kästchen = Schalter, Pfeil = Klappliste, Pills = Vergleich), Grundlage.

@@ -1,4 +1,4 @@
-import { STILE, FARBEN, STADTPLAN_EXPORT, ESSEN_MITTE, ESSEN_RAHMEN, DATEN, PLAN_FREIGEGEBEN, VERSION } from "./konfig.js";
+import { STILE, FARBEN, STADTPLAN_EXPORT, ESSEN_MITTE, ESSEN_RAHMEN, DATEN, PLAN_FREIGEGEBEN, VERSION, BLATT_MEDIA } from "./konfig.js";
 
 // Cache-Busting wie im Lader: Versionsmarke an den GeoJSON-Quellen, lokal ("dev") keine.
 const MARKE = VERSION && VERSION !== "dev" ? `?v=${VERSION}` : "";
@@ -110,9 +110,6 @@ export class Karte {
       minZoom: 9, maxZoom: 18,
       attributionControl: false,
     });
-    // Am Handy deckt das Blatt den unteren Rand ab: Attribution und Maßstab dort oben links unter dem Logo, am Laptop
-    // Attribution unten rechts und Maßstab rechts neben der Sidebar (stil.css) — B51.
-    const mobil = matchMedia("(max-width: 899px)").matches;
     this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     // Standort außerhalb Essens (B22): nicht auf eine leere Karte fliegen, sondern melden. maxBounds würde auch Verschieben
     // und Herauszoomen begrenzen (und MapLibre 4.7.1 wirft ohne trackUserLocation in diesem Pfad). „geolocate“ kommt im
@@ -127,11 +124,14 @@ export class Karte {
     });
     this.map.addControl(standort, "top-right");
     // Impressum/Datenschutz müssen von jeder Seite erreichbar sein — auf der Kartenseite über die Attribution.
-    this.map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Adressbuch-Transkription: <a href="https://des.genealogy.net/essen1936/" rel="noopener">Verein für Computergenealogie</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" rel="noopener">CC BY-SA 4.0</a> · <a href="impressum.html">Impressum</a> · <a href="impressum.html#datenschutz">Datenschutz</a>' }), mobil ? "top-left" : "bottom-right");
-    // Am Handy startet die kompakte Attribution sonst ausgeklappt (MapLibre-Standard) und verdeckt bis zur
-    // ersten Kartenbewegung ein Viertel der Karte; eingeklappt bleibt sie über das „i“ erreichbar.
-    if (mobil) this.map.once("load", () => this.map.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
-    this.map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), mobil ? "top-left" : "bottom-left");
+    this.attribution = new maplibregl.AttributionControl({ compact: true, customAttribution: 'Adressbuch-Transkription: <a href="https://des.genealogy.net/essen1936/" rel="noopener">Verein für Computergenealogie</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" rel="noopener">CC BY-SA 4.0</a> · <a href="impressum.html">Impressum</a> · <a href="impressum.html#datenschutz">Datenschutz</a>' });
+    this.massstab = new maplibregl.ScaleControl({ unit: "metric" });
+    // Am Handy deckt das Blatt den unteren Rand ab: Attribution und Maßstab dort oben links unter dem Logo, mit Sidebar
+    // Attribution unten rechts und Maßstab rechts neben der Sidebar (stil.css) — B51. Seit B52 wechselt das Layout beim
+    // Drehen des Handys; die beiden wandern dann mit.
+    const blatt = matchMedia(BLATT_MEDIA);
+    this._ecksteuerung(blatt.matches);
+    blatt.addEventListener("change", (e) => this._ecksteuerung(e.matches));
     this.popup = new maplibregl.Popup({ closeButton: true, maxWidth: "320px", offset: 10 });
     // Icons gehen bei jedem Stilwechsel verloren; MapLibre meldet fehlende Bilder, wir laden sie nach.
     this.map.on("styleimagemissing", (e) => { const d = ICONS[e.id]; if (d) ladeIcon(this.map, e.id, d[0], d[1]); });
@@ -143,6 +143,17 @@ export class Karte {
   }
 
   bereit() { return this._bereit; }
+
+  _ecksteuerung(mobil) {
+    for (const c of [this.attribution, this.massstab]) if (this.map.hasControl(c)) this.map.removeControl(c);
+    this.map.addControl(this.attribution, mobil ? "top-left" : "bottom-right");
+    this.map.addControl(this.massstab, mobil ? "top-left" : "bottom-left");
+    if (!mobil) return;
+    // Am Handy startet die kompakte Attribution sonst ausgeklappt (MapLibre-Standard) und verdeckt bis zur
+    // ersten Kartenbewegung ein Viertel der Karte; eingeklappt bleibt sie über das „i“ erreichbar.
+    const zu = () => this.map.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
+    if (this.map.loaded()) zu(); else this.map.once("load", zu);
+  }
 
   _eigeneQuellen() {
     const q = {
