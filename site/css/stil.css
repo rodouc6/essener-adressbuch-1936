@@ -5,6 +5,13 @@ a { color: var(--blau); }
 .kartenseite { overflow: hidden; }
 .karte { position: fixed; inset: 0; }
 .logo { position: fixed; top: 10px; left: 10px; z-index: 5; background: #fff; padding: 6px 10px; border-radius: 8px; text-decoration: none; font-weight: 700; color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+/* Kopf der Kartenseite (B66): Logo und Links auf Über-Seite und Schlaglichter nebeneinander. */
+.kartenkopf { position: fixed; top: 10px; left: 10px; z-index: 5; display: flex; align-items: center; gap: 6px; }
+.kartenkopf .logo { position: static; }
+.kartennav { display: flex; background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.2); font-size: 13px; }
+.kartennav a { padding: 7px 9px; text-decoration: none; color: var(--blau); white-space: nowrap; }
+.kartennav a + a { border-left: 1px solid var(--rand); }
+.kartennav a:hover, .kartennav a:focus-visible { text-decoration: underline; }
 .sidebar { position: fixed; z-index: 4; background: #fff; display: flex; flex-direction: column; box-shadow: 0 0 12px rgba(0,0,0,.2); }
 .griff { display: none; }
 .suchfeld { position: relative; padding: 10px 12px 6px; }
@@ -49,7 +56,7 @@ a { color: var(--blau); }
 @media (min-width: 900px) {
   .sidebar { top: 0; bottom: 0; left: 0; width: var(--breite-sidebar); }
   [data-legende] { display: none; }
-  .logo { left: calc(var(--breite-sidebar) + 10px); }
+  .logo, .kartenkopf { left: calc(var(--breite-sidebar) + 10px); }
   .kartenseite .maplibregl-ctrl-bottom-left { left: var(--breite-sidebar); }   /* Maßstab nicht hinter der Sidebar (B51) */
   .suchfeld { padding-top: 14px; }
 }
@@ -150,7 +157,9 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
   .legende { display: none; }
   .legende.offen { display: block; bottom: auto; top: 60px; right: 56px; }
   .vermerk { display: none; }
-  .kartenseite .maplibregl-ctrl-top-left { top: 44px; }   /* Attribution und Maßstab unter dem Logo, über dem Blatt (B51) */
+  .kartenseite .maplibregl-ctrl-top-left { top: 44px; }
+  .kartenseite .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib { max-width: calc(100vw - 70px); }   /* nicht unter die Zoomknöpfe */
+  .kartennav { font-size: 12px; } .kartennav a { padding: 7px 7px; }   /* Attribution und Maßstab unter dem Logo, über dem Blatt (B51) */
 }
 
 /* Startseite: der Stadtplan 1935 liegt abgedunkelt und entsättigt als feststehender Hintergrund über der
@@ -205,6 +214,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
 .luecke { background: #fff7e0; border-left: 3px solid #d4a017; padding: 8px 12px; font-size: 14px; margin-top: 18px; }
 footer { text-align: center; font-size: 12px; color: var(--grau); padding: 16px; }
 @media (max-width: 520px) { .kacheln { grid-template-columns: 1fr; } }
+@media (max-width: 379px) { .kartennav .nav-schlaglichter { display: none; } }   /* sehr schmal: nur „Über das Projekt“, Platz für die Kartenknöpfe (B66) */
 
 .textseite main { max-width: 720px; margin: 0 auto; padding: 16px; line-height: 1.5; }
 .textseite h1 { font-size: 28px; } .textseite h2 { font-size: 18px; margin-top: 24px; }
