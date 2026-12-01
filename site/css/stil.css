@@ -217,6 +217,9 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
 .baum .ober label.schalter:first-child { min-width: 24px; justify-content: center; }
 .themenliste .themaknopf, .pill-s, .pills-s .alle, .baum .alle-klassen button, .kopf .export { min-height: 24px; }
 .vergleich .weg { min-width: 24px; min-height: 24px; }
+.filter summary { padding: 3px 0; }
+.teil .z { padding: 3px 0; }   /* Popup-Zeilen 24 px statt 22 px ohne Abstand (2.5.8 gilt auch mit Maus) */
+.maplibregl-popup .eiglink { padding: 3px 0; }
 @media (pointer: coarse) {
   .kartenseite .maplibregl-ctrl-group button { width: 44px; height: 44px; }
   .ebenenknopf { width: 44px; height: 44px; }
