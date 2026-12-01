@@ -1,10 +1,10 @@
 import { Karte, stadtteilRahmen } from "./karte.js";
 import { Lader } from "./daten.js";
 import { Sidebar } from "./sidebar.js";
-import { vorschlaege, treffer, leerHilfe } from "./suche.js";
+import { vorschlaege, treffer, leerHilfe, strasse as strassenVorschlag, strassenHaeuser } from "./suche.js";
 import { liesZustand, schreibeZustand, MAX_VERGLEICH, schluesselliste, startStufe } from "./zustand.js";
 import { mehrfachZahl, trefferGeoJson } from "./vergleich.js";
-import { popupHtml, esc } from "./popup.js";
+import { popupHtml, esc, heutigeAdresse } from "./popup.js";
 import { steuerungHtml, abweichend } from "./steuerung.js";
 import { dekodiereOderNull } from "./ansicht.js";
 import { ladeEbenen, werteJeEinheit } from "./daten_ebenen.js";
@@ -12,7 +12,7 @@ import { ansichtTitel, werteFarben, legendeFuer } from "./ansicht_farben.js";
 import { FARBEN, PLAN_FREIGEGEBEN, STILE } from "./konfig.js";
 import { ladeThema, themenListe, themaQuelleFuer } from "./themen.js";
 import { csvAusTreffern, herunterladen } from "./exportcsv.js";
-import { strasseAusText, sortiereNachHausnummer } from "./strassenwahl.js";
+import { sortiereNachHausnummer, zerlegeAdresse, strassenKandidaten, strassenPool, findeHausnummer } from "./strassenwahl.js";
 
 const lader = new Lader();
 // PLAN_FREIGEGEBEN sperrt die Stadtplan-1935-Ebene hart, auch gegen einen ?plan=1-Link (C1); seit der
@@ -229,7 +229,8 @@ async function wendeAnsichtAn() {
 }
 
 async function zeigeInhalt() {
-  if (ergebnis) sidebar.zeigeTreffer(zustand, ergebnis, await eigMap(ergebnis.adressIds), zustand.q);
+  if (auswahl && auswahl.art === "wahl") sidebar.zeigeStrassenwahl(zustand, auswahl);
+  else if (ergebnis) sidebar.zeigeTreffer(zustand, ergebnis, await eigMap(ergebnis.adressIds), zustand.q);
   else sidebar.zeigeSuche(zustand);
 }
 
@@ -242,15 +243,16 @@ async function sucheAusfuehren(einpassen = true) {
   try {
     karte.schliessePopup();   // das Popup gehört zur vorigen Suche (B19); gilt auch für „Suche leeren“
     sidebar.markiereVergleich(zustand.vergleich, FARBEN.gruppen);
-    if (!auswahl) { ergebnis = null; karte.setzeTreffer(null); await zeigeInhalt(); zeichneLegende(); return; }
+    if (!auswahl || auswahl.art === "wahl") { ergebnis = null; karte.setzeTreffer(null); await zeigeInhalt(); zeichneLegende(); return; }   // wahl: B10
     ergebnis = await treffer(auswahl, lader);
     // 0 Personentreffer (B07, B08): ähnliche Schreibweisen, Einzelwörter und Einträge anderer Art suchen.
     if (ergebnis.personen && !ergebnis.personen.length) ergebnis.leer = await leerHilfe(auswahl.q, lader).catch(() => null);
     // Faksimile-Tabelle für den Link im H–J-Hinweis (B73); fehlt sie, steht der Hinweis ohne Link.
     if (ergebnis.hinweisHJ && sidebar.faksimile === undefined) sidebar.faksimile = await lader.faksimile().catch(() => null);
     if (ergebnis.gruppen && ergebnis.gruppen.length === 1 && !zustand.q) { sidebar.suche.value = ergebnis.gruppen[0].name; document.getElementById("suche-leeren").hidden = false; }
-    const eig = await eigMap(ergebnis.adressIds);
-    if (auswahl.art === "strasse") ergebnis.adressIds = sortiereNachHausnummer(ergebnis.adressIds, eig, auswahl.artName);   // B11
+    // Kurzindex auch für die Zeilen im Hinweis der Hausnummernsuche (B03), die in einer anderen Schreibung der Straße liegen können
+    const eig = await eigMap(ergebnis.vorab && ergebnis.vorab.ids ? [...new Set([...ergebnis.adressIds, ...ergebnis.vorab.ids])] : ergebnis.adressIds);
+    if (auswahl.art === "strasse" || auswahl.art === "haeuser") ergebnis.adressIds = sortiereNachHausnummer(ergebnis.adressIds, eig, auswahl.artName || "heute");   // B11
     karte.setzeTreffer(ergebnis.adressIds, ergebnis.gruppen, trefferGeoJson(ergebnis.adressIds, ergebnis.zaehler, ergebnis.gruppen, eig));
     const koordinaten = new Map([...eig.values()].map((e) => [e.id, [e.lon, e.lat]]));
     sidebar.setzeStufe("halb");
@@ -271,11 +273,12 @@ async function waehleVorschlag(v) {
   if (v.art === "eigentuemer") return vergleichWaehlen(`eig:${v.name}`, false);
   if (v.art === "ohdab") return vergleichWaehlen(`norm:${v.ohdab}`, false);
   if (v.art === "rubrik") return vergleichWaehlen(`rub:${v.name}`, false);
-  // v.art === "strasse": v trägt bereits name/artName/ort/schluessel, treffer() lädt die IDs selbst.
-  // q wird als reiner Name geschrieben (nicht v.text mit "(Ort)") — sonst kann strasseAusZustand()
-  // die URL bei Reload/Zurück/Vor nicht mehr auflösen (Fix-Runde 1).
-  auswahl = v;
-  setzeZustand({ q: v.name, id: "", vergleich: [], beruf: "" }, true, true);
+  // v.art === "strasse": v trägt bereits name/artName/ort/schluessel, treffer() lädt die IDs selbst. Mit Hausnummer (B03) sucht
+  // der Vorschlag das Haus in dieser Straße. q mit Stadtteil („Name (Ort)“, B10): Neuladen und Zurück treffen dieselbe Straße,
+  // statt zwischen gleichnamigen Straßen neu zu wählen; loeseText() liest den Klammerzusatz.
+  if (v.nr) return sucheAusText(v.text);
+  auswahl = { ...v, vorab: null };
+  setzeZustand({ q: v.text, id: "", vergleich: [], beruf: "" }, true, true);
   await sucheAusfuehren();
 }
 
@@ -291,21 +294,63 @@ async function alleVorschlaege(art) {
   }
 }
 
-// q ohne Vorschlagsauswahl (Enter im Suchfeld, oder q= aus der URL — z. B. ein Straßenlink von
-// der Startseite, Task 14 Amendment 1, oder ein Reload/Zurück/Vor auf einer Straßen-URL, Fix-
-// Runde 1): zuerst im Straßenindex nachsehen (strasseAusText(), toleriert auch "Name (Ort)"),
-// sonst Personensuche über den Text.
-async function strasseAusZustand(q) {
-  return strasseAusText(q, await lader.strassen());
+// q ohne Vorschlagsauswahl (Enter im Suchfeld, q= aus der URL, Reload/Zurück/Vor) → { auswahl, haus? }:
+//  - Straßenname (auch „Name (Ort)“, „str“ = „straße“): eine passende Straße → ihre Liste; mehrere Stadtteile oder Schreibungen →
+//    Auswahl (art "wahl") statt stiller Entscheidung (B10);
+//  - Straße mit Hausnummer (B03): genau ein Haus → Straßenliste und Hausansicht (haus); mehrere → diese Häuser zur Wahl;
+//    keins → Straßenliste bzw. Auswahl mit Hinweis und den nächsten Nummern;
+//  - sonst Personensuche.
+const auswahlAus = (s) => ({ art: "strasse", name: s.name, artName: s.art, ort: s.ort, zeilen: s.zeilen });
+const strassenText = (s) => `${s.name} (${s.ort})`;
+async function loeseText(q) {
+  const strassen = await lader.strassen();
+  const a = zerlegeAdresse(q);
+  const kand = strassenKandidaten(a.voll, a.ort, strassen);
+  if (kand.length === 1) return { auswahl: auswahlAus(kand[0]) };
+  if (kand.length > 1) return { auswahl: { art: "wahl", q, kand: kand.map((s) => strassenVorschlag(s)), text: `„${q}“ gibt es in mehreren Stadtteilen oder Schreibweisen. Bitte wählen:` } };
+  if (a.nr) {
+    const pool = strassenPool(a.name, a.ort, strassen);
+    if (pool.length) return loeseHausnummer(q, a, pool, strassenKandidaten(a.name, a.ort, strassen));
+  }
+  return { auswahl: { art: "person", q } };
+}
+
+async function loeseHausnummer(q, a, pool, kand) {
+  const je = await Promise.all(pool.map((s) => strassenHaeuser(s, lader)));
+  const eig = await lader.adressenKurz([...new Set(je.flatMap((m) => [...m.keys()]))]);
+  const { treffer: gefunden, naechste } = findeHausnummer(pool, je.map((m) => [...m.keys()]), eig, a.nr);
+  const zahl = (id) => { const m = je.find((x) => x.has(id)); return m && m.jeHaus ? m.get(id) : null; };
+  if (gefunden.length === 1) {
+    // Straße hinter der Hausansicht: die Zeile mit dem Haus, heutiger Name bevorzugt
+    const i = pool.map((_, j) => j).filter((j) => je[j].has(gefunden[0])).sort((x, y) => (pool[x].art === "heute" ? 0 : 1) - (pool[y].art === "heute" ? 0 : 1))[0];
+    return { auswahl: auswahlAus(pool[i]), haus: gefunden[0] };
+  }
+  if (gefunden.length > 1) {
+    // Meist dasselbe Haus: das Adressbuch schreibt die Straße verschieden („Alfredstr. 48“, „Alfredstraße 48“), jede Schreibung ist im
+    // Datenpaket eine eigene Adresse mit eigenen Einträgen. Das sagen, statt die Adressen zusammenzulegen.
+    const heute = [...new Set(gefunden.map((id) => heutigeAdresse(eig.get(id))))];
+    const schreibungen = gefunden.map((id) => eig.get(id).historisch).join(", ");
+    const text = heute.length === 1
+      ? `Das Adressbuch führt „${heute[0]}“ unter ${gefunden.length} Schreibweisen (${schreibungen}); jede ist hier eine eigene Adresse mit eigenen Einträgen. Bitte wählen.`
+      : `Zu „${q}“ passen ${gefunden.length} Adressen des Adressbuchs (${schreibungen}). Bitte wählen.`;
+    return { auswahl: { art: "haeuser", q, haeuser: gefunden.map((id) => [id, zahl(id)]), vorab: { text } } };
+  }
+  const text = `Hausnummer ${a.nr} steht unter „${a.name}“ nicht im Adressbuch.${naechste.length ? " Nächste Nummern:" : ""}`;
+  if (kand.length === 1) return { auswahl: { ...auswahlAus(kand[0]), vorab: { text, ids: naechste } } };
+  return { auswahl: { art: "wahl", q, name: a.name, nr: a.nr, kand: kand.map((s) => strassenVorschlag(s, a.nr)),
+    text: `Hausnummer ${a.nr} steht unter „${a.name}“ in keinem Stadtteil im Adressbuch. Bitte den Stadtteil wählen; die Straßenliste nennt dann die nächsten Nummern:` } };
 }
 
 async function sucheAusText(q) {
-  let s;
-  try { s = await strasseAusZustand(q); }
+  let r;
+  try { r = await loeseText(q); }
   catch (fehler) { return fehlerHinweis(fehler, "Straßenindex nicht geladen"); }   // offline: Meldung statt stillem Abbruch (B13)
-  auswahl = s || { art: "person", q };
-  setzeZustand({ q, id: "", beruf: "", vergleich: [] }, true, true);
+  auswahl = r.auswahl;
+  const text = r.haus ? strassenText(auswahl) : q;
+  if (r.haus) sidebar.suche.value = text;
+  setzeZustand({ q: text, id: "", beruf: "", vergleich: [] }, true, true);
   await sucheAusfuehren();
+  if (r.haus) await oeffneHaus(r.haus, null);
 }
 
 async function oeffneHaus(id, eintragId) {
@@ -520,18 +565,20 @@ async function start() {
   await wendeAnsichtAn();
   karte.setzeFilter(zustand); karte.setzePlan(zustand.plan); karte.setzeZechen(zustand.zechen);
   zeichneSteuerung(); zeichneLegende();
+  let hausAusText = null;   // q mit Hausnummer, die genau ein Haus trifft (B03, z. B. Enter auf der Startseite)
   if (zustand.beruf) auswahl = { art: "beruf", beruf: zustand.beruf };
   else if (zustand.vergleich.length) auswahl = { art: "vergleich", schluessel: zustand.vergleich };
   else if (zustand.q) {
-    const s = await strasseAusZustand(zustand.q);
-    auswahl = s || { art: "person", q: zustand.q };
+    const r = await loeseText(zustand.q);
+    auswahl = r.auswahl;
+    if (r.haus && !zustand.id) { hausAusText = r.haus; zustand = { ...zustand, q: strassenText(auswahl) }; sidebar.suche.value = zustand.q; schreibeUrl(false); }
   }
   else auswahl = null;
   await sucheAusfuehren(!ausschnittAusLink);   // B67: geteilter Ausschnitt wird nicht durch Einpassen überschrieben
   if (zustand.id) {
     const [aid, eid] = zustand.id.split(".");   // "adressId" oder "adressId.eintragId"
     oeffneHaus(aid, eid || null);
-  }
+  } else if (hausAusText) oeffneHaus(hausAusText, null);
   // Am Handy öffnet das Blatt bei Suche oder aktivem Thema auf „halb“, damit der Themenbaum erreichbar ist (Spec Themenbaum §2).
   // Die Startstufe steht schon seit dem ersten Zeichnen (Inline-Skript in karte.html); hier nur bei Zurück/Vor neu setzen
   // und nie gegen eine Stufe, die die Nutzerin inzwischen gewählt hat (B58).

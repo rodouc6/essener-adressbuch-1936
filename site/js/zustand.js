@@ -89,7 +89,7 @@ export function schreibeZustand(z) {
 
 // Kartenzustand zu einem Vorschlag der Startseite (Link auf karte.html). B08: Eigentümer, Rubriken und geprüfte Berufe öffnen
 // wie auf der Karte einen Vergleich mit einer Gruppe — vorher landete „Bergmann“ (geprüfter Beruf) als Personensuche auf der
-// Karte, Eigentümer und Rubriken gab es auf der Startseite gar nicht. Straße: reiner Name als q (Task 14 Amendment 1).
+// Karte, Eigentümer und Rubriken gab es auf der Startseite gar nicht.
 export function vorschlagZustand(v) {
   let z;
   if (v.art === "person" || v.art === "firma") z = { ...STANDARD, q: v.text, id: v.adressId + (v.eintragId ? "." + v.eintragId : "") };
@@ -97,7 +97,8 @@ export function vorschlagZustand(v) {
   else if (v.art === "eigentuemer") z = { ...STANDARD, vergleich: [`eig:${v.name}`] };
   else if (v.art === "rubrik") z = { ...STANDARD, vergleich: [`rub:${v.name}`] };
   else if (v.art === "ohdab") z = { ...STANDARD, vergleich: [`norm:${v.ohdab}`] };
-  else z = { ...STANDARD, q: v.name };
+  // Straße mit Stadtteil („Name (Ort)“, ggf. mit Hausnummer, B10/B03): die Karte trifft genau diese Straße.
+  else z = { ...STANDARD, q: v.text || v.name };
   return schreibeZustand(z);
 }
 

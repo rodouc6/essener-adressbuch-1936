@@ -1,23 +1,72 @@
 import { falte } from "./schluessel.js";
 
-// Reiner Nachschlag im Straßenindex (kein DOM, kein Netzwerk) — testbar ohne Lader/Browser.
-// q kann "Name" oder "Name (Ort)" sein: Letzteres liefern die Vorschlagslinks der Startseite/
-// Sidebar sowie ein alter Browserverlaufs-Eintrag (q= aus schreibeZustand vor Fix-Runde 1, wo
-// noch v.text statt v.name geschrieben wurde) — der Klammerzusatz wird toleriert, nicht verlangt.
-// Rückgabe: { art: "strasse", name, artName, ort } oder null, wenn kein Straßenname passt.
-export function strasseAusText(q, strassen) {
-  const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec((q || "").trim());
-  const name = m ? m[1] : (q || "");
-  const ort = m ? m[2] : null;
+// ---- Straße aus Freitext (B03, B10) ----
+// Vergleichsschlüssel: „str“ und „straße“ gelten als gleich (gefaltet: „alfredstr“ = „alfredstrasse“).
+export function strassenKern(k) { return (k || "").replace(/strasse\b/g, "str"); }
+
+// „Alfredstraße 48 (Rüttenscheid)“ → { name: "Alfredstraße", nr: "48", ort: "Rüttenscheid", voll: "Alfredstraße 48" }. Die Hausnummer
+// (Ziffern, optional ein Buchstabe) wird nur abgetrennt, wenn davor ein Name mit Buchstaben steht; Klammerzusatz = Stadtteil.
+export function zerlegeAdresse(q) {
+  const t = (q || "").trim();
+  const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(t);
+  const voll = (m ? m[1] : t).trim(); const ort = m ? m[2].trim() : null;
+  const n = /^(.*?[^\d\s])\s*(\d+)\s*([a-zA-Z])?\s*$/.exec(voll);
+  if (n && /[a-z]{2}/.test(falte(n[1]))) return { name: n[1].trim(), nr: n[2] + (n[3] || "").toLowerCase(), ort, voll };
+  return { name: voll, nr: null, ort, voll };
+}
+
+// Alle Indexzeilen, die zum Namen passen: gleiche Schreibung oder gleicher Kern; mit bekanntem Ort nur dieser Ort.
+export function strassenPool(name, ort, strassen) {
+  const k = falte(name); if (!k) return [];
+  const kern = strassenKern(k);
+  const pool = (strassen || []).filter((s) => s.schluessel === k || strassenKern(s.schluessel) === kern);
+  return ort && pool.some((s) => s.ort === ort) ? pool.filter((s) => s.ort === ort) : pool;
+}
+
+// Wählbare Straßen zu einem Namen (B10), ohne stille Entscheidung zwischen Stadtteilen: je Stadtteil der heutige Name, wo es ihn
+// gibt, sonst die Namen von 1936 (genaue Schreibung vor Kern-Gleichheit). Mit Ort genau eine Zeile (heutiger Name vor 1936, sonst die
+// mit den meisten Einträgen). Reihenfolge: heutige Namen, dann 1936, jeweils nach Zahl der Häuser.
+export function strassenKandidaten(name, ort, strassen) {
   const k = falte(name);
-  if (!k) return null;
-  const alle = (strassen || []).filter((s) => s.schluessel === k);
-  if (!alle.length) return null;
-  // Ist der Klammer-Ort unter den Treffern bekannt, geht er den anderen Auswahlregeln vor —
-  // sonst bliebe z. B. bei zwei Orten mit gleichem Straßennamen der falsche mit mehr Zeilen übrig.
-  const kandidaten = ort && alle.some((s) => s.ort === ort) ? alle.filter((s) => s.ort === ort) : alle;
-  const treffer = kandidaten.find((s) => s.art === "heute") || kandidaten.slice().sort((a, b) => b.zeilen - a.zeilen)[0];
-  return { art: "strasse", name: treffer.name, artName: treffer.art, ort: treffer.ort, zeilen: treffer.zeilen };
+  const pool = strassenPool(name, ort, strassen);
+  if (!pool.length) return [];
+  const genau = (l) => { const g = l.filter((s) => s.schluessel === k); return g.length ? g : l; };
+  if (ort && pool.every((s) => s.ort === ort)) {
+    const l = genau(pool);
+    return [l.find((s) => s.art === "heute") || l.slice().sort((a, b) => b.zeilen - a.zeilen)[0]];
+  }
+  const aus = [];
+  for (const o of [...new Set(pool.map((s) => s.ort))]) {
+    const imOrt = pool.filter((s) => s.ort === o);
+    const heute = genau(imOrt.filter((s) => s.art === "heute"));
+    if (heute.length) aus.push(heute[0]);
+    else aus.push(...genau(imOrt));
+  }
+  const rang = (s) => (s.art === "heute" ? 0 : 1);
+  return aus.sort((a, b) => rang(a) - rang(b) || (b.adressen_n || 0) - (a.adressen_n || 0) || b.zeilen - a.zeilen);
+}
+
+// Hausnummer in den Häusern einer oder mehrerer Straßen suchen (B03). pool: Indexzeilen, jeIds: je Zeile die Adress-IDs, eig: Kurzindex.
+// Bei einem Namen von 1936 zählt die Nummer im Adressbuch, sonst die heutige. Ohne Treffer: die nächstkleinere und nächstgrößere
+// Nummer, aus den heutigen Namen, wenn es welche gibt (die Zählung kann sich seit 1936 geändert haben, also nicht mischen).
+export function normNr(nr) { return String(nr || "").toLowerCase().replace(/\s+/g, ""); }
+export function findeHausnummer(pool, jeIds, eig, nr) {
+  const ziel = normNr(nr);
+  const treffer = []; const nummern = [];
+  const mitHeute = pool.some((s) => s.art === "heute");
+  pool.forEach((s, i) => {
+    for (const id of jeIds[i] || []) {
+      const e = eig.get(id); if (!e) continue;
+      const nummer = normNr(s.art === "1936" ? hausnrAusAdresse(e.historisch) : e.hausnr);
+      if (nummer === ziel) { if (!treffer.includes(id)) treffer.push(id); }
+      else if (s.art === "heute" || !mitHeute) { const z = parseInt(nummer, 10); if (Number.isFinite(z)) nummern.push([z, nummer, id]); }
+    }
+  });
+  if (treffer.length) return { treffer, naechste: [] };
+  const zahl = parseInt(ziel, 10);
+  const unter = nummern.filter((x) => x[0] < zahl || (x[0] === zahl && x[1] < ziel)).sort((a, b) => b[0] - a[0] || NATUERLICH.compare(b[1], a[1]))[0];
+  const ueber = nummern.filter((x) => x[0] > zahl || (x[0] === zahl && x[1] > ziel)).sort((a, b) => a[0] - b[0] || NATUERLICH.compare(a[1], b[1]))[0];
+  return { treffer, naechste: [unter, ueber].filter(Boolean).map((x) => x[2]) };
 }
 
 // Straßenlisten natürlich nach Hausnummer (B11): 1, 1a, 2, 10 statt Speicherreihenfolge. Bei einem Straßennamen von

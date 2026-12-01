@@ -118,11 +118,18 @@ export class Sidebar {
     // Lücke H–J (B01, B73): auch neben Treffern aus Teil II/III, mit Link auf die Seiten im Faksimile.
     if (ergebnis.hinweisHJ) html += lueckeHinweisHtml(this.faksimile, n === 0);
     if (ergebnis.personen && !ergebnis.personen.length) html += this._leerHtml(titel, ergebnis);
+    // Hausnummernsuche (B03): Hinweis über der Straßenliste, ggf. mit den nächsten Nummern als wählbaren Zeilen.
+    if (ergebnis.vorab) html += `<div class="hinweis warn vorab">${esc(ergebnis.vorab.text)}</div>` + (ergebnis.vorab.ids || []).map((id) => {
+      const e = eig.get(id) || {};
+      return trefferzeileHtml({ adressId: id, titel: e.historisch ? heutigeAdresse(e) : id, untertitel: [ergebnis.zaehler.has(id) && ergebnis.strasse && ergebnis.strasse.jeHaus ? anzahl(ergebnis.zaehler.get(id), "Eintrag", "Einträge") : "", e.historisch || ""].filter(Boolean).join(" · "), stufe: e.stufe || "unbekannt" });
+    }).join("");
     const ids = zuordnung ? [...ergebnis.adressIds].sort((a, b) => zuordnung.get(a).gruppe - zuordnung.get(b).gruppe) : ergebnis.adressIds;
     const zeilen = ergebnis.personen
       ? ergebnis.personen.map((p) => ({ adressId: p.adressId, eintragId: p.eintragId, titel: p.text, untertitel: p.untertitel, teil: p.teil, stufe: (eig.get(p.adressId) || {}).stufe || "unbekannt" }))
       : ids.map((id) => { const e = eig.get(id) || {}; const g = zuordnung && zuordnung.get(id);
-          return { adressId: id, titel: e.historisch ? heutigeAdresse(e) : id, untertitel: ergebnis.strasse ? (e.historisch || "") : `${anzahl(ergebnis.zaehler.get(id), "Eintrag", "Einträge")}${e.historisch ? " · " + e.historisch : ""}`, stufe: e.stufe || "unbekannt",
+          // Straße: Einträge je Haus, sobald das Datenpaket sie führt (Nachtrag zu B12), sonst nur die Schreibung im Buch.
+          const zahl = !ergebnis.strasse || ergebnis.strasse.jeHaus ? anzahl(ergebnis.zaehler.get(id), "Eintrag", "Einträge") : "";
+          return { adressId: id, titel: e.historisch ? heutigeAdresse(e) : id, untertitel: [zahl, e.historisch || ""].filter(Boolean).join(" · "), stufe: e.stufe || "unbekannt",
                    farbe: g ? ergebnis.gruppen[g.gruppe].farbe : undefined, mehrfach: !!(g && g.mehrfach) }; });
     this._alleZeilen = zeilen; this._gezeigt = 0;
     html += `<div class="liste" id="liste"></div><button class="mehr" data-mehr="1" hidden>weitere 50</button>`;
@@ -148,6 +155,18 @@ export class Sidebar {
       `Vornamen stehen im Adressbuch oft abgekürzt („Wilh.“) oder nur als Anfangsbuchstabe („W.“) – dann nur den Nachnamen suchen.` +
       (/\d/.test(q || "") ? ` Eine Hausnummer wird hinter einem Straßennamen erkannt („Alfredstraße 48“).` : "") + `</p></div>`;
     return html;
+  }
+
+  // Mehrere Straßen passen zur Eingabe (B10): Auswahl statt stiller Entscheidung. wahl = { q, kand: [Vorschläge], nr }.
+  zeigeStrassenwahl(z, wahl) {
+    this.pills.innerHTML = this._pillsHtml(z);
+    this._wahlListe = wahl.kand;
+    const kopf = esc(wahl.text || `„${wahl.q}“ gibt es in mehreren Stadtteilen oder Schreibweisen. Bitte wählen:`);
+    this.inhalt.innerHTML = this._filterHtml(z) + `<div class="kopf"><b>${anzahl(wahl.kand.length, "Straße", "Straßen")}</b></div>` +
+      `<p class="hinweis">${kopf}</p><div class="wahlliste">` +
+      wahl.kand.map((v, i) => `<div class="treffer" data-wahl="${i}"><b>${esc(v.text)}</b><small>${esc(v.untertitel)}</small></div>`).join("") + `</div>`;
+    this._filterEreignisse(z);
+    this.setzeStufe("halb");
   }
 
   _mehrZeilen() {

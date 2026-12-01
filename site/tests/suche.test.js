@@ -80,7 +80,7 @@ test("vorschlaege Nachname Vorname und Straße 1936", async () => {
   assert.deepEqual(v.personen.map((p) => p.text), ["Sepeur, Wilh."]);
   const s = await vorschlaege("Grenz", lader());
   assert.equal(s.strassen[0].text, "Grenzstr. (Katernberg)");
-  assert.equal(s.strassen[0].untertitel, "Name 1936 · 3 Einträge");
+  assert.equal(s.strassen[0].untertitel, "Name 1936 · 2 Häuser · 3 Einträge");
   assert.equal(s.strassen[0].artName, "1936");
   assert.equal(s.strassen[0].ort, "Katernberg");
   const b = await vorschlaege("berg", lader());
@@ -91,9 +91,9 @@ test("vorschlaege Nachname Vorname und Straße 1936", async () => {
 test("treffer für Straße, Beruf und Person", async () => {
   const s = await treffer({ art: "strasse", name: "Lattenkamp", artName: "heute", ort: "Katernberg" }, lader());
   assert.deepEqual(s.adressIds, ["a1", "b2"]);
-  assert.deepEqual(s.strasse, { zeilen: null });   // B12: Straßenliste kennt nur die Summe aus dem Index, hier keine
+  assert.deepEqual(s.strasse, { zeilen: null, jeHaus: false });   // altes Paket (reine IDs): nur die Summe aus dem Index, hier keine
   const s2 = await treffer({ art: "strasse", name: "Lattenkamp", artName: "heute", ort: "Katernberg", zeilen: 7 }, lader());
-  assert.deepEqual(s2.strasse, { zeilen: 7 });
+  assert.deepEqual(s2.strasse, { zeilen: 7, jeHaus: false });
   const b = await treffer({ art: "beruf", beruf: "Bergm." }, lader());
   assert.deepEqual([...b.zaehler.entries()], [["a1", 1], ["b2", 1]]);
   const p = await treffer({ art: "person", q: "Sepeur" }, lader());
@@ -253,4 +253,32 @@ test("0 Treffer: Hilfe mit Schreibvariante, Einzelwörtern und Einträgen andere
   assert.deepEqual(w.woerter, [{ q: "Hoffmann", n: 2 }]);
   const r = await leerHilfe("Schneider für", l);
   assert.deepEqual(r.andere.map((x) => [x.gruppe, x.text]), [["Rubrik", "Schneider für Herren"]]);
+});
+
+test("Straße: Einträge je Haus aus dem neuen Paket ([[ID, n]]), Häuserauswahl der Hausnummernsuche (Nachtrag B12, B03)", async () => {
+  const daten = { ...DATEIEN, "daten/suche/strassen/la.json": { "Lattenkamp|heute|Katernberg": [["a1", 2], ["b2", 1]] } };
+  const l = new Lader("daten/", async (u) => ({ ok: u in daten, status: u in daten ? 200 : 404, json: async () => daten[u] }));
+  const s = await treffer({ art: "strasse", name: "Lattenkamp", artName: "heute", ort: "Katernberg", zeilen: 3 }, l);
+  assert.deepEqual([...s.zaehler.entries()], [["a1", 2], ["b2", 1]]);
+  assert.deepEqual(s.strasse, { zeilen: 3, jeHaus: true });
+  const h = await treffer({ art: "haeuser", haeuser: [["a1", 2], ["b2", 5]], vorab: { text: "x" } }, l);
+  assert.deepEqual(h.adressIds, ["a1", "b2"]); assert.deepEqual(h.strasse, { zeilen: 7, jeHaus: true }); assert.deepEqual(h.vorab, { text: "x" });
+});
+
+test("Straßenvorschläge: heutiger Name zuerst, 1936 mit heutigem Namen, Hausnummer abgetrennt (B10, B03)", async () => {
+  const daten = { ...DATEIEN, "daten/suche/strassen.json": [
+    { schluessel: "alfredstr", name: "Alfredstr.", art: "1936", ort: "Rüttenscheid", zeilen: 433, adressen_n: 174, heute: ["Alfredstraße"] },
+    { schluessel: "alfredstrasse", name: "Alfredstraße", art: "1936", ort: "Bredeney", zeilen: 30, adressen_n: 30, heute: ["Alfredstraße"] },
+    { schluessel: "alfredstrasse", name: "Alfredstraße", art: "heute", ort: "Bredeney", zeilen: 79, adressen_n: 61 },
+    { schluessel: "alfredstrasse", name: "Alfredstraße", art: "heute", ort: "Rüttenscheid", zeilen: 592, adressen_n: 318 },
+    { schluessel: "wasserstr", name: "Wasserstr.", art: "1936", ort: "Stoppenberg", zeilen: 183, adressen_n: 28, heute: ["Rahmbruchsweg"] }] };
+  const l = new Lader("daten/", async (u) => ({ ok: u in daten, status: u in daten ? 200 : 404, json: async () => daten[u] }));
+  const v = await vorschlaege("Alfredstraße", l);
+  assert.deepEqual(v.strassen.map((s) => s.text), ["Alfredstraße (Rüttenscheid)", "Alfredstraße (Bredeney)", "Alfredstraße (Bredeney)"]);
+  assert.equal(v.strassen[0].untertitel, "heutiger Name · 318 Häuser · 592 Einträge");
+  assert.equal(v.strassen[2].untertitel, "Name 1936 · 30 Häuser · 30 Einträge");   // heute gleich geschrieben: kein Zusatz
+  assert.equal((await vorschlaege("Wasserstr", l)).strassen[0].untertitel, "Name 1936 · heute Rahmbruchsweg · 28 Häuser · 183 Einträge");
+  const n = await vorschlaege("Alfredstr. 48", l);
+  assert.deepEqual(n.strassen.map((s) => [s.text, s.nr]), [["Alfredstraße 48 (Rüttenscheid)", "48"], ["Alfredstraße 48 (Bredeney)", "48"], ["Alfredstr. 48 (Rüttenscheid)", "48"]]);
+  assert.equal(n.strassen[0].untertitel, "heutiger Name · Haus Nr. 48 suchen");
 });

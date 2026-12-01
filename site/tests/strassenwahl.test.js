@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { strasseAusText } from "../js/strassenwahl.js";
+import { zerlegeAdresse, strassenKandidaten, findeHausnummer } from "../js/strassenwahl.js";
 
 const STRASSEN = [
   { schluessel: "aachener strasse", name: "Aachener Straße", art: "1936", ort: "Frohnhausen", zeilen: 40, adressen_n: 26 },
@@ -11,30 +11,37 @@ const STRASSEN = [
   { schluessel: "grenzstrasse", name: "Grenzstraße", art: "1936", ort: "Stoppenberg", zeilen: 9, adressen_n: 4 },
 ];
 
-test("exakter Treffer bevorzugt den heutigen Namen", () => {
-  const s = strasseAusText("Aachener Straße", STRASSEN);
-  assert.deepEqual(s, { art: "strasse", name: "Aachener Straße", artName: "heute", ort: "Frohnhausen", zeilen: 225 });
+test("zerlegeAdresse: Hausnummer und Stadtteil abtrennen (B03)", () => {
+  assert.deepEqual(zerlegeAdresse("Alfredstraße 48"), { name: "Alfredstraße", nr: "48", ort: null, voll: "Alfredstraße 48" });
+  assert.deepEqual(zerlegeAdresse("Alfredstraße48"), { name: "Alfredstraße", nr: "48", ort: null, voll: "Alfredstraße48" });
+  assert.equal(zerlegeAdresse("Alfredstr. 48 a").nr, "48a");
+  assert.equal(zerlegeAdresse("Adolf-Hitler-Straße 45").name, "Adolf-Hitler-Straße");
+  assert.deepEqual(zerlegeAdresse("Alfredstraße 48 (Rüttenscheid)"), { name: "Alfredstraße", nr: "48", ort: "Rüttenscheid", voll: "Alfredstraße 48" });
+  assert.deepEqual(zerlegeAdresse("Grenzstraße (Katernberg)"), { name: "Grenzstraße", nr: null, ort: "Katernberg", voll: "Grenzstraße" });
+  assert.equal(zerlegeAdresse("Müller").nr, null);
+  assert.equal(zerlegeAdresse("4711").nr, null);   // ohne Namen davor keine Hausnummer
 });
 
-test("nur 1936er Zeilen: die mit den meisten Einträgen gewinnt", () => {
-  const s = strasseAusText("Mühlenstr.", STRASSEN);
-  assert.deepEqual(s, { art: "strasse", name: "Mühlenstr.", artName: "1936", ort: "Steele", zeilen: 50 });
+test("strassenKandidaten: ein Stadtteil → eine Straße, mehrere → Auswahl, heute vor 1936, str = straße (B10)", () => {
+  const k = (q, ort = null) => strassenKandidaten(q, ort, STRASSEN).map((s) => `${s.name}|${s.art}|${s.ort}`);
+  assert.deepEqual(k("Aachener Straße"), ["Aachener Straße|heute|Frohnhausen"]);
+  assert.deepEqual(k("Aachener Str."), ["Aachener Straße|heute|Frohnhausen"]);           // Kern-Gleichheit
+  assert.deepEqual(k("Mühlenstr."), ["Mühlenstr.|1936|Steele", "Mühlenstr.|1936|Werden"]); // nicht still die größere
+  assert.deepEqual(k("Grenzstraße", "Katernberg"), ["Grenzstraße|1936|Katernberg"]);
+  assert.deepEqual(k("Nichtvorhandenweg"), []); assert.deepEqual(k(""), []);
 });
 
-test("'Name (Ort)' mit bekanntem Ort wählt genau diesen Ort", () => {
-  const s = strasseAusText("Grenzstraße (Katernberg)", STRASSEN);
-  assert.deepEqual(s, { art: "strasse", name: "Grenzstraße", artName: "1936", ort: "Katernberg", zeilen: 5 });
-});
-
-test("unbekannter Name ergibt null", () => {
-  assert.equal(strasseAusText("Nichtvorhandenweg", STRASSEN), null);
-  assert.equal(strasseAusText("", STRASSEN), null);
-});
-
-test("gefalteter Umlaut-Treffer ohne Klammerzusatz", () => {
-  const s = strasseAusText("Grenzstrasse", STRASSEN);
-  assert.equal(s.name, "Grenzstraße");
-  assert.equal(s.ort, "Stoppenberg");   // ohne Ort-Hinweis gewinnt die Zeile mit mehr Einträgen
+test("findeHausnummer: Treffer über heutige bzw. historische Nummer, sonst nächste Nummern (B03)", () => {
+  const pool = [{ name: "Alfredstraße", art: "heute", ort: "Rüttenscheid" }, { name: "Alfredstr.", art: "1936", ort: "Rüttenscheid" }];
+  const eig = new Map([
+    ["a", { hausnr: "48", historisch: "Alfredstr. 48" }], ["b", { hausnr: "48", historisch: "Alfredstraße 48" }],
+    ["c", { hausnr: "44", historisch: "Alfredstr. 44" }], ["d", { hausnr: "52a", historisch: "Alfredstr. 52a" }],
+    ["e", { hausnr: "60", historisch: "Alfredstr. 50" }]]);
+  assert.deepEqual(findeHausnummer(pool, [["a", "b", "c", "d", "e"], ["a", "c", "d", "e"]], eig, "48"), { treffer: ["a", "b"], naechste: [] });
+  // 50: heute nicht vorhanden, 1936 schon (e) → Treffer über die historische Nummer
+  assert.deepEqual(findeHausnummer(pool, [["a", "b", "c", "d", "e"], ["a", "c", "d", "e"]], eig, "50").treffer, ["e"]);
+  // 49: kein Treffer; nächste aus der heutigen Zählung: 48 (a, erster) und 52a
+  assert.deepEqual(findeHausnummer(pool, [["a", "b", "c", "d", "e"], ["a", "c", "d", "e"]], eig, "49"), { treffer: [], naechste: ["a", "d"] });
 });
 
 test("sortiereNachHausnummer: natürlich nach Hausnummer, 1936 nach historischer, heute nach heutiger Nummer (B11)", async () => {

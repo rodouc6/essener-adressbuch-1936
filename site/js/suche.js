@@ -4,6 +4,7 @@ import { GEWERBE_TEXT } from "./ansicht.js";
 import { FARBEN } from "./konfig.js";
 import { schluessel } from "./zustand.js";
 import { anzahl } from "./popup.js";
+import { zerlegeAdresse, strassenKern } from "./strassenwahl.js";
 
 const MAX = { personen: 5, strassen: 3, firmen: 3, berufe: 3, eigentuemer: 3, rubriken: 3 };
 
@@ -94,10 +95,19 @@ export async function personenSuche(q, lader) {
   return ergebnis;
 }
 
-function strasse(s) {
+// Straßenvorschlag. B10: bei einem Namen von 1936 der heutige Name dazu („Wasserstr. · Name 1936 · heute Rahmbruchsweg“).
+// nr: Hausnummer aus der Eingabe (B03) — der Vorschlag sucht dann dieses Haus in der Straße.
+export function strasse(s, nr = null) {
   const art = s.art === "1936" ? "Name 1936" : "heutiger Name";
-  return { art: "strasse", text: `${s.name} (${s.ort})`, untertitel: `${art} · ${anzahl(s.zeilen, "Eintrag", "Einträge")}`,
-           name: s.name, artName: s.art, ort: s.ort, schluessel: s.schluessel, zeilen: s.zeilen };
+  const heute = s.art === "1936" && s.heute && s.heute.length && !(s.heute.length === 1 && s.heute[0] === s.name) ? ` · heute ${s.heute.join(", ")}` : "";
+  const zahl = nr ? `Haus Nr. ${nr} suchen` : [s.adressen_n != null ? anzahl(s.adressen_n, "Haus", "Häuser") : "", anzahl(s.zeilen, "Eintrag", "Einträge")].filter(Boolean).join(" · ");
+  return { art: "strasse", text: nr ? `${s.name} ${nr} (${s.ort})` : `${s.name} (${s.ort})`, untertitel: `${art}${heute} · ${zahl}`,
+           name: s.name, artName: s.art, ort: s.ort, schluessel: s.schluessel, zeilen: s.zeilen, nr };
+}
+// Vorschlagsreihenfolge der Straßen (B10): heutige Namen vor den Schreibungen von 1936, dann alphabetisch, dann nach Häusern.
+export function strassenFolge(a, b) {
+  return (a.art === "heute" ? 0 : 1) - (b.art === "heute" ? 0 : 1) || (a.schluessel < b.schluessel ? -1 : a.schluessel > b.schluessel ? 1 : 0)
+    || (b.adressen_n || 0) - (a.adressen_n || 0) || b.zeilen - a.zeilen;
 }
 
 // alle: { strassen?, firmen?, berufe? } — für die betroffenen Gruppen die volle Liste statt der
@@ -111,7 +121,13 @@ export async function vorschlaege(q, lader, alle = {}) {
   const [namen, firmen, strassen, berufe, berufeNorm, eigentuemer, rubriken] = await Promise.all([
     personenSuche(q, lader), lader.firmen(praefix2(k)), lader.strassen(), lader.berufe(), lader.berufeNorm(), lader.eigentuemer(), lader.rubriken()]);
   const alleP = namen.zeilen.map(person);
-  const alleS = (strassen || []).filter((s) => s.schluessel.startsWith(k)).map(strasse);
+  let alleS = (strassen || []).filter((s) => s.schluessel.startsWith(k)).sort(strassenFolge).map((s) => strasse(s));
+  // Adresse mit Hausnummer (B03): Nummer abtrennen, Straßen zum Anfang des Namens vorschlagen, je Vorschlag mit der Nummer.
+  const adr = zerlegeAdresse(q);
+  if (!alleS.length && adr.nr) {
+    const kern = strassenKern(falte(adr.name));
+    alleS = (strassen || []).filter((s) => strassenKern(s.schluessel).startsWith(kern) && (!adr.ort || s.ort === adr.ort)).sort(strassenFolge).map((s) => strasse(s, adr.nr));
+  }
   const alleF = (firmen || []).filter((z) => z[0].startsWith(k))
     .map((z) => ({ art: "firma", text: z[1], untertitel: z[2], eintragId: z[3], adressId: z[4] }));
   // Normbezeichnungen (Vorschlagsart "ohdab") zuerst, danach die ungeprüften Rohtexte — Task 11.
@@ -186,6 +202,18 @@ export async function leerHilfe(q, lader) {
   return hilfe;
 }
 
+// Häuser einer Straße (Indexzeile { name, artName|art, ort }) als Map Adress-ID → Einträge; jeHaus = Zahlen aus dem Paket.
+export async function strassenHaeuser(s, lader) {
+  const scherbe = await lader.strassenScherbe(praefix2(s.name));
+  const liste = (scherbe && scherbe[`${s.name}|${s.artName || s.art}|${s.ort}`]) || [];
+  const m = new Map(); m.jeHaus = true;
+  for (const x of liste) {
+    if (Array.isArray(x)) m.set(x[0], (m.get(x[0]) || 0) + x[1]);
+    else { m.set(x, (m.get(x) || 0) + 1); m.jeHaus = false; }
+  }
+  return m;
+}
+
 // Auswahl → Treffermenge. adressIds sind die Häuser, die die Karte hervorhebt; zaehler zählt
 // Einträge je Haus; personen ist nur bei Namenssuche gefüllt (Liste zeigt dann Personen).
 export async function treffer(auswahl, lader) {
@@ -196,12 +224,18 @@ export async function treffer(auswahl, lader) {
   let suchnotiz = null;   // Personensuche: über abgekürzte Vornamen bzw. Vorname zuerst gefunden (B02, B09)
   // Straße (B12): der Straßenindex führt jede Adresse einmal — Zahl der Einträge je Haus ist hier nicht bekannt, nur die
   // Summe über die Straße (zeilen im Index). Die Liste zeigt deshalb Häuser und diese Summe, keine „1 Einträge“ je Zeile.
-  const strasse = auswahl.art === "strasse" ? { zeilen: Number.isFinite(auswahl.zeilen) ? auswahl.zeilen : null } : null;
+  // Seit dem Export 2026-12-01 führen die Straßenscherben [Adress-ID, Einträge im Haus]; die Liste zeigt die Zahl dann je Zeile
+  // (jeHaus). Ältere Pakete mit reinen IDs: wie bisher nur die Summe aus dem Index.
+  const strasse = auswahl.art === "strasse" || auswahl.art === "haeuser" ? { zeilen: Number.isFinite(auswahl.zeilen) ? auswahl.zeilen : null, jeHaus: false } : null;
   if (auswahl.art === "strasse") {
-    const scherbe = await lader.strassenScherbe(praefix2(auswahl.name));
-    const key = `${auswahl.name}|${auswahl.artName}|${auswahl.ort}`;
-    const ids = (scherbe && scherbe[key]) || [];
-    for (const a of ids) zaehler.set(a, (zaehler.get(a) || 0) + 1);
+    const haeuser = await strassenHaeuser(auswahl, lader);
+    for (const [a, n] of haeuser) zaehler.set(a, n);
+    strasse.jeHaus = haeuser.jeHaus;
+  } else if (auswahl.art === "haeuser") {
+    // ausgewählte Häuser einer Hausnummernsuche (B03): [[Adress-ID, Einträge]]
+    for (const [a, n] of auswahl.haeuser) zaehler.set(a, n);
+    strasse.jeHaus = auswahl.haeuser.every(([, n]) => n != null);
+    strasse.zeilen = strasse.jeHaus ? auswahl.haeuser.reduce((s, [, n]) => s + n, 0) : null;
   } else if (auswahl.art === "beruf") {
     const s = await lader.berufeScherbe(praefix2(auswahl.beruf));
     for (const [a, n] of (s && s[auswahl.beruf]) || []) zaehler.set(a, n);
@@ -240,5 +274,5 @@ export async function treffer(auswahl, lader) {
       gruppen.push({ schluessel: s, name, farbe: FARBEN.gruppen[i % FARBEN.gruppen.length], adressIds: [...z.keys()], zaehler: z });
     }
   }
-  return { adressIds: [...zaehler.keys()], zaehler, personen, hinweisHJ: hinweis, gruppen, strasse, suchnotiz };
+  return { adressIds: [...zaehler.keys()], zaehler, personen, hinweisHJ: hinweis, gruppen, strasse, suchnotiz, vorab: auswahl.vorab || null };
 }
