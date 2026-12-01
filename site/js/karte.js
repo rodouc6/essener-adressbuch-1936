@@ -4,6 +4,7 @@ import { STILE, FARBEN, STADTPLAN_EXPORT, ESSEN_MITTE, ESSEN_RAHMEN, DATEN, PLAN
 const MARKE = VERSION && VERSION !== "dev" ? `?v=${VERSION}` : "";
 import { esc } from "./popup.js";
 import { gruppenZuordnung } from "./vergleich.js";
+import { popupAnker, popupVersatz } from "./popuplage.js";
 
 const WIKIPEDIA_QUELLE = /^https:\/\/de\.wikipedia\.org\//;
 
@@ -553,6 +554,26 @@ export class Karte {
     return f.length ? f[0].geometry.coordinates : null;
   }
 
-  zeigePopup(lngLat, html) { this.popup.setLngLat(lngLat).setHTML(html).addTo(this.map); }
+  // Popup in die sichtbare Kartenfläche legen (B55, B57): ereignisse.freieFlaeche() liefert die Fläche ohne Blatt bzw.
+  // Sidebar und Logozeile sowie die Hindernisse (Knopfspalte rechts, Maßstab/Attribution oben links). Das Popup bekommt
+  // höchstens diese Breite und Höhe (Inhalt scrollt, „Haus im Detail ›“ bleibt unten stehen), einen festen Anker auf der
+  // Seite mit Platz und, wenn es dann noch übersteht, eine kurze Kartenverschiebung.
+  zeigePopup(lngLat, html) {
+    this.popup.options.anchor = undefined;
+    this.popup.setLngLat(lngLat).setHTML(`<div class="popup-rumpf">${html}</div>`).addTo(this.map);
+    const f = this.ereignisse.freieFlaeche && this.ereignisse.freieFlaeche();
+    if (!f || f.frei.bottom - f.frei.top < 160 || f.frei.right - f.frei.left < 200) return;
+    const { frei, hindernisse } = f;
+    const el = this.popup.getElement(), rumpf = el.querySelector(".popup-rumpf");
+    const rechts = Math.min(frei.right, ...(hindernisse.rechts || []).map((h) => h.left - 4));
+    this.popup.setMaxWidth(`${Math.max(200, Math.min(320, rechts - frei.left))}px`);
+    rumpf.style.maxHeight = `${Math.max(120, frei.bottom - frei.top - 40)}px`;   // 40: Spitze, Abstand, Innenrand
+    const c = this.map.getContainer().getBoundingClientRect(), p = this.map.project(lngLat);
+    this.popup.options.anchor = popupAnker({ x: c.left + p.x, y: c.top + p.y }, { w: el.offsetWidth, h: el.offsetHeight }, frei, 20);
+    this.popup.setLngLat(lngLat);   // neu zeichnen mit festem Anker
+    const b = el.getBoundingClientRect();   // DOMRect: Felder sind Getter, daher ausdrücklich übernehmen
+    const [dx, dy] = popupVersatz({ left: b.left, top: b.top, right: b.right, bottom: b.bottom }, frei, hindernisse);
+    if (dx || dy) this.map.panBy([dx, dy], { duration: 300 });
+  }
   schliessePopup() { this.popup.remove(); }
 }

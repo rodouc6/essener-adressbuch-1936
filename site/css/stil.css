@@ -56,6 +56,18 @@ a { color: var(--blau); }
 .kartenhinweis[hidden] { display: none; }
 @media (min-width: 700px), (orientation: landscape) and (min-width: 560px) { .kartenhinweis { left: calc(var(--breite-sidebar) + 16px); } }
 .maplibregl-popup-content { font-size: 13px; line-height: 1.35; padding: 10px 12px; }
+/* Popup (B55, B57): der Inhalt scrollt innerhalb der sichtbaren Kartenfläche (max-height setzt karte.js), „Haus im Detail ›“
+   bleibt unten stehen; das Schließen-Kreuz steht außerhalb des Scrollbereichs und ist 28 px, mit Finger 44 px groß. */
+.popup-rumpf { overflow-y: auto; overscroll-behavior: contain; }
+.popup-rumpf .pmehr { position: sticky; bottom: 0; background: #fff; }
+.maplibregl-popup-close-button { width: 28px; height: 28px; font-size: 20px; line-height: 1; padding: 0; }
+.popup-kopf { padding-right: 20px; }
+.popup-rumpf > b:first-child { display: inline-block; padding-right: 20px; }   /* Zechen-Popup */
+@media (pointer: coarse) {
+  .maplibregl-popup-close-button { width: 44px; height: 44px; font-size: 24px; }
+  .popup-kopf { padding-right: 34px; }
+  .popup-rumpf > b:first-child { padding-right: 34px; }
+}
 
 /* Seitliche Sidebar ab 700 px Breite und im Querformat ab 560 px (B52, B53): Tablet hochkant (768 px) und Handy quer
    behalten neben der 320 px breiten Sidebar 408–543 px Karte, statt ein Blatt über die volle Breite zu bekommen, das

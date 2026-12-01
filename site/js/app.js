@@ -58,6 +58,19 @@ function kartenRand(stufe = sidebar.el.dataset.stufe) {
   return { bottom: stufenHoehen(innerHeight)[stufe] || 0 };
 }
 
+// Sichtbare Kartenfläche für das Popup (B55, B57): ohne Blatt (Handy) bzw. Sidebar, unter der Logozeile; Hindernisse sind die
+// Knopfspalte rechts (Zoom, Standort, Kartenebenen, Legende, 1935), Attribution/Maßstab oben links am Handy und Attribution,
+// Maßstab und Legende am unteren Rand neben der Sidebar.
+function freieFlaeche() {
+  const rect = (e) => { const b = e.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, w: b.width }; };
+  const sb = rect(sidebar.el), kopf = rect(document.querySelector(".kartenkopf"));
+  const frei = { left: 8, top: kopf.bottom + 6, right: innerWidth - 8, bottom: innerHeight - 8 };
+  if (mobil()) frei.bottom = sb.top - 8; else frei.left = sb.right + 8;
+  const sichtbar = (sel) => [...document.querySelectorAll(sel)].map(rect).filter((b) => b.w);
+  return { frei, hindernisse: { rechts: sichtbar(".maplibregl-ctrl-top-right .maplibregl-ctrl, #steuerung > button"), oben: sichtbar(".maplibregl-ctrl-top-left .maplibregl-ctrl"),
+    unten: sichtbar(".maplibregl-ctrl-bottom-right .maplibregl-ctrl, .maplibregl-ctrl-bottom-left .maplibregl-ctrl, #legende") } };
+}
+
 // Kurzer Hinweis über der Karte (B22), verschwindet nach 6 s; role=status, damit Screenreader ihn vorlesen.
 function zeigeKartenhinweis(text) {
   let el = document.getElementById("kartenhinweis");
@@ -91,6 +104,7 @@ const karte = new Karte("karte", zustand, {
   onBewegt: (z, c) => setzeZustand({ z, c }, false, true),
   onHover: () => {},
   onStandortAusserhalb: () => zeigeKartenhinweis("Dein Standort liegt außerhalb Essens. Die Karte bleibt beim bisherigen Ausschnitt."),
+  freieFlaeche: () => freieFlaeche(),
 });
 if (new URLSearchParams(location.search).has("debug")) window.__karte = karte;
 
