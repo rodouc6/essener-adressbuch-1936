@@ -21,6 +21,9 @@ export const PLAN_FREIGEGEBEN = true;
 export const WERKSTATT_FREIGEGEBEN = false;
 export const STADTPLAN_EXPORT = "https://geo.essen.de/arcgis/rest/services/historischerverein/Stadtplan_1935/MapServer/export";
 export const ESSEN_MITTE = [7.0131, 51.4556];
+// Rechteck [[west, süd], [ost, nord]] der heutigen Stadtgrenze (Ausdehnung von daten/stadtteile.geojson, 2026-12-01:
+// 6.894–7.134 / 51.357–51.534) plus etwa 5 km Rand. Ein Standort außerhalb führt nicht auf eine leere Karte (B22).
+export const ESSEN_RAHMEN = [[6.82, 51.31], [7.21, 51.58]];
 export const DES_PROJEKT = "https://des.genealogy.net/essen1936/";
 // Faksimile in der DigiBib des CompGen: Bildnummer je Seite kommt aus daten/faksimile.json.
 export const DIGIBIB_WERK = "https://www.digibib.genealogy.net/viewer/image/857439804_1936/";

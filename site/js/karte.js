@@ -1,4 +1,4 @@
-import { STILE, FARBEN, STADTPLAN_EXPORT, ESSEN_MITTE, DATEN, PLAN_FREIGEGEBEN, VERSION } from "./konfig.js";
+import { STILE, FARBEN, STADTPLAN_EXPORT, ESSEN_MITTE, ESSEN_RAHMEN, DATEN, PLAN_FREIGEGEBEN, VERSION } from "./konfig.js";
 
 // Cache-Busting wie im Lader: Versionsmarke an den GeoJSON-Quellen, lokal ("dev") keine.
 const MARKE = VERSION && VERSION !== "dev" ? `?v=${VERSION}` : "";
@@ -57,6 +57,10 @@ export function stadtteilRahmen(geo, id = "") {
   return Number.isFinite(w) ? [[w, s], [o, n]] : null;
 }
 
+export function ausserhalbEssen(lon, lat, rahmen = ESSEN_RAHMEN) {
+  return !(lon >= rahmen[0][0] && lon <= rahmen[1][0] && lat >= rahmen[0][1] && lat <= rahmen[1][1]);
+}
+
 // Grau der Einheiten ohne Farbe (unter min_n oder gar nicht in den Ebenendaten) — wie GRAU in formen/skalen.js.
 const GRAU_KARTE = "#c8c8c8";
 
@@ -110,7 +114,18 @@ export class Karte {
     // Attribution unten rechts und Maßstab rechts neben der Sidebar (stil.css) — B51.
     const mobil = matchMedia("(max-width: 899px)").matches;
     this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-    this.map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: false }), "top-right");
+    // Standort außerhalb Essens (B22): nicht auf eine leere Karte fliegen, sondern melden. maxBounds würde auch Verschieben
+    // und Herauszoomen begrenzen (und MapLibre 4.7.1 wirft ohne trackUserLocation in diesem Pfad). „geolocate“ kommt im
+    // selben Takt direkt nach dem Start des Flugs, vor dessen erstem Bild: anhalten und den bisherigen Ausschnitt behalten.
+    const standort = new maplibregl.GeolocateControl({ trackUserLocation: false });
+    standort.on("geolocate", (pos) => {
+      if (!pos || !pos.coords || !ausserhalbEssen(pos.coords.longitude, pos.coords.latitude)) return;
+      const center = this.map.getCenter(), zoom = this.map.getZoom();
+      this.map.stop();
+      this.map.jumpTo({ center, zoom });
+      if (ereignisse.onStandortAusserhalb) ereignisse.onStandortAusserhalb();
+    });
+    this.map.addControl(standort, "top-right");
     // Impressum/Datenschutz müssen von jeder Seite erreichbar sein — auf der Kartenseite über die Attribution.
     this.map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Adressbuch-Transkription: <a href="https://des.genealogy.net/essen1936/" rel="noopener">Verein für Computergenealogie</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" rel="noopener">CC BY-SA 4.0</a> · <a href="impressum.html">Impressum</a> · <a href="impressum.html#datenschutz">Datenschutz</a>' }), mobil ? "top-left" : "bottom-right");
     this.map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), mobil ? "top-left" : "bottom-left");

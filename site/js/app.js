@@ -57,6 +57,14 @@ function kartenRand(stufe = sidebar.el.dataset.stufe) {
   return { bottom: { griff: 120, halb: 0.45 * innerHeight, voll: 0.92 * innerHeight }[stufe] || 0 };
 }
 
+// Kurzer Hinweis über der Karte (B22), verschwindet nach 6 s; role=status, damit Screenreader ihn vorlesen.
+function zeigeKartenhinweis(text) {
+  let el = document.getElementById("kartenhinweis");
+  if (!el) { el = Object.assign(document.createElement("div"), { id: "kartenhinweis", className: "kartenhinweis" }); el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.textContent = text; el.hidden = false;
+  clearTimeout(el._zeit); el._zeit = setTimeout(() => { el.hidden = true; }, 6000);
+}
+
 // Zeigt einen kurzen Hinweis statt einer hängenden UI, wenn ein Ladepfad scheitert (Task 9-Review).
 function fehlerHinweis(fehler, kontext) {
   console.error(kontext, fehler);
@@ -79,6 +87,7 @@ const karte = new Karte("karte", zustand, {
   onKlick: (id, lngLat) => klickPunkt(id, lngLat),
   onBewegt: (z, c) => setzeZustand({ z, c }, false, true),
   onHover: () => {},
+  onStandortAusserhalb: () => zeigeKartenhinweis("Dein Standort liegt außerhalb Essens. Die Karte bleibt beim bisherigen Ausschnitt."),
 });
 if (new URLSearchParams(location.search).has("debug")) window.__karte = karte;
 

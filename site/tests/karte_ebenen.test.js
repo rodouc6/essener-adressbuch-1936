@@ -318,3 +318,11 @@ test("stadtteilRahmen: Rechteck eines Stadtteils bzw. der ganzen Stadt, null bei
   assert.equal(stadtteilRahmen(geo, "Nirgendwo"), null);
   assert.equal(stadtteilRahmen(null, "Kray"), null);
 });
+
+test("ausserhalbEssen: Stadtgebiet samt Rand drinnen, Berlin und Düsseldorf draußen (B22)", async () => {
+  const { ausserhalbEssen } = await import("../js/karte.js");
+  assert.equal(ausserhalbEssen(7.0131, 51.4556), false);   // Mitte
+  assert.equal(ausserhalbEssen(6.8943, 51.3571), false);   // Südwestecke der Stadtgrenze
+  assert.equal(ausserhalbEssen(13.405, 52.52), true);      // Berlin
+  assert.equal(ausserhalbEssen(6.7735, 51.2277), true);    // Düsseldorf
+});
