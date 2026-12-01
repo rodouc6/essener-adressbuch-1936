@@ -19,3 +19,30 @@ export function strasseAusText(q, strassen) {
   const treffer = kandidaten.find((s) => s.art === "heute") || kandidaten.slice().sort((a, b) => b.zeilen - a.zeilen)[0];
   return { art: "strasse", name: treffer.name, artName: treffer.art, ort: treffer.ort };
 }
+
+// Straßenlisten natürlich nach Hausnummer (B11): 1, 1a, 2, 10 statt Speicherreihenfolge. Bei einem Straßennamen von
+// 1936 zählt die historische Hausnummer (Ende der Adresse im Adressbuch; die Schreibung der Straße schwankt dort,
+// „Alfredstr.“/„Alfredstraße“), bei einem heutigen Namen heutige Straße und Hausnummer. Ohne Nummer oder ohne
+// Kurzindex-Eintrag (bzw. ohne heutige Straße) ans Ende; bei Gleichstand bleibt die bisherige Reihenfolge.
+const NATUERLICH = new Intl.Collator("de", { numeric: true, sensitivity: "base" });
+export function hausnrAusAdresse(text) {
+  const m = /\s(\d[^\s]*(?:\s*[-–/]\s*\d[^\s]*)?)\s*$/.exec(text || "");
+  return m ? m[1] : "";
+}
+export function sortiereNachHausnummer(ids, eig, artName) {
+  const schluessel = (id) => {
+    const e = eig.get(id);
+    if (!e) return null;
+    if (artName === "1936") return ["", hausnrAusAdresse(e.historisch)];
+    return e.strasse_heute ? [e.strasse_heute, e.hausnr || ""] : null;
+  };
+  const vergleiche = (a, b) => {
+    if (!a || !b) return a ? -1 : b ? 1 : 0;
+    const s = NATUERLICH.compare(a[0], b[0]);
+    if (s) return s;
+    if (!a[1] || !b[1]) return a[1] ? -1 : b[1] ? 1 : 0;
+    return NATUERLICH.compare(a[1], b[1]);
+  };
+  return ids.map((id, i) => ({ id, i, k: schluessel(id) }))
+    .sort((x, y) => vergleiche(x.k, y.k) || x.i - y.i).map((x) => x.id);
+}

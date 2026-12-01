@@ -12,7 +12,7 @@ import { ansichtTitel, werteFarben, legendeFuer } from "./ansicht_farben.js";
 import { FARBEN, PLAN_FREIGEGEBEN, STILE } from "./konfig.js";
 import { ladeThema, themenListe, themaQuelleFuer } from "./themen.js";
 import { csvAusTreffern, herunterladen } from "./exportcsv.js";
-import { strasseAusText } from "./strassenwahl.js";
+import { strasseAusText, sortiereNachHausnummer } from "./strassenwahl.js";
 
 const lader = new Lader();
 // PLAN_FREIGEGEBEN sperrt die Stadtplan-1935-Ebene hart, auch gegen einen ?plan=1-Link (C1); seit der
@@ -216,6 +216,7 @@ async function sucheAusfuehren() {
     ergebnis = await treffer(auswahl, lader);
     if (ergebnis.gruppen && ergebnis.gruppen.length === 1 && !zustand.q) { sidebar.suche.value = ergebnis.gruppen[0].name; document.getElementById("suche-leeren").hidden = false; }
     const eig = await eigMap(ergebnis.adressIds);
+    if (auswahl.art === "strasse") ergebnis.adressIds = sortiereNachHausnummer(ergebnis.adressIds, eig, auswahl.artName);   // B11
     karte.setzeTreffer(ergebnis.adressIds, ergebnis.gruppen, trefferGeoJson(ergebnis.adressIds, ergebnis.zaehler, ergebnis.gruppen, eig));
     const koordinaten = new Map([...eig.values()].map((e) => [e.id, [e.lon, e.lat]]));
     if (ergebnis.adressIds.length) karte.passeEin(ergebnis.adressIds, koordinaten);

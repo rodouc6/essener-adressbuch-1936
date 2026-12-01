@@ -36,3 +36,19 @@ test("gefalteter Umlaut-Treffer ohne Klammerzusatz", () => {
   assert.equal(s.name, "Grenzstraße");
   assert.equal(s.ort, "Stoppenberg");   // ohne Ort-Hinweis gewinnt die Zeile mit mehr Einträgen
 });
+
+test("sortiereNachHausnummer: natürlich nach Hausnummer, 1936 nach historischer, heute nach heutiger Nummer (B11)", async () => {
+  const { sortiereNachHausnummer, hausnrAusAdresse } = await import("../js/strassenwahl.js");
+  assert.equal(hausnrAusAdresse("Alfredstr. 48"), "48"); assert.equal(hausnrAusAdresse("Kettwiger Str. 45/47"), "45/47");
+  assert.equal(hausnrAusAdresse("Hauptstr. 12a"), "12a"); assert.equal(hausnrAusAdresse("Am Markt"), "");
+  const eig = new Map([
+    ["a", { strasse_heute: "Alfredstraße", hausnr: "207", historisch: "Alfredstraße 207" }],
+    ["b", { strasse_heute: "Alfredstraße", hausnr: "10", historisch: "Alfredstr. 9" }],
+    ["c", { strasse_heute: "Alfredstraße", hausnr: "1a", historisch: "Alfredstr. 1a" }],
+    ["d", { strasse_heute: "Alfredstraße", hausnr: "2", historisch: "Alfredstr. 2" }],
+    ["e", { strasse_heute: "Alfredstraße", hausnr: "1", historisch: "Alfredstr. 1" }],
+    ["f", { strasse_heute: "", hausnr: "", historisch: "Alfredstr." }],
+  ]);
+  assert.deepEqual(sortiereNachHausnummer(["a", "f", "b", "c", "x", "d", "e"], eig, "heute"), ["e", "c", "d", "b", "a", "f", "x"]);
+  assert.deepEqual(sortiereNachHausnummer(["a", "b", "c", "d", "e", "f", "x"], eig, "1936"), ["e", "c", "d", "b", "a", "f", "x"]);
+});
