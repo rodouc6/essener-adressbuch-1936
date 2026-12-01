@@ -435,7 +435,10 @@ function verwirfVorschlaege() { clearTimeout(timer); vorschlagLauf++; sidebar.se
 // Hat die Nutzerin das Blatt schon selbst bewegt oder ins Suchfeld getippt, setzt start() die Stufe nicht mehr (B58).
 let stufeVomNutzer = false;
 document.getElementById("griff").addEventListener("click", () => { stufeVomNutzer = true; });
-sidebar.suche.value = zustand.q || "";   // bei genau einer Vergleichsgruppe trägt sucheAusfuehren() deren Namen ein
+// Nur mit q aus dem Link überschreiben (B14): wer tippt, bevor dieses Modul geladen ist (langsames Netz), behält seinen Text.
+// Bei genau einer Vergleichsgruppe trägt sucheAusfuehren() deren Namen ein.
+if (zustand.q) sidebar.suche.value = zustand.q;
+document.getElementById("suche-leeren").hidden = !sidebar.suche.value;   // auch nach Laden über ?q= sichtbar (Nebenbefund Paket 1)
 sidebar.suche.addEventListener("input", () => {
   stufeVomNutzer = true;
   // Am Handy läge die Vorschlagsliste in Stufe „griff“ unter dem Bildschirmrand, „alle n anzeigen“ wäre unerreichbar (B04).
@@ -454,6 +457,8 @@ sidebar.suche.addEventListener("input", () => {
   }, 120);
 });
 sidebar.suche.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { verwirfVorschlaege(); sucheAusText(sidebar.suche.value.trim()); } });
+// Früh Getipptes (B14): einmal die Vorschläge holen, als wäre der Text gerade eingegeben worden.
+if (!zustand.q && sidebar.suche.value.trim()) sidebar.suche.dispatchEvent(new Event("input"));
 // Escape (B38) schließt der Reihe nach: offene Vorschläge (Suchbegriff bleibt stehen), sonst das Popup (Fokus zurück auf
 // die Karte, falls er im Popup lag), sonst das Ebenenfeld. preventDefault verhindert, dass das Suchfeld (type=search)
 // dabei geleert wird; ist nichts offen, bleibt das gewohnte Leeren erhalten.
