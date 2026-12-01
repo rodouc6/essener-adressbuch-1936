@@ -13,17 +13,17 @@ const STRASSEN = [
 
 test("exakter Treffer bevorzugt den heutigen Namen", () => {
   const s = strasseAusText("Aachener Straße", STRASSEN);
-  assert.deepEqual(s, { art: "strasse", name: "Aachener Straße", artName: "heute", ort: "Frohnhausen" });
+  assert.deepEqual(s, { art: "strasse", name: "Aachener Straße", artName: "heute", ort: "Frohnhausen", zeilen: 225 });
 });
 
 test("nur 1936er Zeilen: die mit den meisten Einträgen gewinnt", () => {
   const s = strasseAusText("Mühlenstr.", STRASSEN);
-  assert.deepEqual(s, { art: "strasse", name: "Mühlenstr.", artName: "1936", ort: "Steele" });
+  assert.deepEqual(s, { art: "strasse", name: "Mühlenstr.", artName: "1936", ort: "Steele", zeilen: 50 });
 });
 
 test("'Name (Ort)' mit bekanntem Ort wählt genau diesen Ort", () => {
   const s = strasseAusText("Grenzstraße (Katernberg)", STRASSEN);
-  assert.deepEqual(s, { art: "strasse", name: "Grenzstraße", artName: "1936", ort: "Katernberg" });
+  assert.deepEqual(s, { art: "strasse", name: "Grenzstraße", artName: "1936", ort: "Katernberg", zeilen: 5 });
 });
 
 test("unbekannter Name ergibt null", () => {

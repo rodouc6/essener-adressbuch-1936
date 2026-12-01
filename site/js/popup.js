@@ -26,6 +26,9 @@ export function schriftFarbe(hintergrund) {
   return kontrast("#ffffff", hintergrund) >= kontrast(DUNKEL, hintergrund) ? "#fff" : DUNKEL;
 }
 
+// Zahl mit Wort in Einzahl oder Mehrzahl (B12): „1 Eintrag“, „5 Einträge“.
+export function anzahl(n, einzahl, mehrzahl) { return `${n} ${Number(n) === 1 ? einzahl : mehrzahl}`; }
+
 export function praezisionText(stufe) { return PRAEZISION[stufe] || stufe; }
 
 // Link auf das Seitenbild in der DigiBib; `bild` ist die Bildnummer aus daten/faksimile.json.

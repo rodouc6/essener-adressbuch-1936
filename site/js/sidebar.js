@@ -1,5 +1,5 @@
 import { EBENEN } from "./konfig.js";
-import { esc, hausHtml, trefferzeileHtml, heutigeAdresse } from "./popup.js";
+import { esc, hausHtml, trefferzeileHtml, heutigeAdresse, anzahl } from "./popup.js";
 import { ansichtTitel } from "./ansicht_farben.js";
 import { nennerText } from "./formen/skalen.js";
 import { vergleichsleisteHtml, gruppenZuordnung } from "./vergleich.js";
@@ -93,14 +93,18 @@ export class Sidebar {
     // Eigentümer-Vergleich (Spec 2026-09-29 §6): Leiste je Gruppe vor der Kopfzeile, Farbpunkt je Zeile, Gruppenreihenfolge.
     const zuordnung = ergebnis.gruppen ? gruppenZuordnung(ergebnis.gruppen) : null;
     if (ergebnis.gruppen) html += vergleichsleisteHtml(ergebnis.gruppen, eig);
-    html += `<div class="kopf"><b>${n} Treffer</b> · ${ergebnis.adressIds.length} Häuser` +
+    // Straße (B12): Häuser und Einträge wie im Vorschlag („116 Häuser · 515 Einträge“), sonst Treffer und Häuser.
+    const haeuser = anzahl(ergebnis.adressIds.length, "Haus", "Häuser");
+    const kopf = ergebnis.strasse ? `<b>${haeuser}</b>${ergebnis.strasse.zeilen != null ? ` · ${anzahl(ergebnis.strasse.zeilen, "Eintrag", "Einträge")}` : ""}`
+      : `<b>${n} Treffer</b> · ${haeuser}`;
+    html += `<div class="kopf">${kopf}` +
       `<button class="export" data-export="1">CSV</button></div>`;
     if (ergebnis.hinweisHJ) html += `<div class="hinweis warn">Keine Treffer. Die Namen H bis J fehlen in der Transkription (Seiten 186–258 des Teils I). Straßen und Firmen sind nicht betroffen.</div>`;
     const ids = zuordnung ? [...ergebnis.adressIds].sort((a, b) => zuordnung.get(a).gruppe - zuordnung.get(b).gruppe) : ergebnis.adressIds;
     const zeilen = ergebnis.personen
       ? ergebnis.personen.map((p) => ({ adressId: p.adressId, eintragId: p.eintragId, titel: p.text, untertitel: p.untertitel, stufe: (eig.get(p.adressId) || {}).stufe || "unbekannt" }))
       : ids.map((id) => { const e = eig.get(id) || {}; const g = zuordnung && zuordnung.get(id);
-          return { adressId: id, titel: e.historisch ? heutigeAdresse(e) : id, untertitel: `${ergebnis.zaehler.get(id)} Einträge${e.historisch ? " · " + e.historisch : ""}`, stufe: e.stufe || "unbekannt",
+          return { adressId: id, titel: e.historisch ? heutigeAdresse(e) : id, untertitel: ergebnis.strasse ? (e.historisch || "") : `${anzahl(ergebnis.zaehler.get(id), "Eintrag", "Einträge")}${e.historisch ? " · " + e.historisch : ""}`, stufe: e.stufe || "unbekannt",
                    farbe: g ? ergebnis.gruppen[g.gruppe].farbe : undefined, mehrfach: !!(g && g.mehrfach) }; });
     this._alleZeilen = zeilen; this._gezeigt = 0;
     html += `<div class="liste" id="liste"></div><button class="mehr" data-mehr="1" hidden>weitere 50</button>`;

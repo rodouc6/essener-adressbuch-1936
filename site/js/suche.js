@@ -3,6 +3,7 @@ import { KATEGORIEN, NIVEAUS } from "./kategorien.js";
 import { GEWERBE_TEXT } from "./ansicht.js";
 import { FARBEN } from "./konfig.js";
 import { schluessel } from "./zustand.js";
+import { anzahl } from "./popup.js";
 
 const MAX = { personen: 5, strassen: 3, firmen: 3, berufe: 3, eigentuemer: 3, rubriken: 3 };
 
@@ -18,8 +19,8 @@ function person(z) {
 
 function strasse(s) {
   const art = s.art === "1936" ? "Name 1936" : "heutiger Name";
-  return { art: "strasse", text: `${s.name} (${s.ort})`, untertitel: `${art} · ${s.zeilen} Einträge`,
-           name: s.name, artName: s.art, ort: s.ort, schluessel: s.schluessel };
+  return { art: "strasse", text: `${s.name} (${s.ort})`, untertitel: `${art} · ${anzahl(s.zeilen, "Eintrag", "Einträge")}`,
+           name: s.name, artName: s.art, ort: s.ort, schluessel: s.schluessel, zeilen: s.zeilen };
 }
 
 // alle: { strassen?, firmen?, berufe? } — für die betroffenen Gruppen die volle Liste statt der
@@ -39,15 +40,15 @@ export async function vorschlaege(q, lader, alle = {}) {
   // Normbezeichnungen (Vorschlagsart "ohdab") zuerst, danach die ungeprüften Rohtexte — Task 11.
   const alleB = [
     ...(berufeNorm || []).filter((z) => z[0].startsWith(k))
-      .map((z) => ({ art: "ohdab", text: z[1], untertitel: `${z[3]} Einträge · ${z[4]} Schreibweisen · ${NIVEAUS[z[5]] || z[5]}`, ohdab: z[2], name: z[1] })),
+      .map((z) => ({ art: "ohdab", text: z[1], untertitel: `${anzahl(z[3], "Eintrag", "Einträge")} · ${anzahl(z[4], "Schreibweise", "Schreibweisen")} · ${NIVEAUS[z[5]] || z[5]}`, ohdab: z[2], name: z[1] })),
     ...(berufe || []).filter((z) => z[0].startsWith(k))
-      .map((z) => ({ art: "beruf", text: z[1], untertitel: `${z[2]} Einträge`, beruf: z[1] })),
+      .map((z) => ({ art: "beruf", text: z[1], untertitel: anzahl(z[2], "Eintrag", "Einträge"), beruf: z[1] })),
   ];
   const alleE = (eigentuemer || []).filter((z) => z[0].startsWith(k))
-    .map((z) => ({ art: "eigentuemer", text: z[1], untertitel: `${z[2]} Häuser · ${KATEGORIEN[z[3]] || z[3]}`, name: z[1] }));
+    .map((z) => ({ art: "eigentuemer", text: z[1], untertitel: `${anzahl(z[2], "Haus", "Häuser")} · ${KATEGORIEN[z[3]] || z[3]}`, name: z[1] }));
   // Gewerberubriken (Teil III, Index suche/rubriken.json): Vorschlagsart "rubrik" → Vergleich rub:<Rubrik>
   const alleR = (rubriken || []).filter((z) => z[0].startsWith(k))
-    .map((z) => ({ art: "rubrik", text: z[1], untertitel: `${z[2]} Betriebe · ${GEWERBE_TEXT[z[3]] || z[3]}`, name: z[1] }));
+    .map((z) => ({ art: "rubrik", text: z[1], untertitel: `${anzahl(z[2], "Betrieb", "Betriebe")} · ${GEWERBE_TEXT[z[3]] || z[3]}`, name: z[1] }));
   return {
     personen: alleP.slice(0, MAX.personen),
     strassen: alle.strassen ? alleS : alleS.slice(0, MAX.strassen),
@@ -68,6 +69,9 @@ export async function treffer(auswahl, lader) {
   let personen = null;
   let hinweis = false;
   let gruppen = null;
+  // Straße (B12): der Straßenindex führt jede Adresse einmal — Zahl der Einträge je Haus ist hier nicht bekannt, nur die
+  // Summe über die Straße (zeilen im Index). Die Liste zeigt deshalb Häuser und diese Summe, keine „1 Einträge“ je Zeile.
+  const strasse = auswahl.art === "strasse" ? { zeilen: Number.isFinite(auswahl.zeilen) ? auswahl.zeilen : null } : null;
   if (auswahl.art === "strasse") {
     const scherbe = await lader.strassenScherbe(praefix2(auswahl.name));
     const key = `${auswahl.name}|${auswahl.artName}|${auswahl.ort}`;
@@ -111,5 +115,5 @@ export async function treffer(auswahl, lader) {
       gruppen.push({ schluessel: s, name, farbe: FARBEN.gruppen[i % FARBEN.gruppen.length], adressIds: [...z.keys()], zaehler: z });
     }
   }
-  return { adressIds: [...zaehler.keys()], zaehler, personen, hinweisHJ: hinweis, gruppen };
+  return { adressIds: [...zaehler.keys()], zaehler, personen, hinweisHJ: hinweis, gruppen, strasse };
 }

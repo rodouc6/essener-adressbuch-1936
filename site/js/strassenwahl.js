@@ -17,7 +17,7 @@ export function strasseAusText(q, strassen) {
   // sonst bliebe z. B. bei zwei Orten mit gleichem Straßennamen der falsche mit mehr Zeilen übrig.
   const kandidaten = ort && alle.some((s) => s.ort === ort) ? alle.filter((s) => s.ort === ort) : alle;
   const treffer = kandidaten.find((s) => s.art === "heute") || kandidaten.slice().sort((a, b) => b.zeilen - a.zeilen)[0];
-  return { art: "strasse", name: treffer.name, artName: treffer.art, ort: treffer.ort };
+  return { art: "strasse", name: treffer.name, artName: treffer.art, ort: treffer.ort, zeilen: treffer.zeilen };
 }
 
 // Straßenlisten natürlich nach Hausnummer (B11): 1, 1a, 2, 10 statt Speicherreihenfolge. Bei einem Straßennamen von

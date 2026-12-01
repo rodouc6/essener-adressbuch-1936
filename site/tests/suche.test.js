@@ -75,6 +75,9 @@ test("vorschlaege Nachname Vorname und Straße 1936", async () => {
 test("treffer für Straße, Beruf und Person", async () => {
   const s = await treffer({ art: "strasse", name: "Lattenkamp", artName: "heute", ort: "Katernberg" }, lader());
   assert.deepEqual(s.adressIds, ["a1", "b2"]);
+  assert.deepEqual(s.strasse, { zeilen: null });   // B12: Straßenliste kennt nur die Summe aus dem Index, hier keine
+  const s2 = await treffer({ art: "strasse", name: "Lattenkamp", artName: "heute", ort: "Katernberg", zeilen: 7 }, lader());
+  assert.deepEqual(s2.strasse, { zeilen: 7 });
   const b = await treffer({ art: "beruf", beruf: "Bergm." }, lader());
   assert.deepEqual([...b.zaehler.entries()], [["a1", 1], ["b2", 1]]);
   const p = await treffer({ art: "person", q: "Sepeur" }, lader());
@@ -137,4 +140,10 @@ test("Vorschläge: Rubriken (Teil III) als eigene Gruppe mit Betrieben und Branc
   assert.deepEqual(v.rubriken, [{ art: "rubrik", text: "Schneider für Herren", untertitel: "2 Betriebe · Textil und Bekleidung", name: "Schneider für Herren" }]);
   assert.equal(v.gesamt_rubriken, 1);
   assert.equal((await vorschlaege("xyz", lader())).rubriken.length, 0);
+});
+
+test("anzahl: Einzahl bei 1, sonst Mehrzahl (B12)", async () => {
+  const { anzahl } = await import("../js/popup.js");
+  assert.equal(anzahl(1, "Eintrag", "Einträge"), "1 Eintrag"); assert.equal(anzahl(0, "Haus", "Häuser"), "0 Häuser");
+  assert.equal(anzahl(5, "Eintrag", "Einträge"), "5 Einträge");
 });
