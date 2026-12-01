@@ -521,10 +521,17 @@ let stufeVomNutzer = false;
 // Bei genau einer Vergleichsgruppe trägt sucheAusfuehren() deren Namen ein.
 if (zustand.q) sidebar.suche.value = zustand.q;
 document.getElementById("suche-leeren").hidden = !sidebar.suche.value;   // auch nach Laden über ?q= sichtbar (Nebenbefund Paket 1)
+// Am Handy fährt das Blatt beim Antippen des Suchfelds und beim Tippen ganz hoch (B50, vorher „halb“ seit B04): in „griff“ und
+// „halb“ lag die Vorschlagsliste ganz oder großteils unter dem Bildschirmrand, eine Bildschirmtastatur deckt dort noch mehr
+// ab. In „voll“ steht das Suchfeld oben; eine Suche oder Vorschlagswahl stellt danach wieder „halb“ ein.
+function suchblattHoch() {
+  if (!mobil() || sidebar.el.dataset.stufe === "voll") return;
+  stufeVomNutzer = true; sidebar.setzeStufe("voll");
+}
+sidebar.suche.addEventListener("focus", suchblattHoch);
 sidebar.suche.addEventListener("input", () => {
   stufeVomNutzer = true;
-  // Am Handy läge die Vorschlagsliste in Stufe „griff“ unter dem Bildschirmrand, „alle n anzeigen“ wäre unerreichbar (B04).
-  if (mobil() && sidebar.el.dataset.stufe === "griff") sidebar.setzeStufe("halb");
+  suchblattHoch();
   clearTimeout(timer);
   document.getElementById("suche-leeren").hidden = !sidebar.suche.value;
   timer = setTimeout(async () => {
@@ -559,7 +566,8 @@ document.getElementById("karte").addEventListener("click", schliesseFeld, true);
 document.getElementById("suche-leeren").addEventListener("click", () => { sidebar.suche.value = ""; auswahl = null; setzeZustand({ q: "", id: "", beruf: "", vergleich: [] }, true, true); sucheAusfuehren(); });
 // composedPath statt target.closest (B04): „alle n anzeigen“ ersetzt die Liste, bevor dieser Listener läuft — das
 // abgelöste Klickziel hat dann keine .suchfeld-Vorfahren mehr, der beim Auslösen festgehaltene Pfad aber schon.
-function imSuchfeld(ev) { return ev.composedPath().some((n) => n.classList && n.classList.contains("suchfeld")); }
+// Der Griff des Blatts zählt dazu (B50): ein Tipp darauf verschiebt das Blatt, ohne die Vorschläge zu schließen.
+function imSuchfeld(ev) { return ev.composedPath().some((n) => n.classList && (n.classList.contains("suchfeld") || n.classList.contains("griff"))); }
 document.addEventListener("click", (ev) => { if (!imSuchfeld(ev)) sidebar.setzeVorschlaege(null); });
 // Popup anders geschlossen (Kreuz, Klick daneben, Escape): den Popup-Eintrag wieder abbauen, sonst bliebe ein toter Zurück-Schritt.
 // setTimeout: MapLibre schließt beim Wechsel auf ein anderes Popup kurz und öffnet gleich wieder.
