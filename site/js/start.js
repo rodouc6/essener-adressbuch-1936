@@ -2,12 +2,15 @@ import { Lader } from "./daten.js";
 import { vorschlaege, hinweisHJ } from "./suche.js";
 import { esc } from "./popup.js";
 import { schreibeZustand, STANDARD } from "./zustand.js";
+import { setzeFaksimileLinks } from "./luecke.js";
 
 const lader = new Lader();
 const suche = document.getElementById("suche");
 const box = document.getElementById("vorschlaege");
 let liste = [];
 let letzterQuery = "";
+// Links „im Faksimile ansehen“ (Lücke H–J, B73) bekommen ihr Ziel aus der Faksimile-Tabelle; ohne sie bleiben sie Text.
+lader.faksimile().then((f) => setzeFaksimileLinks(document, f)).catch((fehler) => console.error("Startseite: Faksimile-Tabelle fehlt", fehler));
 
 function zielUrl(v) {
   let z;

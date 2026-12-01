@@ -4,6 +4,7 @@ import { ansichtTitel } from "./ansicht_farben.js";
 import { nennerText } from "./formen/skalen.js";
 import { vergleichsleisteHtml, gruppenZuordnung } from "./vergleich.js";
 import { baumHtml, kopfHtml, grundlageHtml } from "./themenbaum.js";
+import { LUECKE_KURZ } from "./luecke.js";
 
 const STUFEN = ["griff", "halb", "voll"];
 const BUCHTEIL_TITEL = {
@@ -87,7 +88,7 @@ export class Sidebar {
   zeigeSuche(z) {
     this.pills.innerHTML = this._pillsHtml(z);
     this.inhalt.innerHTML = this._filterHtml(z) +
-      `<div class="hinweis">Tippe einen Namen, eine Straße, eine Firma, einen Beruf oder eine Gewerberubrik. Die Namen H bis J fehlen in der Transkription.</div>`;
+      `<div class="hinweis">Tippe einen Namen, eine Straße, eine Firma, einen Beruf oder eine Gewerberubrik. ${esc(LUECKE_KURZ)}</div>`;
     this._filterEreignisse(z);
   }
 

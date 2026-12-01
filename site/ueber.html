@@ -13,7 +13,7 @@
 <p>Teil I Einwohner, Teil II Häuser und Eigentümer, Teil III Gewerbe. Behörden (IV) und Innungen (W) sind nicht kartiert.</p>
 <div class="zahlen" id="zahlen"></div>
 <h2 id="luecken">Lücken</h2>
-<p>In Teil I fehlen die Seiten 186–258, also alle Nachnamen mit <strong>H, I und J</strong> (geschätzt 23.000 Personen). Sie sind in der Transkription nicht erfasst, im gedruckten Buch aber vorhanden; ein Nachtrag soll beim Verein für Computergenealogie erbeten werden. Straßen, Häuser und Firmen mit diesen Anfangsbuchstaben sind vollständig.</p>
+<p>Im Einwohnerverzeichnis (Teil I) fehlen in der Transkription die Seiten 186–258, also fast alle Nachnamen mit <strong>H, I und J</strong>. Als Eigentümer (Teil II) und im Gewerbeteil (Teil III) sind sie enthalten. Die Originalseiten lassen sich <a data-faksimile="I-186">im Faksimile ansehen</a>. Betroffen sind geschätzt 23.000 Personen; ein Nachtrag soll beim Verein für Computergenealogie erbeten werden. Straßen, Häuser und Firmen mit diesen Anfangsbuchstaben sind vollständig.</p>
 <h2 id="praezision">Präzision der Verortung</h2>
 <p>Jede Adresse trägt eine Stufe: <b>hausgenau</b> (heutige Hausnummer gefunden), <b>nur straßengenau</b> (Straße bekannt, Nummer nicht auffindbar; der Punkt liegt an der Straße, nicht am Haus, gestrichelt dargestellt) oder <b>Stadtplan 1935</b> (Straße verschwunden, Punkt von Hand am Stadtplan von 1935 gesetzt). Straßen wurden über das Werk <em>Essener Straßen</em> (Dickhoff, Neuauflage 2015, herausgegeben von der Stadt Essen und dem Historischen Verein für Stadt und Stift Essen) und den Stadtplan 1935 der Stadt Essen aufgelöst. Umbenannte und neu gezählte Straßen sind gekennzeichnet; wo die Hausnummer nicht belastbar ist, steht das im Eintrag. Regel: lieber „nicht verortet“ als falsch.</p>
 <h2 id="zechen">Zechen</h2>
@@ -34,8 +34,12 @@ Stadtteilgrenzen sind die heutigen (OpenStreetMap, ODbL), nicht die von 1936.</p
 <footer><a href="index.html">Startseite</a> · <a href="karte.html">Karte</a> · <a href="impressum.html">Impressum</a> · <a href="impressum.html#datenschutz">Datenschutz</a></footer>
 <script type="module">
 import { Lader } from "./js/daten.js";
+import { setzeFaksimileLinks } from "./js/luecke.js";
+const lader = new Lader();
+// Link „im Faksimile ansehen“ im Abschnitt Lücken (B73): Ziel aus der Faksimile-Tabelle, ohne sie bleibt es Text.
+lader.faksimile().then((f) => setzeFaksimileLinks(document, f)).catch((fehler) => console.error("Über-Seite: Faksimile-Tabelle fehlt", fehler));
 try {
-  const kz = await new Lader().kennzahlen();
+  const kz = await lader.kennzahlen();
   if (kz) document.getElementById("zahlen").innerHTML = [[kz.eintraege_je_teil.I, "Einträge im Einwohnerverzeichnis"], [kz.eintraege_je_teil.II, "Eigentümereinträge"], [kz.eintraege_je_teil.III, "Einträge im Branchenverzeichnis"],
     [kz.adressen, "verortete Adressen"], [kz.besitz_geprueft, "Adressen mit Besitzklasse"], [kz.besitz_hand, "davon von Hand geprüft"], [kz.eigentuemer_geprueft, "geprüfte Eigentümer"],
     [kz.berufe_geprueft + " %", "Einwohner mit geprüftem Beruf"],
