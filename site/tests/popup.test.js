@@ -261,3 +261,11 @@ test("Gruppennummer (B42): Ziffer im Farbpunkt in Popup-Zeile, Trefferliste und 
   const h = popupHtml({ id: "a", stufe: "haus", historisch: "X 1", strasse_heute: "X", hausnr: "1", n_I: 0, n_II: 4, n_III: 0 }, [...viele, e], true, ["II"], G);
   assert.ok(h.indexOf('data-eintrag="3"') > 0 && h.indexOf('data-eintrag="3"') < h.indexOf('data-eintrag="p1"'));
 });
+
+test("Popup im Thema Berufe (B35): Stellung hinter dem Beruf, Vorschlag der Automatik gekennzeichnet; sonst nicht", () => {
+  const e = { id: "1", teil: "I", seite: "I-1", name: "Sepeur", vorname: "W.", beruf: "Bergm.", beruf_norm: "Bergmann", ohdab: "B 1", stellung: "arbeiter", stellung_quelle: "vorschlag", flags: [], merkmale: [] };
+  assert.match(popupZeile(e, null, true), /Bergmann<\/button>, Arbeiter <span class="kenn" title="Stellung von der Automatik vorgeschlagen, nicht handgeprüft">Vorschlag<\/span>/);
+  assert.doesNotMatch(popupZeile({ ...e, stellung_quelle: "hand" }, null, true), /Vorschlag/);
+  assert.match(popupZeile({ ...e, stellung_quelle: "hand" }, null, true), /, Arbeiter<\/span>/);
+  assert.doesNotMatch(popupZeile(e), /Arbeiter|Vorschlag/);
+});

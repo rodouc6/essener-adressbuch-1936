@@ -119,3 +119,9 @@ test("vorschlagZustand: Startseiten-Vorschläge führen wie auf der Karte zu Ver
   assert.equal(vorschlagZustand({ art: "beruf", beruf: "Bergm." }), "beruf=Bergm.");
   assert.equal(vorschlagZustand({ art: "person", text: "Muceika, Michael", adressId: "a1", eintragId: "7" }), "id=a1.7&q=Muceika,+Michael");
 });
+
+test("vorschlaege (B35): nur „aus“ wird gelesen und geschrieben", () => {
+  assert.equal(liesZustand("?thema=berufe&vorschlaege=aus").vorschlaege, "aus");
+  assert.equal(liesZustand("?vorschlaege=x").vorschlaege, "");
+  assert.equal(schreibeZustand({ ...STANDARD, thema: "berufe", vorschlaege: "aus" }), "thema=berufe&vorschlaege=aus");
+});

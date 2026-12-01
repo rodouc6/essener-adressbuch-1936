@@ -29,6 +29,8 @@ export class Sidebar {
     this._griffBedienen(el.querySelector("#griff"));
     this.themenkopf.addEventListener("click", (ev) => this._themenKlick(ev));
     this.themenkopf.addEventListener("change", (ev) => {
+      const vs = ev.target.closest("[data-vorschlaege]");   // B35
+      if (vs) return this.a.onZustand({ vorschlaege: vs.checked ? "aus" : "" });
       const cb = ev.target.closest("[data-klasse]"); if (!cb || !this._thema) return;
       const alle = this._thema.schalter.klassen;
       const an = alle.filter((k) => this.themenkopf.querySelector(`[data-klasse="${CSS.escape(k)}"]`).checked);
@@ -266,9 +268,9 @@ export class Sidebar {
   }
 
   // Themenkopf (Spec Themenbaum §2): Kopf, Baum (Kästchen = Schalter, Pfeil = Klappliste, Pills = Vergleich), Grundlage.
-  zeigeThema(thema, liste = null, vergleich = [], farben = [], klassen = "") {
+  zeigeThema(thema, liste = null, vergleich = [], farben = [], klassen = "", vorschlaege = "") {
     if (!thema || !this._thema || thema.id !== this._thema.id) this.baumZustand = { offen: null, alle: null };   // anderes Thema: nichts offen (Spec §2)
-    this._thema = thema; this._liste = liste; this._vergleich = vergleich; this._farben = farben; this._klassen = klassen;
+    this._thema = thema; this._liste = liste; this._vergleich = vergleich; this._farben = farben; this._klassen = klassen; this._vorschlaege = vorschlaege;
     this.markiereThema(thema ? thema.id : "");
     if (!thema) { this.themenkopf.hidden = true; this.themenkopf.innerHTML = ""; this.baumZustand = { offen: null, alle: null }; return; }
     this._baumZeichnen();
@@ -276,7 +278,7 @@ export class Sidebar {
   }
   _baumZeichnen() {
     const t = this._thema;
-    const baum = t.schalter ? baumHtml(t, this._liste, { klassen: this._klassen, vergleich: this._vergleich, farben: this._farben, ...this.baumZustand }) : "";
+    const baum = t.schalter ? baumHtml(t, this._liste, { klassen: this._klassen, vorschlaege: this._vorschlaege, vergleich: this._vergleich, farben: this._farben, ...this.baumZustand }) : "";
     // Neurendern darf die Scrollposition der offenen Pill-Liste nicht verlieren (Review 2026-09-29).
     const alt = this.themenkopf.querySelector(".pills-s");
     const scroll = alt ? alt.scrollTop : 0;
@@ -286,7 +288,7 @@ export class Sidebar {
   }
   // Gewählte Pills in ihrer Gruppenfarbe füllen (Spec Themenbaum §2).
   markiereVergleich(vergleich, farben) { this._vergleich = vergleich; this._farben = farben; if (this._thema) this._baumZeichnen(); }
-  setzeKlassen(klassen) { this._klassen = klassen; if (this._thema) this._baumZeichnen(); }
+  setzeKlassen(klassen, vorschlaege = this._vorschlaege) { this._klassen = klassen; this._vorschlaege = vorschlaege; if (this._thema) this._baumZeichnen(); }
   _themenKlick(ev) {
     const t = ev.target;
     if (t.closest("[data-thema-aus]")) return this.a.onZustand({ thema: "" });

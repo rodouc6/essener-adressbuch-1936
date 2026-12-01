@@ -17,7 +17,7 @@ export function themaKlassen(thema, klassen = "") {
 }
 
 // mehrfach: Zahl der Häuser in mehreren Vergleichsgruppen (vergleich.js mehrfachZahl).
-export function punktLegende({ thema = null, klassen = "", ergebnis = null, ebene = ["I", "II", "III"], mehrfach = 0 } = {}) {
+export function punktLegende({ thema = null, klassen = "", vorschlaege = "", ergebnis = null, ebene = ["I", "II", "III"], mehrfach = 0 } = {}) {
   const z = [];
   // Treffer nur, wenn es welche gibt: bei 0 Treffern zeichnet die Karte alle Punkte wie ohne Suche (Nebenbefund Paket 2).
   const treffer = !!(ergebnis && ergebnis.adressIds && ergebnis.adressIds.length);
@@ -32,6 +32,7 @@ export function punktLegende({ thema = null, klassen = "", ergebnis = null, eben
       if (!k.length) z.push({ art: "punkt", farbe: f.sonst || "#c8c8c8", form: "voll", text: "keine Klasse gewählt: alle Häuser des Themas" });
       for (const x of k) z.push({ art: "punkt", farbe: x.farbe, form: "voll", text: x.text });
     }
+    if (vorschlaege === "aus" && thema.vorschlag) z.push({ art: "text", text: "ohne Häuser mit Vorschlägen der Automatik" });   // B35
   } else if (!treffer) {
     const farbe = ebene.length === 1 ? FARBEN[ebene[0]] : FARBEN.neutral;
     z.push({ art: "punkt", farbe, form: "voll", text: `Adresse (${ebene.map((e) => EBENEN[e]).join(", ")})` });

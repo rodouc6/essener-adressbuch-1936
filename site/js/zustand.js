@@ -1,7 +1,7 @@
 // Der gesamte Zustand der Kartenseite liegt in der URL (Spec §4): reproduzierbare Links.
 export const STANDARD = Object.freeze({
   q: "", ebene: ["I", "II", "III"], stadtteil: "", praez: ["haus", "strasse", "stadtplan"], beruf: "", vergleich: [],
-  thema: "", klassen: "", id: "", karte: "positron", plan: 0, zechen: 0, z: null, c: null,
+  thema: "", klassen: "", vorschlaege: "", id: "", karte: "positron", plan: 0, zechen: 0, z: null, c: null,
   // Roh-String der Ansicht (Spec §8); dekodiert wird erst in app.js über ansicht.js.
   ansicht: "",
 });
@@ -60,6 +60,8 @@ export function liesZustand(search) {
     vergleich: vergleichAus(p),
     thema: p.get("thema") || "",
     klassen: p.get("klassen") || "",
+    // B35: "aus" blendet im Thema Berufe Häuser aus, deren Farbe zum Teil auf Vorschlägen der Automatik beruht
+    vorschlaege: p.get("vorschlaege") === "aus" ? "aus" : "",
     ansicht: p.get("ansicht") || "",
     id: p.get("id") || "",
     karte: KARTEN.includes(p.get("karte")) ? p.get("karte") : STANDARD.karte,

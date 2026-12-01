@@ -4,7 +4,9 @@ export function csvZeile(felder) {
   return felder.map((f) => { const s = ohneFormel(String(f ?? "")); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(",");
 }
 
-const KOPF_E = ["eintrag_id", "teil", "seite", "name", "vorname", "beruf", "etage", "stand", "adresse_heute", "adresse_1936", "stadtteil", "praezision", "flags", "adress_id"];
+// stellung/stellung_quelle (B35): Stellung des geprüften Berufs (Schlüssel wie im Thema Berufe) und ob sie von Hand geprüft
+// („hand“) oder ein Vorschlag der Automatik („vorschlag“) ist; leer ohne geprüften Beruf und in Teil II/III.
+const KOPF_E = ["eintrag_id", "teil", "seite", "name", "vorname", "beruf", "stellung", "stellung_quelle", "etage", "stand", "adresse_heute", "adresse_1936", "stadtteil", "praezision", "flags", "adress_id"];
 const KOPF_A = ["adress_id", "adresse_heute", "adresse_1936", "stadtteil", "praezision", "eintraege"];
 
 // CSV-Formel-Injektion: ein Feld, das mit =, +, - oder @ beginnt, würde manche Tabellenprogramme
@@ -30,7 +32,7 @@ export async function csvAusTreffern(ergebnis, lader, eig, maxEintraege = 5000) 
       const eintraege = (await lader.scherbe(id)) || [];
       for (const e of eintraege) {
         if (nurIds && !nurIds.has(e.id)) continue;
-        zeilen.push(csvZeile([e.id, e.teil, e.seite, e.name, e.vorname, e.beruf, e.etage, e.stand, ...adr(id), (e.flags || []).join(";"), id, ...b.zusatz]));
+        zeilen.push(csvZeile([e.id, e.teil, e.seite, e.name, e.vorname, e.beruf, e.stellung, e.stellung_quelle, e.etage, e.stand, ...adr(id), (e.flags || []).join(";"), id, ...b.zusatz]));
       }
     }
   } else {

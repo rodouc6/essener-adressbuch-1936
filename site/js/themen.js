@@ -30,7 +30,15 @@ export function schalterFarbe(thema, klassen = "") {
   return ["case", ...an.flatMap((k) => [feld(thema, k), werte[k] || "#c8c8c8"]), sonst];
 }
 
-export function farbregel(thema, klassen = "") {
+// Schalter „Vorschläge ausblenden“ (B35): mit vorschlaege = "aus" nur Häuser, deren Farbe ganz auf handgeprüften Stellungen
+// beruht (thema.vorschlag.feld = Zahl der Vorschläge im Haus, 0). Die übrigen Häuser bleiben, wie sie sind — keine neue Zählung.
+export function vorschlagFilter(thema, vorschlaege = "") {
+  const f = thema && thema.vorschlag && thema.vorschlag.feld;
+  return f && vorschlaege === "aus" ? ["==", ["coalesce", ["get", f], 0], 0] : null;
+}
+const beide = (a, b) => (a && b ? ["all", a, b] : a || b || null);
+
+export function farbregel(thema, klassen = "", vorschlaege = "") {
   const f = thema.farbe;
   if (!f) return null;
   if (f.art === "einfach") return { merkmal: thema.filter?.merkmal || null, ausdruck: f.wert };
@@ -43,22 +51,22 @@ export function farbregel(thema, klassen = "") {
     const praesenz = thema.filter?.praesenz || null;
     if (thema.schalter) {
       return { merkmal: null, ausdruck: schalterFarbe(thema, klassen), kategorien: f.werte || {}, sonst: f.sonst || "#c8c8c8",
-               filter: schalterFilter(thema, klassen), klassen: schalterKlassen(thema, klassen), praesenz };
+               filter: beide(schalterFilter(thema, klassen), vorschlagFilter(thema, vorschlaege)), klassen: schalterKlassen(thema, klassen), praesenz };
     }
     const paare = Object.entries(f.werte || {}).flatMap(([k, farbe]) => [k, farbe]);
-    return { merkmal: null, ausdruck: ["match", ["get", f.feld], ...paare, f.sonst || "#c8c8c8"], kategorien: f.werte || {}, sonst: f.sonst || "#c8c8c8", filter: null, praesenz };
+    return { merkmal: null, ausdruck: ["match", ["get", f.feld], ...paare, f.sonst || "#c8c8c8"], kategorien: f.werte || {}, sonst: f.sonst || "#c8c8c8", filter: vorschlagFilter(thema, vorschlaege), praesenz };
   }
   return null;
 }
 
-export async function ladeThema(lader, id, klassen = "") {
+export async function ladeThema(lader, id, klassen = "", vorschlaege = "") {
   const t = await lader.thema(id);
   if (!t) return null;
   // kacheln: eigene Kacheldatei themen/<id>.pmtiles (Spec Themenkacheln §2); fehlt sie im Index (älteres
   // Datenpaket), verhält sich die Karte wie ohne Themenquelle.
   const index = (await lader.json("themen/index.json")) || [];
   const eintrag = index.find((e) => e.id === id);
-  return { ...t, farbregel: farbregel(t, klassen), ebenen: t.filter?.ebenen || null, kacheln: !!(eintrag && eintrag.kacheln) };
+  return { ...t, farbregel: farbregel(t, klassen, vorschlaege), ebenen: t.filter?.ebenen || null, kacheln: !!(eintrag && eintrag.kacheln) };
 }
 
 // ID der Themenquelle für die Karte: nur mit Kacheldatei und nur, wenn die aktiven Ebenen Teilmenge der

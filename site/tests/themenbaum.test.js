@@ -100,3 +100,11 @@ test("baumHtml für ein Kategorien-Thema ohne Schalter: Zeilen mit Farbpunkt und
   assert.match(h, /<div class="zeile ober"><span class="punkt" style="background:#111827"><\/span> Bergbau<\/div>/);
   assert.match(h, /<span class="punkt hell" style="background:#c8c8c8"><\/span> ungeprüft<\/div>/);   // hell: dunkler Rand (B18)
 });
+
+test("Schalter „Vorschläge ausblenden“ im Baum (B35): nur mit thema.vorschlag, Zahl aus der Liste, Häkchen nach Zustand", () => {
+  const B = { id: "berufe", vorschlag: { feld: "n_stellung_vorschlag" }, farbe: { art: "kategorien", feld: "stellung", werte: { arbeiter: "#e69f00" } }, schalter: { feld: "stellung", klassen: ["arbeiter"] } };
+  const L = { oberkategorien: [{ id: "arbeiter", name: "Arbeiter", adressen: 3, farbig: 2, eintraege: [] }], gemischt: 0, ungeprueft: 0, handgeprueft_anteil: 0.92, mit_vorschlag: 12345 };
+  assert.match(baumHtml(B, L, opt), /<label class="zeile klein vorschlag-schalter"><input type="checkbox" data-vorschlaege="1"> Häuser mit Vorschlägen der Automatik ausblenden \(12\.345 Häuser\)<\/label>/);
+  assert.match(baumHtml(B, L, { ...opt, vorschlaege: "aus" }), /data-vorschlaege="1" checked>/);
+  assert.doesNotMatch(baumHtml({ ...B, vorschlag: undefined }, L, opt), /data-vorschlaege/);
+});

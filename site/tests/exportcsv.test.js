@@ -4,7 +4,7 @@ import { csvZeile, csvAusTreffern } from "../js/exportcsv.js";
 import { Lader } from "../js/daten.js";
 
 const DATEIEN = { "daten/haus/a1.json": { a1: [
-  { id: "1", teil: "I", seite: "I-551", name: "Sepeur", vorname: "Wilh.", beruf: "Bergm.", etage: "", stand: "", flags: [], merkmale: [] },
+  { id: "1", teil: "I", seite: "I-551", name: "Sepeur", vorname: "Wilh.", beruf: "Bergm.", stellung: "arbeiter", stellung_quelle: "vorschlag", etage: "", stand: "", flags: [], merkmale: [] },
   { id: "2", teil: "II", seite: "II-1", name: "Zeche \"Z\"", vorname: "", beruf: "", etage: "", stand: "", flags: ["nummer_unsicher"], merkmale: [] } ] } };
 const l = new Lader("daten/", async (u) => ({ ok: u in DATEIEN, status: u in DATEIEN ? 200 : 404, json: async () => DATEIEN[u] }));
 const EIG = new Map([["a1", { id: "a1", stufe: "haus", strasse_heute: "Lattenkamp", hausnr: "25", stadtteil: "Katernberg", historisch: "Grenzstr. 25, Katernberg" }]]);
@@ -22,8 +22,8 @@ test("vollständiger Export bis zur Grenze", async () => {
   const csv = await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 2]]), personen: null }, l, EIG);
   const zeilen = csv.split("\r\n");
   assert.ok(zeilen[0].startsWith("﻿"));
-  assert.equal(zeilen[0].replace("﻿", ""), "eintrag_id,teil,seite,name,vorname,beruf,etage,stand,adresse_heute,adresse_1936,stadtteil,praezision,flags,adress_id");
-  assert.equal(zeilen[1], "1,I,I-551,Sepeur,Wilh.,Bergm.,,,\"Lattenkamp 25, Katernberg\",\"Grenzstr. 25, Katernberg\",Katernberg,haus,,a1");
+  assert.equal(zeilen[0].replace("﻿", ""), "eintrag_id,teil,seite,name,vorname,beruf,stellung,stellung_quelle,etage,stand,adresse_heute,adresse_1936,stadtteil,praezision,flags,adress_id");   // B35
+  assert.equal(zeilen[1], "1,I,I-551,Sepeur,Wilh.,Bergm.,arbeiter,vorschlag,,,\"Lattenkamp 25, Katernberg\",\"Grenzstr. 25, Katernberg\",Katernberg,haus,,a1");
   assert.match(zeilen[2], /"Zeche ""Z"""/);
 });
 

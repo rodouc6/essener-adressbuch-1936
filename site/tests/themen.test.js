@@ -127,3 +127,16 @@ test("farbregel trägt das Präsenzfeld des Themas (filter.praesenz), sonst null
   assert.equal(farbregel(BB, "leitung").praesenz, null);
   assert.equal(farbregel(AK).praesenz, undefined);   // einfach/skala: kein Präsenzfeld
 });
+
+test("Vorschläge ausblenden (B35): Filter auf das Vorschlagsfeld, mit Schaltern verknüpft; ohne Feld oder ohne „aus“ kein Filter", async () => {
+  const { vorschlagFilter } = await import("../js/themen.js");
+  const T = { filter: { ebenen: ["I"] }, vorschlag: { feld: "n_stellung_vorschlag" }, farbe: { art: "kategorien", feld: "stellung", werte: { arbeiter: "#e69f00" }, sonst: "#c8c8c8" },
+    schalter: { feld: "stellung", klassen: ["arbeiter", "ungeprueft"] } };
+  const nv = ["==", ["coalesce", ["get", "n_stellung_vorschlag"], 0], 0];
+  assert.deepEqual(vorschlagFilter(T, "aus"), nv);
+  assert.equal(vorschlagFilter(T, ""), null);
+  assert.equal(vorschlagFilter({ ...T, vorschlag: undefined }, "aus"), null);
+  assert.equal(farbregel(T, "", "").filter[0], "match");
+  assert.deepEqual(farbregel(T, "", "aus").filter, ["all", ["match", ["get", "stellung"], ["arbeiter", "ungeprueft"], true, false], nv]);
+  assert.deepEqual(farbregel({ ...T, schalter: undefined }, "", "aus").filter, nv);
+});

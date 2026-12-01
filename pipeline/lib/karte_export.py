@@ -289,6 +289,12 @@ def _stellung(eintraege: list[dict]) -> tuple[str, dict[str, int]]:
     return (beste if anzahl * 2 > gesamt else "gemischt"), dict(n)
 
 
+def _stellung_vorschlaege(a: dict) -> int:
+    """Teil-I-Einträge mit geprüftem Beruf, deren Stellung ein Vorschlag der Automatik ist — sie zählen in _stellung mit.
+    > 0 heißt: die Farbe des Hauses im Thema Berufe beruht zum Teil auf Vorschlägen (B35)."""
+    return sum(1 for e in a["eintraege"] if e.get("teil") == "I" and e.get("_beruf") and e["_beruf"].get("stellung_quelle") == "vorschlag")
+
+
 def punkt_feature(a: dict) -> dict:
     p = dict(id=a["id"], stufe=a["stufe"], stadtteil=a["stadtteil"], strasse_heute=a["strasse_heute"],
              hausnr=a["hausnr"] + (a["hausnr_zusatz"] or ""), historisch=a["historisch"],
@@ -305,6 +311,9 @@ def punkt_feature(a: dict) -> dict:
     bb = rang_gruppe(z)
     if bb:
         p["bergbau"] = bb        # höchste Bergbau-Gruppe im Haus (Thema auf der Karte, Spec §5)
+    vorschlag = _stellung_vorschlaege(a)
+    if vorschlag:
+        p["n_stellung_vorschlag"] = vorschlag   # Schalter „Vorschläge ausblenden“ im Thema Berufe (B35)
     return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [a["lon"], a["lat"]]},
             "properties": p}
 
@@ -622,6 +631,8 @@ def baue_themen_listen(adressen: dict[str, dict]) -> dict[str, dict]:
     ungeprueft = sum(1 for a in adressen.values() if a.get("stellung", "ungeprueft") == "ungeprueft" and any(e.get("teil") == "I" for e in a["eintraege"]))
     anteil = round(hand / geprueft, 3) if geprueft else None
     aus["berufe"] = _liste("berufe", _normen_je_kategorie(adressen, lambda b: b.get("stellung") or UNBESTIMMT), je_st, gemischt, ungeprueft, anteil, mehrheit)
+    # Häuser, die der Schalter „Vorschläge ausblenden“ wegnimmt (B35)
+    aus["berufe"]["mit_vorschlag"] = sum(1 for a in adressen.values() if _stellung_vorschlaege(a))
     return aus
 
 
@@ -1053,6 +1064,8 @@ def thema_felder(thema: dict) -> list[str]:
         felder.append(f"m_{merkmal}")
     if fi.get("praesenz"):    # Präsenzfeld (Thema Besitz: n_besitz, auch ohne Teil-II-Zeile)
         felder.insert(len(FELDER_IMMER), fi["praesenz"])
+    if (thema.get("vorschlag") or {}).get("feld"):    # Schalter „Vorschläge ausblenden“ (B35)
+        felder.append(thema["vorschlag"]["feld"])
     s = thema.get("schalter") or {}
     if s.get("praefix"):    # Zähl-Schalter (Bergbau); Feld-Schalter (schalter.feld) brauchen nur das Farbfeld
         felder += [f"{s['praefix']}{k}" for k in s.get("klassen", [])]

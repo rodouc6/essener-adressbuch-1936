@@ -72,5 +72,10 @@ export function baumHtml(thema, liste, opt) {
   if (liste && typeof liste.handgeprueft_anteil === "number") {
     html += `<div class="zeile klein">Stellung handgeprüft bei ${Math.round(liste.handgeprueft_anteil * 100)} % der Nennungen mit geprüftem Beruf, sonst Vorschlag der Automatik.</div>`;
   }
+  // B35: Häuser ausblenden, deren Farbe zum Teil auf Vorschlägen beruht (Zahl aus der Themenliste, ältere Datenpakete ohne Zahl)
+  if (thema.vorschlag && thema.vorschlag.feld) {
+    const n = liste && typeof liste.mit_vorschlag === "number" ? ` (${zahlText(liste.mit_vorschlag)} Häuser)` : "";
+    html += `<label class="zeile klein vorschlag-schalter"><input type="checkbox" data-vorschlaege="1"${opt.vorschlaege === "aus" ? " checked" : ""}> Häuser mit Vorschlägen der Automatik ausblenden${n}</label>`;
+  }
   return html + `</div>`;
 }

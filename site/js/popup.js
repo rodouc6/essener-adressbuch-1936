@@ -90,14 +90,17 @@ function popupName(e) {
 
 // Zusatz hinter dem Namen, bereits als HTML: Einwohner Beruf (nur Norm; sonst Buchschreibung kursiv)
 // und Stand; Eigentümer Besitzklasse (per Regel mit Vermerk); Gewerbe Buchrubrik.
-function popupZusatz(e) {
+// mitStellung (Thema Berufe, B35): dazu die Stellung, die das Haus färbt, mit Kennzeichen, wenn sie ein Vorschlag ist.
+function popupZusatz(e, mitStellung = false) {
   if (e.teil === "II") {
     if (e.pruefung === "regel") return `${esc(KATEGORIEN.privatperson)} (Regel)`;
     return e.kategorie ? esc(KATEGORIEN[e.kategorie] || e.kategorie) : "";
   }
   if (e.teil === "III") return e.rubrik ? vergleichKnopf(`rub:${e.rubrik}`, e.rubrik) : "";
   const beruf = e.beruf_norm ? normKnopf(e) : e.beruf ? `<i title="${TOOLTIP_ROH}">${esc(e.beruf)}</i>` : "";
-  return [beruf, esc(e.stand || "")].filter(Boolean).join(", ");
+  const stellung = mitStellung && e.beruf_norm && e.stellung ? `${esc(STELLUNGEN[e.stellung] || e.stellung)}` +
+    (e.stellung_quelle === "vorschlag" ? ` <span class="kenn" title="Stellung von der Automatik vorgeschlagen, nicht handgeprüft">Vorschlag</span>` : "") : "";
+  return [beruf, esc(e.stand || ""), stellung].filter(Boolean).join(", ");
 }
 
 // Vergleichsknopf (Spec Themenbaum §3): app.js hängt den Klick an (alle Häuser / zum Vergleich). Eigentümer nur geprüft
@@ -106,18 +109,18 @@ function vergleichKnopf(schluessel, name) { return `<button class="eiglink" data
 const eigKnopf = (name) => vergleichKnopf(`eig:${name}`, name);
 const normKnopf = (e) => e.beruf_norm && e.ohdab ? vergleichKnopf(`norm:${e.ohdab}`, e.beruf_norm) : esc(e.beruf_norm || "");
 
-export function popupZeile(e, gruppen = null) {
-  const z = popupZusatz(e);
+export function popupZeile(e, gruppen = null, mitStellung = false) {
+  const z = popupZusatz(e, mitStellung);
   const name = e.teil === "II" && e.eigentuemer_kanon ? eigKnopf(e.eigentuemer_kanon) : esc(popupName(e));
   const g = gruppeFuerEintrag(e, gruppen);   // Eintrag einer Vergleichsgruppe: Gruppennummer vorn (B42)
   return `<div class="z" data-eintrag="${esc(e.id)}">${g ? gruppenMarke(g.index, g.farbe) + " " : ""}<b>${name}</b>${z ? ` <span class="n">· ${z}</span>` : ""}</div>`;
 }
 
-function teilHtml(teil, liste, max, hervor, gruppen = null) {
+function teilHtml(teil, liste, max, hervor, gruppen = null, mitStellung = false) {
   if (!liste.length) return "";
   // Einträge einer Vergleichsgruppe zuerst, damit ihre Nummer auch im kompakten Popup (zwei Zeilen je Teil) zu sehen ist
   if (gruppen) liste = [...liste].sort((a, b) => (gruppeFuerEintrag(a, gruppen) ? 0 : 1) - (gruppeFuerEintrag(b, gruppen) ? 0 : 1));
-  const zeilen = liste.slice(0, max).map((e) => popupZeile(e, gruppen));
+  const zeilen = liste.slice(0, max).map((e) => popupZeile(e, gruppen, mitStellung));
   const rest = liste.length - max;
   if (rest > 0) zeilen.push(`<div class="weitere">und ${rest} weitere ${rest === 1 ? "Zeile" : "Zeilen"}</div>`);
   const kopf = liste.length > 1 ? `${EBENEN[teil]} · ${liste.length}` : EBENEN[teil];
@@ -127,12 +130,13 @@ function teilHtml(teil, liste, max, hervor, gruppen = null) {
 
 // ebenen: aktive Ebenen der Karte; bei genau 1 oder 2 werden deren Teile hervorgehoben (§3).
 // gruppen: Gruppen des laufenden Vergleichs — deren Einträge tragen die Gruppennummer (B42).
-export function popupHtml(eig, eintraege, kompakt, ebenen = TEILE, gruppen = null) {
+// mitStellung: Thema Berufe aktiv — Teil-I-Zeilen nennen die Stellung, Vorschläge der Automatik gekennzeichnet (B35).
+export function popupHtml(eig, eintraege, kompakt, ebenen = TEILE, gruppen = null, mitStellung = false) {
   const max = kompakt ? 2 : 4;
   const hervor = new Set(ebenen.length >= 1 && ebenen.length <= 2 ? ebenen : []);
   const praez = PRAEZ_KURZ[eig.stufe] ? `<span class="praez-${esc(eig.stufe)}">${PRAEZ_KURZ[eig.stufe]}</span>` : "";
   const kenn = [praez, esc(zaehlerText(eig))].filter(Boolean).join(" · ");
-  const teile = TEILE.map((t) => teilHtml(t, eintraege.filter((e) => e.teil === t), max, hervor.has(t), gruppen)).join("");
+  const teile = TEILE.map((t) => teilHtml(t, eintraege.filter((e) => e.teil === t), max, hervor.has(t), gruppen, mitStellung)).join("");
   return `<div class="popup-kopf"><b>${esc(heutigeAdresse(eig))}</b>` +
     (eig.strasse_heute ? `<div class="hist">${esc(eig.historisch)} im Adressbuch</div>` : "") +
     `<div class="kennzeile">${kenn}</div></div>${teile}` +

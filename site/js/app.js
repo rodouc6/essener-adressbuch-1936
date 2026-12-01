@@ -159,7 +159,7 @@ async function setzeZustand(patch, push, nurKarte = false) {
   const alt = zustand;
   zustand = { ...zustand, ...patch, vergleich: schluesselliste(patch.vergleich === undefined ? zustand.vergleich : patch.vergleich) };   // kein Aufrufer kann einen String einschleusen
   // Themenwechsel nimmt klassen= nicht mit (Review 2026-09-29): die Klassen des alten Themas passen nicht zum neuen.
-  if (patch.thema !== undefined && patch.thema !== alt.thema && patch.klassen === undefined) zustand = { ...zustand, klassen: "" };
+  if (patch.thema !== undefined && patch.thema !== alt.thema && patch.klassen === undefined) zustand = { ...zustand, klassen: "", vorschlaege: "" };
   schreibeUrl(push);
   if (nurKarte) return;
   // setzeStil() kann bei schnell aufeinanderfolgenden Wechseln nie auflösen (Karte meldet den
@@ -168,11 +168,11 @@ async function setzeZustand(patch, push, nurKarte = false) {
   if (alt.karte !== zustand.karte) { karte.setzeStil(zustand.karte); schreibeKarteSpeicher(zustand.karte); }
   if (alt.stadtteil !== zustand.stadtteil) passeStadtteilEin();   // B23: Karte folgt der Stadtteilwahl
   if (alt.thema !== zustand.thema) await wendeThemaAn();
-  else if (alt.klassen !== zustand.klassen && zustand.thema) {
+  else if ((alt.klassen !== zustand.klassen || alt.vorschlaege !== zustand.vorschlaege) && zustand.thema) {
     // Nur die Schalter: Farbregel neu, Kästchen im Baum nachziehen — kein Neuaufbau von Liste und Themenquelle.
-    themaAktiv = await ladeThema(lader, zustand.thema, zustand.klassen);
+    themaAktiv = await ladeThema(lader, zustand.thema, zustand.klassen, zustand.vorschlaege);
     karte.setzeFarbe(themaAktiv ? themaAktiv.farbregel : null);
-    sidebar.setzeKlassen(zustand.klassen);
+    sidebar.setzeKlassen(zustand.klassen, zustand.vorschlaege);
   }
   if (alt.ansicht !== zustand.ansicht) await wendeAnsichtAn();
   // Bei einem Stilwechsel legt ebenenAufsetzen() die Ebenen erst neu an (asynchron, nicht
@@ -209,11 +209,13 @@ async function passeStadtteilEin() {
 }
 
 async function wendeThemaAn() {
-  const t = zustand.thema ? await ladeThema(lader, zustand.thema, zustand.klassen) : null;
+  const t = zustand.thema ? await ladeThema(lader, zustand.thema, zustand.klassen, zustand.vorschlaege) : null;
   themaAktiv = t;
   // klassen gehört nur zu einem Thema mit Schaltern; sonst klebte der Parameter an der URL.
   if (!(t && t.schalter) && zustand.klassen) zustand = { ...zustand, klassen: "" };
-  sidebar.zeigeThema(t, t && t.baum ? await lader.themaListe(t.id) : null, zustand.vergleich, FARBEN.gruppen, zustand.klassen);
+  // vorschlaege ebenso nur zu einem Thema mit Vorschlagsschalter (B35); ohne ihn filtert vorschlagFilter ohnehin nichts.
+  if (!(t && t.vorschlag) && zustand.vorschlaege) zustand = { ...zustand, vorschlaege: "" };
+  sidebar.zeigeThema(t, t && t.baum ? await lader.themaListe(t.id) : null, zustand.vergleich, FARBEN.gruppen, zustand.klassen, zustand.vorschlaege);
   karte.setzeFarbe(t ? t.farbregel : null);
   if (t && t.ebenen) zustand = { ...zustand, ebene: t.ebenen };
   karte.setzeThemaQuelle(themaQuelleFuer(t, zustand.ebene));   // feine Punkte aus der Kacheldatei des Themas (Spec Themenkacheln §3)
@@ -422,7 +424,8 @@ async function klickPunkt(id, lngLat) {
     if (!eig || !eintraege) return;
     karte.setzeAuswahl(id);
     // Kompakt (zwei Zeilen je Teil) am Handy und bei wenig Höhe, z. B. Handy quer mit Sidebar (B52).
-    karte.zeigePopup(lngLat, popupHtml(eig, eintraege, mobil() || innerHeight < 600, zustand.ebene, ergebnis && ergebnis.gruppen));
+    karte.zeigePopup(lngLat, popupHtml(eig, eintraege, mobil() || innerHeight < 600, zustand.ebene, ergebnis && ergebnis.gruppen,
+      !!(themaAktiv && themaAktiv.farbe && themaAktiv.farbe.feld === "stellung")));
     // B69: eigener Verlaufseintrag (gleiche URL), damit Browser-Zurück das Popup schließt statt die Seite zu verlassen;
     // ein weiteres Popup ersetzt das alte, ohne neuen Eintrag.
     if (!verlauf()._popup) { history.pushState({ _tiefe: (verlauf()._tiefe || 0) + 1, _popup: true }, "", location.href); popupEintrag = true; }
@@ -505,7 +508,7 @@ function zeichneLegende() {
   }
 
   // Punkte (B29): Farben, die die Karte gerade zeichnet — Themenklassen, Treffer bzw. Gruppen mit Nummer —, Präzision als graue Form.
-  for (const z of punktLegende({ thema: themaAktiv, klassen: zustand.klassen, ergebnis, ebene: zustand.ebene, mehrfach: ergebnis && ergebnis.gruppen ? mehrfachZahl(ergebnis.gruppen) : 0 })) {
+  for (const z of punktLegende({ thema: themaAktiv, klassen: zustand.klassen, vorschlaege: zustand.vorschlaege, ergebnis, ebene: zustand.ebene, mehrfach: ergebnis && ergebnis.gruppen ? mehrfachZahl(ergebnis.gruppen) : 0 })) {
     if (z.art === "titel") html += `<div class="zeile"><b>${esc(z.text)}</b></div>`;
     else if (z.art === "text") html += `<div class="zeile klein">${esc(z.text)}</div>`;
     else if (z.art === "ring") html += `<div class="zeile"><span class="punkt ring"></span> ${esc(z.text)}</div>`;

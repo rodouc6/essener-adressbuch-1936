@@ -1057,6 +1057,20 @@ def test_themen_listen_besitz_bergbau_berufe():
     assert (st["arbeiter"]["farbig"], st["angestellte"]["farbig"], st["angestellte"]["adressen"]) == (1, 1, 2)
     assert bb["belegschaft"]["farbig"] == 1 and bb["aufsicht"]["farbig"] == 2 and bb["invaliden"]["farbig"] == 0   # Haus 1: Belegschaft vor Invaliden
     assert bs["industrie"]["farbig"] == bs["industrie"]["adressen"] == 2
+    assert L["berufe"]["mit_vorschlag"] == 1      # B35: nur Haus 1 hat einen Vorschlag der Automatik
+
+
+def test_punkt_feature_und_themenfelder_tragen_vorschlaege_der_stellung():
+    """B35: n_stellung_vorschlag = Teil-I-Einträge mit geprüftem Beruf und Stellung aus der Automatik; nur wenn > 0; Feld in den Themenkacheln."""
+    from pipeline.lib.karte_export import punkt_feature, thema_felder
+    def b(q, teil="I"):
+        return dict(teil=teil, _beruf=dict(stellung="arbeiter", stellung_quelle=q, niveau="fachlich"), _merkmale=[])
+    a = dict(id="x", lat=51.4, lon=7.0, stufe="haus", stadtteil="Kray", strasse_heute="A", hausnr="1", hausnr_zusatz="", historisch="A 1",
+             nummer_unsicher="nein", eintraege=[b("hand"), b("vorschlag"), b("vorschlag", "II"), dict(teil="I", _beruf=None, _merkmale=[])], besitz="ungeprueft")
+    assert punkt_feature(a)["properties"]["n_stellung_vorschlag"] == 1
+    a["eintraege"] = [b("hand")]
+    assert "n_stellung_vorschlag" not in punkt_feature(a)["properties"]
+    assert thema_felder({"farbe": {"art": "kategorien", "feld": "stellung"}, "vorschlag": {"feld": "n_stellung_vorschlag"}})[-1] == "n_stellung_vorschlag"
 
 
 def test_themen_definitionen_tragen_baum_und_berufe_faerben_nach_stellung():
@@ -1070,7 +1084,7 @@ def test_themen_definitionen_tragen_baum_und_berufe_faerben_nach_stellung():
     assert all(themen[t].get("baum") is True for t in ("besitz", "bergbau", "berufe"))
     assert "eigentuemerliste" not in themen["besitz"].get("zusatz", {})
     assert all("Kästchen" not in themen[t]["text"] for t in ("besitz", "bergbau", "berufe"))
-    assert "Popup" not in b["text"]      # Review 2026-09-29: das Popup kennzeichnet Vorschläge nicht, nur die Hausansicht
+    assert "Popup" in b["text"] and b["vorschlag"] == {"feld": "n_stellung_vorschlag"}   # B35: Popup (im Thema), CSV und Schalter kennzeichnen Vorschläge
 
 
 def test_berufsnormindex_nur_teil_i_und_pillzahl_gleich_scherbe(tmp_path):
