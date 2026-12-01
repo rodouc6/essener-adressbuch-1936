@@ -50,6 +50,7 @@ a { color: var(--blau); }
   .sidebar { top: 0; bottom: 0; left: 0; width: var(--breite-sidebar); }
   [data-legende] { display: none; }
   .logo { left: calc(var(--breite-sidebar) + 10px); }
+  .kartenseite .maplibregl-ctrl-bottom-left { left: var(--breite-sidebar); }   /* Maßstab nicht hinter der Sidebar (B51) */
   .suchfeld { padding-top: 14px; }
 }
 .filter { border: 1px solid var(--rand); border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 13px; }
@@ -148,6 +149,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
   .legende { display: none; }
   .legende.offen { display: block; bottom: auto; top: 60px; right: 56px; }
   .vermerk { display: none; }
+  .kartenseite .maplibregl-ctrl-top-left { top: 44px; }   /* Attribution und Maßstab unter dem Logo, über dem Blatt (B51) */
 }
 
 /* Startseite: der Stadtplan 1935 liegt abgedunkelt und entsättigt als feststehender Hintergrund über der

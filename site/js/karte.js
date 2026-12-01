@@ -95,12 +95,16 @@ export class Karte {
     this.map = new maplibregl.Map({
       container, style: LEERER_STIL, center: zustand.c || ESSEN_MITTE, zoom: zustand.z ?? 11,
       minZoom: 9, maxZoom: 18,
-      // Impressum/Datenschutz müssen von jeder Seite erreichbar sein — auf der Kartenseite über die Attribution.
-      attributionControl: { compact: true, customAttribution: 'Adressbuch-Transkription: <a href="https://des.genealogy.net/essen1936/" rel="noopener">Verein für Computergenealogie</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" rel="noopener">CC BY-SA 4.0</a> · <a href="impressum.html">Impressum</a> · <a href="impressum.html#datenschutz">Datenschutz</a>' },
+      attributionControl: false,
     });
+    // Am Handy deckt das Blatt den unteren Rand ab: Attribution und Maßstab dort oben links unter dem Logo, am Laptop
+    // Attribution unten rechts und Maßstab rechts neben der Sidebar (stil.css) — B51.
+    const mobil = matchMedia("(max-width: 899px)").matches;
     this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     this.map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: false }), "top-right");
-    this.map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+    // Impressum/Datenschutz müssen von jeder Seite erreichbar sein — auf der Kartenseite über die Attribution.
+    this.map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Adressbuch-Transkription: <a href="https://des.genealogy.net/essen1936/" rel="noopener">Verein für Computergenealogie</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" rel="noopener">CC BY-SA 4.0</a> · <a href="impressum.html">Impressum</a> · <a href="impressum.html#datenschutz">Datenschutz</a>' }), mobil ? "top-left" : "bottom-right");
+    this.map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), mobil ? "top-left" : "bottom-left");
     this.popup = new maplibregl.Popup({ closeButton: true, maxWidth: "320px", offset: 10 });
     // Icons gehen bei jedem Stilwechsel verloren; MapLibre meldet fehlende Bilder, wir laden sie nach.
     this.map.on("styleimagemissing", (e) => { const d = ICONS[e.id]; if (d) ladeIcon(this.map, e.id, d[0], d[1]); });
