@@ -10,7 +10,8 @@ export const FARBEN = { I: "#1d4ed8", II: "#ca8a04", III: "#c2410c", neutral: "#
   gruppen: ["#dc2626", "#2563eb", "#16a34a", "#7c3aed", "#f59e0b"] };
 export const EBENEN = { I: "Einwohner", II: "Eigentümer", III: "Gewerbe" };
 export const PRAEZISION = {
-  haus: "hausgenau verortet",
+  // B72: sagen, worauf sich „hausgenau“ bezieht (wie auf der Über-Seite: heutige Hausnummer gefunden).
+  haus: "hausgenau verortet (heutige Hausnummer auf heutiger Karte)",
   strasse: "Straße bekannt, Hausnummer nicht verortbar",
   stadtplan: "Punkt vom Stadtplan 1935, Straße heute verschwunden",
   unbekannt: "Präzision unbekannt (Daten nicht geladen)",

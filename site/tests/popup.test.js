@@ -42,7 +42,7 @@ test("hausHtml gruppiert nach Teil und verlinkt das Faksimile über die Bildnumm
 });
 
 test("praezisionText und faksimileUrl", () => {
-  assert.equal(praezisionText("haus"), "hausgenau verortet");
+  assert.equal(praezisionText("haus"), "hausgenau verortet (heutige Hausnummer auf heutiger Karte)");
   assert.equal(faksimileUrl(355), "https://www.digibib.genealogy.net/viewer/image/857439804_1936/355/");
   assert.equal(faksimileUrl(undefined), null);
 });
