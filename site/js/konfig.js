@@ -6,8 +6,12 @@ export const STILE = {
   liberty: "https://tiles.openfreemap.org/styles/liberty",
 };
 export const FARBEN = { I: "#1d4ed8", II: "#ca8a04", III: "#c2410c", neutral: "#1f2937", treffer: "#dc2626", auswahl: "#111827",
-  // Eigentümer-Vergleich: Farbe je Platz in der Auswahl (Rot, Blau, Grün, Violett, Orange)
-  gruppen: ["#dc2626", "#2563eb", "#16a34a", "#7c3aed", "#f59e0b"] };
+  // Vergleich: Farbe je Platz in der Auswahl — Weinrot, Hellblau, Grün, Violett, Orange (Okabe-Ito/Tol). B42: alle Paare auch bei
+  // Protanopie, Deuteranopie und Tritanopie mindestens ΔE00 18 auseinander (vorher Blau/Violett 0,5); dazu Gruppennummer 1–5.
+  gruppen: ["#882255", "#56b4e9", "#117733", "#6d28d9", "#e69f00"],
+  // Während einer Suche oder eines Vergleichs (B43): alle übrigen Punkte grau, auch die eines Themas — sonst kollidierten
+  // Treffer- und Gruppenfarben mit Themenfarben (Gruppe 4 = Kirche/Stiftung, Treffer-Rot ≈ Industrie).
+  gedimmt: "#6b7280" };
 export const EBENEN = { I: "Einwohner", II: "Eigentümer", III: "Gewerbe" };
 export const PRAEZISION = {
   // B72: sagen, worauf sich „hausgenau“ bezieht (wie auf der Über-Seite: heutige Hausnummer gefunden).

@@ -1,6 +1,6 @@
 // Themenbaum in der Sidebar (Spec Themenbaum §2): Oberkategorien als Zeilen (Kästchen = Farbschalter, Pfeil = Klappliste),
 // darunter Einzelbezeichnungen als Pills, die einen Vergleich starten. Reine HTML-Funktionen ohne DOM.
-import { esc, schriftFarbe } from "./popup.js";
+import { esc, schriftFarbe, kontrast } from "./popup.js";
 import { schalterKlassen } from "./themen.js";
 import { anzeigeFuer } from "./kategorien.js";
 import { hell } from "./kontur.js";
@@ -19,7 +19,8 @@ function pill(e, vergleich, farben) {
   const i = vergleich.indexOf(e.schluessel);
   const stil = i >= 0 ? ` style="background:${esc(farben[i])};border-color:${esc(farben[i])};color:${schriftFarbe(farben[i])}"` : "";
   const titel = i >= 0 ? "aus dem Vergleich entfernen" : vergleich.length ? "zum Vergleich hinzufügen" : `alle Häuser: ${e.name}`;
-  return `<button class="pill-s" data-schluessel="${esc(e.schluessel)}" aria-pressed="${i >= 0}"${stil} title="${esc(titel)}">${esc(e.name)} <small title="Häuser mit mindestens einer Nennung dieser Bezeichnung">${e.adressen}</small></button>`;
+  const nr = i >= 0 ? `<b class="nr">${i + 1}</b> ` : "";   // Gruppennummer wie in Leiste und Legende (B42)
+  return `<button class="pill-s${i >= 0 && kontrast(farben[i], "#ffffff") < 3 ? " hell" : ""}" data-schluessel="${esc(e.schluessel)}" aria-pressed="${i >= 0}"${stil} title="${esc(titel)}">${nr}${esc(e.name)} <small title="Häuser mit mindestens einer Nennung dieser Bezeichnung">${e.adressen}</small></button>`;
 }
 
 // opt: { klassen (URL-String), vergleich (Schlüssel), farben, offen (Oberkategorie-ID | null), alle (ID, deren Liste voll gezeigt wird | null) }

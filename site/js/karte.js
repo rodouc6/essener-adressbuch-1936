@@ -2,7 +2,7 @@ import { STILE, FARBEN, STADTPLAN_EXPORT, ESSEN_MITTE, ESSEN_RAHMEN, DATEN, PLAN
 
 // Cache-Busting wie im Lader: Versionsmarke an den GeoJSON-Quellen, lokal ("dev") keine.
 const MARKE = VERSION && VERSION !== "dev" ? `?v=${VERSION}` : "";
-import { esc } from "./popup.js";
+import { esc, schriftFarbe } from "./popup.js";
 import { gruppenZuordnung } from "./vergleich.js";
 import { popupAnker, popupVersatz } from "./popuplage.js";
 import { abbilden, konturFarbe, hell } from "./kontur.js";
@@ -24,7 +24,7 @@ const RADIUS_GEDIMMT = ["min", GRUND_MAX, RADIUS];
 const RADIUS_THEMA_GEDIMMT = ["interpolate", ["linear"], ["zoom"], 10, 1, 12, 2, 14, RADIUS_GEDIMMT];
 const ICON_THEMA_GEDIMMT = ["interpolate", ["linear"], ["zoom"], 10, 1 / 16, 12, 2 / 16, 14, ["/", RADIUS_GEDIMMT, 16]];
 const THEMA_EBENEN = ["thema-haus", "thema-ungenau", "thema-auswahl"];
-const TREFFER_EBENEN = ["treffer-haus", "treffer-ungenau"];
+const TREFFER_EBENEN = ["treffer-haus", "treffer-ungenau", "treffer-nr"];
 
 function summeAktiv(ebenen) {
   // Summe der Einträge über die aktiven Ebenen als Ausdruck
@@ -395,13 +395,14 @@ export class Karte {
     if (z.stadtteil) bedingungen.push(["==", ["get", "stadtteil"], z.stadtteil]);
     if (this.farbe && this.farbe.merkmal) bedingungen.push([">", ["coalesce", ["get", `m_${this.farbe.merkmal}`], 0], 0]);
     if (this.farbe && this.farbe.filter) bedingungen.push(this.farbe.filter);   // Schalter eines Themas (Spec Bergbau §5)
-    const grund = this.farbe ? this.farbe.ausdruck : (z.ebene.length === 1 ? FARBEN[z.ebene[0]] : FARBEN.neutral);
+    // Während einer Suche treten die Grundpunkte auch in der Größe zurück (B21) und werden grau (B43); Treffer zeichnet die
+    // Trefferebene darüber.
+    const suche = this.treffer.size > 0;
+    const grund = suche ? FARBEN.gedimmt : this.farbe ? this.farbe.ausdruck : (z.ebene.length === 1 ? FARBEN[z.ebene[0]] : FARBEN.neutral);
     const farbe = ["case", TREFFER_STATE, TREFFER_FARBE, grund];
     const ring = ringFarbe(grund), ringB = ringBreite(grund);
     // Hauptebenen: Stadtansicht nicht zulaufen lassen. Themenebenen: keine Zoomgrenze — sie sollen von oben alles zeigen.
     const haupt = [...bedingungen, ["any", [">=", ["zoom"], 12], [">=", n, 5]]];
-    // Während einer Suche treten die Grundpunkte auch in der Größe zurück (B21); Treffer zeichnet die Trefferebene darüber.
-    const suche = this.treffer.size > 0;
     const paare = [["adressen-haus", "adressen-ungenau", haupt, suche ? RADIUS_GEDIMMT : RADIUS, ["/", suche ? RADIUS_GEDIMMT : RADIUS, 16]],
       ["thema-haus", "thema-ungenau", bedingungen, suche ? RADIUS_THEMA_GEDIMMT : RADIUS_THEMA, suche ? ICON_THEMA_GEDIMMT : ICON_THEMA]];
     for (const [hausId, ungenauId, bed, radiusRegel, iconRegel] of paare) {
@@ -432,6 +433,7 @@ export class Karte {
       m.setPaintProperty("treffer-ungenau", "icon-halo-color", TREFFER_RING_FARBE);
       m.setPaintProperty("treffer-ungenau", "icon-halo-width", TREFFER_RING_BREITE);
       m.setLayoutProperty("treffer-ungenau", "icon-size", ["let", "n", tn, ["/", RADIUS_TREFFER, 16]]);
+      if (m.getLayer("treffer-nr")) m.setFilter("treffer-nr", ["all", [">=", ["get", "gruppe"], 0], ...tb]);
     }
     this._deckkraftSetzen();
   }
@@ -449,6 +451,7 @@ export class Karte {
       this.map.setPaintProperty("treffer-haus", "circle-opacity", basis);
       this.map.setPaintProperty("treffer-haus", "circle-stroke-opacity", basis);
       this.map.setPaintProperty("treffer-ungenau", "icon-opacity", basis);
+      if (this.map.getLayer("treffer-nr")) this.map.setPaintProperty("treffer-nr", "text-opacity", basis);
     }
     if (this.map.getLayer("thema-haus")) {
       this.map.setPaintProperty("thema-haus", "circle-opacity", d);
@@ -472,6 +475,11 @@ export class Karte {
       { id: "treffer-ungenau", type: "symbol", source: "treffer", filter: ["!=", ["get", "stufe"], "haus"],
         layout: { "icon-image": "kreis-gestrichelt", "icon-allow-overlap": true, "icon-ignore-placement": true },
         paint: { "icon-halo-color": "#fff", "icon-halo-width": HALO } },
+      // Gruppennummer im Punkt ab Zoom 15 (B42): die Gruppe bleibt ohne Farbe erkennbar, wie in Leiste, Liste und Popup.
+      { id: "treffer-nr", type: "symbol", source: "treffer", minzoom: 15, filter: [">=", ["get", "gruppe"], 0],
+        layout: { "text-field": ["to-string", ["+", ["get", "gruppe"], 1]], "text-font": ["Noto Sans Bold"], "text-size": 10,
+                  "text-allow-overlap": true, "text-ignore-placement": true },
+        paint: { "text-color": ["match", ["get", "gruppe"], ...FARBEN.gruppen.flatMap((f, i) => [i, schriftFarbe(f)]), "#fff"] } },
     ];
   }
 

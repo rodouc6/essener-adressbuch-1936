@@ -172,7 +172,7 @@ test("setzeFilter: Trefferfarbe nach Gruppe, Rot ohne Gruppe; Ring über mehrfac
   Karte.prototype.setzeFilter.call(self, { ebene: ["I"], praez: ["haus"], stadtteil: "" });
   const farbe = paint["adressen-haus.circle-color"];
   assert.equal(farbe[0], "case");
-  assert.deepEqual(farbe[2], ["match", ["coalesce", ["feature-state", "gruppe"], -1], 0, "#dc2626", 1, "#2563eb", 2, "#16a34a", 3, "#7c3aed", 4, "#f59e0b", "#dc2626"]);
+  assert.deepEqual(farbe[2], ["match", ["coalesce", ["feature-state", "gruppe"], -1], 0, "#882255", 1, "#56b4e9", 2, "#117733", 3, "#6d28d9", 4, "#e69f00", "#dc2626"]);
   const mehrfach = ["boolean", ["feature-state", "mehrfach"], false];
   // Ring (B18): schwarz bei mehreren Gruppen, sonst Kontur zur Füllfarbe — Treffer nach Gruppenfarbe, Grundpunkt Blau (Einwohner) → weiß
   const treffer = ["boolean", ["feature-state", "treffer"], false];
@@ -263,7 +263,7 @@ test("setzeFilter auf der Trefferebene: Präzision und Stadtteil, keine Ebenen-S
   const f = JSON.stringify(a.filter["treffer-haus"]);
   assert.ok(f.includes('"Kray"') && f.includes('"praez"') === false && f.includes('["get","stufe"]'));
   assert.ok(!f.includes("n_II"));
-  assert.deepEqual(a.paint["treffer-haus.circle-color"], ["match", ["get", "gruppe"], 0, "#dc2626", 1, "#2563eb", 2, "#16a34a", 3, "#7c3aed", 4, "#f59e0b", "#dc2626"]);
+  assert.deepEqual(a.paint["treffer-haus.circle-color"], ["match", ["get", "gruppe"], 0, "#882255", 1, "#56b4e9", 2, "#117733", 3, "#6d28d9", 4, "#e69f00", "#dc2626"]);
   const ring = a.paint["treffer-haus.circle-stroke-color"];   // Kontur je Gruppenfarbe (B18): helle Gruppenfarben dunkel umrandet
   assert.deepEqual(ring.slice(0, 3), ["case", ["to-boolean", ["get", "mehrfach"]], "#111827"]);
   assert.deepEqual(ring[3].slice(0, 2), ["match", ["get", "gruppe"]]);
@@ -347,4 +347,25 @@ test("ausserhalbEssen: Stadtgebiet samt Rand drinnen, Berlin und Düsseldorf dra
   assert.equal(ausserhalbEssen(6.8943, 51.3571), false);   // Südwestecke der Stadtgrenze
   assert.equal(ausserhalbEssen(13.405, 52.52), true);      // Berlin
   assert.equal(ausserhalbEssen(6.7735, 51.2277), true);    // Düsseldorf
+});
+
+test("setzeFilter während einer Suche (B43): übrige Punkte grau, auch mit Thema; Gruppennummer-Ebene gefiltert wie die Treffer", () => {
+  const a = kartenAttrappe(["adressen-haus", "adressen-ungenau", "thema-haus", "thema-ungenau", "treffer-haus", "treffer-ungenau", "treffer-nr"]);
+  const ausdruck = ["match", ["get", "besitz"], "kirche_stiftung", "#8445e0", "#c8c8c8"];
+  const self = { map: a.map, farbe: { ausdruck }, ansicht: null, treffer: new Set(["x"]), _deckkraftSetzen() {} };
+  Karte.prototype.setzeFilter.call(self, { ebene: ["II"], praez: ["haus"], stadtteil: "Kray" });
+  assert.equal(a.paint["thema-haus.circle-color"][3], "#6b7280");
+  assert.equal(a.paint["adressen-haus.circle-color"][3], "#6b7280");
+  const nr = JSON.stringify(a.filter["treffer-nr"]);
+  assert.ok(nr.includes('[">=",["get","gruppe"],0]') && nr.includes('"Kray"'));
+  self.treffer = new Set();   // ohne Suche wieder die Themenfarben
+  Karte.prototype.setzeFilter.call(self, { ebene: ["II"], praez: ["haus"], stadtteil: "" });
+  assert.deepEqual(a.paint["thema-haus.circle-color"][3], ausdruck);
+});
+
+test("Trefferebenen: Gruppennummer als Symbol ab Zoom 15, Ziffernfarbe je Gruppe lesbar (B42)", () => {
+  const nr = Karte.prototype._trefferEbenen.call({}).find((l) => l.id === "treffer-nr");
+  assert.equal(nr.minzoom, 15);
+  assert.deepEqual(nr.layout["text-field"], ["to-string", ["+", ["get", "gruppe"], 1]]);
+  assert.deepEqual(nr.paint["text-color"], ["match", ["get", "gruppe"], 0, "#fff", 1, "#1f2328", 2, "#fff", 3, "#fff", 4, "#1f2328", "#fff"]);
 });

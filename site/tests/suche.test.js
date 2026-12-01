@@ -158,9 +158,9 @@ test("treffer vergleich: Gruppen je Schlüssel in Reihenfolge mit Farbe; eig: ü
   const geladen = []; const l = new Lader("daten/", async (u) => { geladen.push(u); return fetchFake(u); });
   const t = await treffer({ art: "vergleich", schluessel: ["eig:Fried. Krupp AG", "norm:B 21112-100", "eig:Stadt Essen"] }, l);
   assert.deepEqual(t.gruppen.map((g) => [g.schluessel, g.name, g.farbe, g.adressIds]), [
-    ["eig:Fried. Krupp AG", "Fried. Krupp AG", "#dc2626", ["a1", "b2"]],
-    ["norm:B 21112-100", "Bergmann", "#2563eb", ["a1", "b2"]],
-    ["eig:Stadt Essen", "Stadt Essen", "#16a34a", ["b2", "c3"]]]);
+    ["eig:Fried. Krupp AG", "Fried. Krupp AG", "#882255", ["a1", "b2"]],
+    ["norm:B 21112-100", "Bergmann", "#56b4e9", ["a1", "b2"]],
+    ["eig:Stadt Essen", "Stadt Essen", "#117733", ["b2", "c3"]]]);
   assert.deepEqual(t.adressIds, ["a1", "b2", "c3"]);
   assert.equal(t.zaehler.get("b2"), 4);                    // 2 Krupp + 1 Bergmann + 1 Stadt
   assert.equal(t.gruppen[1].zaehler.get("a1"), 2);

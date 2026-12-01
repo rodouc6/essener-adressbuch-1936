@@ -108,6 +108,10 @@ a { color: var(--blau); }
 .vergleich { padding: 6px 0 2px; border-bottom: 1px solid var(--rand); }
 .vergleich .zeile { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 13px; flex-wrap: wrap; }
 .vergleich .zeile .punkt { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+/* Gruppennummer im Farbpunkt (B42): in Leiste, Trefferliste, Popup, Themenbaum und Legende gleich. */
+.gnr { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; border-radius: 50%; font-size: 11px; font-weight: 700; line-height: 1; vertical-align: -3px; }
+.gnr.hell, .pill-s.hell { box-shadow: 0 0 0 1px rgba(17,24,39,.6); }
+.pill-s .nr { font-weight: 700; }
 .vergleich .zeile small { color: var(--grau); }
 .vergleich .zeile .orte { flex-basis: 100%; padding-left: 18px; order: 9; }   /* Stadtteile in die zweite Zeile, × bleibt oben rechts */
 .vergleich .weg { margin-left: auto; border: 0; background: none; font-size: 16px; cursor: pointer; color: var(--grau); }

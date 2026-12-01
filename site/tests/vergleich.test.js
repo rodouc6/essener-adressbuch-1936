@@ -27,7 +27,7 @@ test("verteilung: Top n Stadtteile nach Einträgen, unbekannt ohne Eintrag im Ku
 test("vergleichsleisteHtml: eine Zeile je Gruppe mit Farbe, Zahlen, Stadtteilen und Entfernen-Knopf; Ring-Hinweis", () => {
   const h = vergleichsleisteHtml(G, EIG);
   assert.match(h, /<div class="vergleich">/);
-  assert.match(h, /<span class="punkt" style="background:#dc2626"><\/span> <b>Krupp<\/b> <small>3 Häuser · 4 Einträge<\/small>/);
+  assert.match(h, /<span class="gnr" style="background:#dc2626;color:#fff" title="Gruppe 1">1<\/span> <b>Krupp<\/b> <small>3 Häuser · 4 Einträge<\/small>/);   // Gruppennummer (B42)
   assert.match(h, /Kray 3 · Bochold 1/);
   assert.match(h, /<button class="weg" data-weg="eig:Krupp" title="Krupp entfernen">×<\/button>/);
   assert.match(h, /1 Haus mit mehreren gewählten Gruppen \(Ring\)/);

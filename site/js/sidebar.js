@@ -187,7 +187,7 @@ export class Sidebar {
           // Straße: Einträge je Haus, sobald das Datenpaket sie führt (Nachtrag zu B12), sonst nur die Schreibung im Buch.
           const zahl = !ergebnis.strasse || ergebnis.strasse.jeHaus ? anzahl(ergebnis.zaehler.get(id), "Eintrag", "Einträge") : "";
           return { adressId: id, titel: e.historisch ? heutigeAdresse(e) : id, untertitel: [zahl, e.historisch || ""].filter(Boolean).join(" · "), stufe: e.stufe || "unbekannt",
-                   farbe: g ? ergebnis.gruppen[g.gruppe].farbe : undefined, mehrfach: !!(g && g.mehrfach) }; });
+                   farbe: g ? ergebnis.gruppen[g.gruppe].farbe : undefined, nr: g ? g.gruppe + 1 : undefined, mehrfach: !!(g && g.mehrfach) }; });
     this._alleZeilen = zeilen; this._gezeigt = 0;
     html += `<div class="liste" id="liste"></div><button class="mehr" data-mehr="1" hidden>weitere 50</button>`;
     this.inhalt.innerHTML = html;

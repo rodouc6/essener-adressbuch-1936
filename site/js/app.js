@@ -420,7 +420,7 @@ async function klickPunkt(id, lngLat) {
     if (!eig || !eintraege) return;
     karte.setzeAuswahl(id);
     // Kompakt (zwei Zeilen je Teil) am Handy und bei wenig Höhe, z. B. Handy quer mit Sidebar (B52).
-    karte.zeigePopup(lngLat, popupHtml(eig, eintraege, mobil() || innerHeight < 600, zustand.ebene));
+    karte.zeigePopup(lngLat, popupHtml(eig, eintraege, mobil() || innerHeight < 600, zustand.ebene, ergebnis && ergebnis.gruppen));
     // B69: eigener Verlaufseintrag (gleiche URL), damit Browser-Zurück das Popup schließt statt die Seite zu verlassen;
     // ein weiteres Popup ersetzt das alte, ohne neuen Eintrag.
     if (!verlauf()._popup) { history.pushState({ _tiefe: (verlauf()._tiefe || 0) + 1, _popup: true }, "", location.href); popupEintrag = true; }

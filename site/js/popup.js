@@ -26,6 +26,13 @@ export function schriftFarbe(hintergrund) {
   return kontrast("#ffffff", hintergrund) >= kontrast(DUNKEL, hintergrund) ? "#fff" : DUNKEL;
 }
 
+// Gruppennummer des Vergleichs (B42): Ziffer im Farbpunkt, damit die Gruppe auch ohne Farbunterscheidung erkennbar bleibt —
+// gleich in Leiste, Trefferliste, Popup, Hausansicht, Themenbaum und Kartenlegende. i ist der Index (0–4).
+export function gruppenMarke(i, farbe) {
+  const hell = kontrast(farbe, "#ffffff") < 3 ? " hell" : "";   // helle Gruppenfarbe auf Weiß: dunkler Rand wie auf der Karte (B18)
+  return `<span class="gnr${hell}" style="background:${esc(farbe)};color:${schriftFarbe(farbe)}" title="Gruppe ${i + 1}">${i + 1}</span>`;
+}
+
 // Zahl mit Wort in Einzahl oder Mehrzahl (B12): „1 Eintrag“, „5 Einträge“.
 export function anzahl(n, einzahl, mehrzahl) { return `${n} ${Number(n) === 1 ? einzahl : mehrzahl}`; }
 
@@ -99,15 +106,18 @@ function vergleichKnopf(schluessel, name) { return `<button class="eiglink" data
 const eigKnopf = (name) => vergleichKnopf(`eig:${name}`, name);
 const normKnopf = (e) => e.beruf_norm && e.ohdab ? vergleichKnopf(`norm:${e.ohdab}`, e.beruf_norm) : esc(e.beruf_norm || "");
 
-export function popupZeile(e) {
+export function popupZeile(e, gruppen = null) {
   const z = popupZusatz(e);
   const name = e.teil === "II" && e.eigentuemer_kanon ? eigKnopf(e.eigentuemer_kanon) : esc(popupName(e));
-  return `<div class="z" data-eintrag="${esc(e.id)}"><b>${name}</b>${z ? ` <span class="n">· ${z}</span>` : ""}</div>`;
+  const g = gruppeFuerEintrag(e, gruppen);   // Eintrag einer Vergleichsgruppe: Gruppennummer vorn (B42)
+  return `<div class="z" data-eintrag="${esc(e.id)}">${g ? gruppenMarke(g.index, g.farbe) + " " : ""}<b>${name}</b>${z ? ` <span class="n">· ${z}</span>` : ""}</div>`;
 }
 
-function teilHtml(teil, liste, max, hervor) {
+function teilHtml(teil, liste, max, hervor, gruppen = null) {
   if (!liste.length) return "";
-  const zeilen = liste.slice(0, max).map(popupZeile);
+  // Einträge einer Vergleichsgruppe zuerst, damit ihre Nummer auch im kompakten Popup (zwei Zeilen je Teil) zu sehen ist
+  if (gruppen) liste = [...liste].sort((a, b) => (gruppeFuerEintrag(a, gruppen) ? 0 : 1) - (gruppeFuerEintrag(b, gruppen) ? 0 : 1));
+  const zeilen = liste.slice(0, max).map((e) => popupZeile(e, gruppen));
   const rest = liste.length - max;
   if (rest > 0) zeilen.push(`<div class="weitere">und ${rest} weitere ${rest === 1 ? "Zeile" : "Zeilen"}</div>`);
   const kopf = liste.length > 1 ? `${EBENEN[teil]} · ${liste.length}` : EBENEN[teil];
@@ -116,12 +126,13 @@ function teilHtml(teil, liste, max, hervor) {
 }
 
 // ebenen: aktive Ebenen der Karte; bei genau 1 oder 2 werden deren Teile hervorgehoben (§3).
-export function popupHtml(eig, eintraege, kompakt, ebenen = TEILE) {
+// gruppen: Gruppen des laufenden Vergleichs — deren Einträge tragen die Gruppennummer (B42).
+export function popupHtml(eig, eintraege, kompakt, ebenen = TEILE, gruppen = null) {
   const max = kompakt ? 2 : 4;
   const hervor = new Set(ebenen.length >= 1 && ebenen.length <= 2 ? ebenen : []);
   const praez = PRAEZ_KURZ[eig.stufe] ? `<span class="praez-${esc(eig.stufe)}">${PRAEZ_KURZ[eig.stufe]}</span>` : "";
   const kenn = [praez, esc(zaehlerText(eig))].filter(Boolean).join(" · ");
-  const teile = TEILE.map((t) => teilHtml(t, eintraege.filter((e) => e.teil === t), max, hervor.has(t))).join("");
+  const teile = TEILE.map((t) => teilHtml(t, eintraege.filter((e) => e.teil === t), max, hervor.has(t), gruppen)).join("");
   return `<div class="popup-kopf"><b>${esc(heutigeAdresse(eig))}</b>` +
     (eig.strasse_heute ? `<div class="hist">${esc(eig.historisch)} im Adressbuch</div>` : "") +
     `<div class="kennzeile">${kenn}</div></div>${teile}` +
@@ -155,7 +166,7 @@ function eintragHtml(e, faksimile, gruppen = null) {
     .filter(([, w]) => w).map(([k, w, roh]) => `<div><span class="k">${k}</span> ${roh ? w : esc(w)}</div>`).join("");
   const flags = (e.flags || []).map((f) => `<div class="flag">${esc(FLAGTEXT[f] || f)}</div>`).join("");
   const g = gruppeFuerEintrag(e, gruppen);
-  const kopf = g ? `<div class="eintrag hervor" id="e-${esc(e.id)}" style="--f:${esc(g.farbe)}"><div class="ename">${nameZeile(e, false)}<span class="etikett" style="background:${esc(g.farbe)};color:${schriftFarbe(g.farbe)}">${esc(g.name)}</span></div>`
+  const kopf = g ? `<div class="eintrag hervor" id="e-${esc(e.id)}" style="--f:${esc(g.farbe)}"><div class="ename">${nameZeile(e, false)}<span class="etikett" style="background:${esc(g.farbe)};color:${schriftFarbe(g.farbe)}">${g.index + 1} · ${esc(g.name)}</span></div>`
                  : `<div class="eintrag" id="e-${esc(e.id)}"><div class="ename">${nameZeile(e, false)}</div>`;
   return kopf + `${felder}${flags}` +
     quelleHtml(e.seite, faksimile ? faksimile[e.seite] : null) + `</div>`;
@@ -194,7 +205,7 @@ export function trefferzeileHtml(t) {
   // t = { adressId, titel, untertitel, stufe, n, eintragId?, teil?, farbe?, mehrfach? } — farbe/mehrfach beim Eigentümer-Vergleich
   const kennText = t.stufe === "stadtplan" ? "Stadtplan 1935" : t.stufe === "unbekannt" ? "Präzision unbekannt" : "nur Straße";
   const kenn = t.stufe === "haus" ? "" : `<span class="kenn">${kennText}</span>`;
-  const punkt = t.farbe ? `<span class="punkt" style="background:${esc(t.farbe)}"></span>` : "";
+  const punkt = t.farbe && t.nr ? gruppenMarke(t.nr - 1, t.farbe) + " " : t.farbe ? `<span class="punkt" style="background:${esc(t.farbe)}"></span>` : "";
   // Buchteil je Personenzeile (B01): bei H–J stammen die Treffer aus Teil II/III — das soll man der Liste ansehen.
   const teil = EBENEN[t.teil] ? `<span class="buchteil" style="--f:${FARBEN[t.teil]}">${EBENEN[t.teil]}</span>` : "";
   return `<div class="treffer${t.mehrfach ? " mehrfach" : ""}" data-adresse="${esc(t.adressId)}"${t.eintragId ? ` data-eintrag="${esc(t.eintragId)}"` : ""}>` +

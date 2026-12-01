@@ -1,5 +1,5 @@
 // Eigentümer-Vergleich (Spec 2026-09-29 §5/§6): reine Hilfsfunktionen ohne DOM und Karte.
-import { esc, anzahl } from "./popup.js";
+import { esc, anzahl, gruppenMarke } from "./popup.js";
 import { schluessel } from "./zustand.js";
 
 // Grundgesamtheit je Schlüsseltyp (Spec Themenbaum §3): steht unter der Vergleichsleiste, nicht im Popup.
@@ -48,11 +48,11 @@ export function verteilung(adressIds, zaehler, eig, n = 3) {
 }
 
 export function vergleichsleisteHtml(gruppen, eig) {
-  const zeilen = gruppen.map((g) => {
+  const zeilen = gruppen.map((g, i) => {
     const eintraege = [...g.zaehler.values()].reduce((a, b) => a + b, 0);
     const top = verteilung(g.adressIds, g.zaehler, eig).map(([s, n]) => `${esc(s)} ${n}`).join(" · ");
     const titel = schluessel(g.schluessel || "").typ === "norm" ? ` title="${esc(g.schluessel)}"` : "";
-    return `<div class="zeile"><span class="punkt" style="background:${esc(g.farbe)}"></span> <b${titel}>${esc(g.name)}</b> <small>${anzahl(g.adressIds.length, "Haus", "Häuser")} · ${anzahl(eintraege, "Eintrag", "Einträge")}</small>` +
+    return `<div class="zeile">${gruppenMarke(i, g.farbe)} <b${titel}>${esc(g.name)}</b> <small>${anzahl(g.adressIds.length, "Haus", "Häuser")} · ${anzahl(eintraege, "Eintrag", "Einträge")}</small>` +
       (top ? `<small class="orte">${top}</small>` : "") +
       `<button class="weg" data-weg="${esc(g.schluessel)}" title="${esc(g.name)} entfernen">×</button></div>`;
   });

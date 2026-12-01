@@ -219,7 +219,7 @@ test("hausHtml mit Gruppen: Treffer-Einträge tragen Balken in Gruppenfarbe und 
     { id: "3", teil: "II", seite: "II-1", name: "Zeche Zollverein", vorname: "", eigentuemer: "Eigentümer", eigentuemer_kanon: "Zeche Zollverein", kategorie: "bergbau", flags: [], merkmale: [] },
   ];
   const h = hausHtml(EIG, e, null, "alle", GR);
-  assert.match(h, /<div class="eintrag hervor" id="e-2" style="--f:#2563eb"><div class="ename"><b>Sepeur, W\.<\/b><span class="etikett" style="background:#2563eb;color:#fff">Bergmann<\/span><\/div>/);
+  assert.match(h, /<div class="eintrag hervor" id="e-2" style="--f:#2563eb"><div class="ename"><b>Sepeur, W\.<\/b><span class="etikett" style="background:#2563eb;color:#fff">2 · Bergmann<\/span><\/div>/);
   assert.match(h, /<div class="eintrag hervor" id="e-3" style="--f:#dc2626">/);
   assert.match(h, /<div class="eintrag" id="e-1">/);
   assert.doesNotMatch(hausHtml(EIG, e, null, "alle"), /hervor|etikett/);
@@ -243,4 +243,21 @@ test("schriftFarbe wählt je Füllfarbe die Schrift mit mindestens 4,5:1 (B62)",
   }
   assert.equal(schriftFarbe("#f59e0b"), "#1f2328"); assert.equal(schriftFarbe("#2563eb"), "#fff");
   assert.equal(schriftFarbe("kein Hex"), "#fff");
+});
+
+test("Gruppennummer (B42): Ziffer im Farbpunkt in Popup-Zeile, Trefferliste und Hausansicht-Etikett; helle Farbe mit Rand", async () => {
+  const { gruppenMarke, schriftFarbe, kontrast } = await import("../js/popup.js");
+  const { FARBEN } = await import("../js/konfig.js");
+  assert.equal(gruppenMarke(0, "#882255"), '<span class="gnr" style="background:#882255;color:#fff" title="Gruppe 1">1</span>');
+  assert.match(gruppenMarke(4, "#e69f00"), /class="gnr hell"[^>]*color:#1f2328[^>]*>5</);
+  for (const f of FARBEN.gruppen) assert.ok(kontrast(schriftFarbe(f), f) >= 4.5, f);   // Ziffer lesbar (4,5:1)
+  const G = [{ schluessel: "eig:Zeche Zollverein", name: "Zeche Zollverein", farbe: "#882255" }];
+  const e = { id: "3", teil: "II", seite: "II-1", eigentuemer_kanon: "Zeche Zollverein", kategorie: "bergbau", flags: [], merkmale: [] };
+  assert.match(popupZeile(e, G), /^<div class="z" data-eintrag="3"><span class="gnr"[^>]*>1<\/span> <b>/);
+  assert.doesNotMatch(popupZeile(e), /gnr/);
+  assert.match(trefferzeileHtml({ adressId: "a", titel: "x", untertitel: "", stufe: "haus", farbe: "#56b4e9", nr: 2 }), /<span class="gnr hell"[^>]*>2<\/span> <b>x<\/b>/);
+  // Popup kompakt (2 Zeilen je Teil): der Gruppeneintrag rückt nach vorn
+  const viele = [1, 2, 3].map((i) => ({ id: `p${i}`, teil: "II", seite: "II-1", firma: `F${i}`, flags: [], merkmale: [] }));
+  const h = popupHtml({ id: "a", stufe: "haus", historisch: "X 1", strasse_heute: "X", hausnr: "1", n_I: 0, n_II: 4, n_III: 0 }, [...viele, e], true, ["II"], G);
+  assert.ok(h.indexOf('data-eintrag="3"') > 0 && h.indexOf('data-eintrag="3"') < h.indexOf('data-eintrag="p1"'));
 });
