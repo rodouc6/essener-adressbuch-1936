@@ -443,7 +443,20 @@ sidebar.suche.addEventListener("input", () => {
   }, 120);
 });
 sidebar.suche.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { verwirfVorschlaege(); sucheAusText(sidebar.suche.value.trim()); } });
-document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") schliesseFeld(); });
+// Escape (B38) schließt der Reihe nach: offene Vorschläge (Suchbegriff bleibt stehen), sonst das Popup (Fokus zurück auf
+// die Karte, falls er im Popup lag), sonst das Ebenenfeld. preventDefault verhindert, dass das Suchfeld (type=search)
+// dabei geleert wird; ist nichts offen, bleibt das gewohnte Leeren erhalten.
+document.addEventListener("keydown", (ev) => {
+  if (ev.key !== "Escape") return;
+  if (!sidebar.vorschlaegeEl.hidden) { ev.preventDefault(); verwirfVorschlaege(); return; }
+  if (karte.popup.isOpen()) {
+    const imPopup = karte.popup.getElement().contains(document.activeElement);
+    ev.preventDefault(); karte.schliessePopup();
+    if (imPopup) karte.map.getCanvas().focus();
+    return;
+  }
+  schliesseFeld();
+});
 document.getElementById("karte").addEventListener("click", schliesseFeld, true);   // #steuerung liegt neben #karte, nicht darin
 document.getElementById("suche-leeren").addEventListener("click", () => { sidebar.suche.value = ""; auswahl = null; setzeZustand({ q: "", id: "", beruf: "", vergleich: [] }, true, true); sucheAusfuehren(); });
 document.addEventListener("click", (ev) => { if (!ev.target.closest(".suchfeld")) sidebar.setzeVorschlaege(null); });
