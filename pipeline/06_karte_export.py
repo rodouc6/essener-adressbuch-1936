@@ -2,6 +2,9 @@
 
 Aufruf: python3 pipeline/06_karte_export.py [--ohne-kacheln]
 Voraussetzung: Stufen 01–05 gelaufen (build/eintraege.csv), tippecanoe installiert.
+
+Schreibt außerdem build/haus_zuordnung.csv (adress_id, haus_id, regel): welche Adressen nach der Regel in
+pipeline/lib/haeuser.py ein Haus sind (B37). Alle Häuser, Zählungen und Links des Datenpakets rechnen mit haus_id.
 """
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -11,8 +14,9 @@ import json
 import shutil
 
 from pipeline.lib.berufe import lade_ohdab
-from pipeline.lib.io import lies_csv, projektwurzel
-from pipeline.lib.karte_export import schreibe_paket
+from pipeline.lib.haeuser import haus_ids, haus_zuordnung, zaehle
+from pipeline.lib.io import lies_csv, projektwurzel, schreib_csv
+from pipeline.lib.karte_export import adress_id, schreibe_paket
 from pipeline.lib.merkmale import lade_regeln
 from pipeline.lib.stadtteile import lade_stadtteile
 
@@ -52,9 +56,16 @@ ziel = W / "site" / "daten"
 # Alte Scherben und Indexdateien entfernen, damit keine verwaisten Dateien bleiben.
 for unter in ("haus", "suche", "adressen", "adressen_kurz", "themen", "ebenen", "layout", "perspektiven", "herkunft"):
     shutil.rmtree(ziel / unter, ignore_errors=True)
-k = schreibe_paket(ziel, lies_csv(W / "build" / "eintraege.csv"), lade_regeln(W / "kuratierung" / "merkmale"),
+eintraege = lies_csv(W / "build" / "eintraege.csv")
+# Hauskennung (B37): Schreibvarianten derselben Hausadresse sind ein Haus. Später hängt hier die Handentscheidung
+# kuratierung/haus_zusammenfuehrung.csv ein (docs/pipeline.md, Abschnitt Stufe 06).
+zuordnung = haus_zuordnung(eintraege, adress_id)
+schreib_csv(W / "build" / "haus_zuordnung.csv", zuordnung, ["adress_id", "haus_id", "regel"])
+print("Hauskennung:", json.dumps(zaehle(zuordnung), ensure_ascii=False), file=sys.stderr)
+k = schreibe_paket(ziel, eintraege, lade_regeln(W / "kuratierung" / "merkmale"),
                    zechen, datetime.date.today().isoformat(), kacheln=kacheln, faksimile=faksimile, beispiele=beispiele,
                    themen=W / "kuratierung" / "themen", eigentuemer=eigentuemer, berufe=berufe, ohdab=ohdab,
                    hauptgruppen=hauptgruppen, gewerbe=gewerbe, osm_linien=osm_linien, stadtteile=stadtteile,
-                   perspektiven=W / "kuratierung" / "perspektiven", bergbau=bergbau)
+                   perspektiven=W / "kuratierung" / "perspektiven", bergbau=bergbau,
+                   haus_ids=haus_ids(zuordnung))
 print(json.dumps(k, ensure_ascii=False, indent=1))

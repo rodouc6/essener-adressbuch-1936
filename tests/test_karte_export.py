@@ -1182,3 +1182,82 @@ def test_adressen_voll_ab_in_konfig_gleich_hoechster_kachelstufe():
     befehl = tippecanoe_befehl(pathlib.Path("aus"), pathlib.Path("aus/adressen.pmtiles"))
     max_zoom = int(next(a for a in befehl if a.startswith("--maximum-zoom=")).split("=")[1])
     assert voll_ab == max_zoom
+
+
+# ---- Hauskennung (B37): zusammengeführte Häuser im Datenpaket ----
+
+def _zwei_schreibungen():
+    """Ein Haus, zweimal geschrieben: drei Einträge unter „Grenzstr. 25“ (Teil I), einer unter „Grenzstraße 25“ (Teil II)."""
+    e = [_v(id="1", lastname="Sepeur"), _v(id="2", lastname="Adam"), _v(id="3", lastname="Kunz"),
+         _v(id="4", lastname="", teil="II", strasse_roh="Grenzstraße", Firmenname="Zeche Zollverein")]
+    from pipeline.lib.haeuser import haus_ids, haus_zuordnung
+    return e, haus_ids(haus_zuordnung(e, adress_id))
+
+
+def test_gruppiere_fuehrt_schreibvarianten_zu_einem_haus():
+    e, ids = _zwei_schreibungen()
+    alt, neu = adress_id(e[3]), adress_id(e[0])
+    assert ids[alt] == neu and ids[neu] == neu          # haus_id = Adresse mit den meisten Einträgen
+    assert len(gruppiere(e, REGELN)) == 2               # ohne Zuordnung wie bisher zwei Adressen
+    adressen = gruppiere(e, REGELN, haus_ids=ids)
+    assert list(adressen) == [neu]
+    a = adressen[neu]
+    assert a["id"] == neu and len(a["eintraege"]) == 4
+    # häufigste Schreibung zuerst, Vorort einmal am Ende
+    assert a["historisch"] == "Grenzstr. 25 / Grenzstraße 25, Katernberg"
+    kurz = {e["id"]: eintrag_kurz(e, e["_merkmale"]) for e in a["eintraege"]}
+    assert kurz["4"]["schreibung"] == "Grenzstraße 25, Katernberg" and kurz["1"]["schreibung"] == "Grenzstr. 25, Katernberg"
+    p = punkt_feature(a)["properties"]
+    assert p["n_I"] == 3 and p["n_II"] == 1
+
+
+def test_haus_mit_einer_schreibung_bleibt_ohne_vermerk():
+    e = [_v(id="1"), _v(id="2", vorort_angenommen="ja")]      # nur ein interner Vermerk weicht ab
+    from pipeline.lib.haeuser import haus_ids, haus_zuordnung
+    adressen = gruppiere(e, REGELN, haus_ids=haus_ids(haus_zuordnung(e, adress_id)))
+    (a,) = adressen.values()
+    assert a["historisch"] == "Grenzstr. 25, Katernberg"
+    assert all("schreibung" not in eintrag_kurz(x, x["_merkmale"]) for x in a["eintraege"])
+
+
+def test_historisch_zusammen():
+    from pipeline.lib.karte_export import historisch_zusammen
+    assert historisch_zusammen(["Alfredstr. 48", "Alfredstraße 48"]) == "Alfredstr. 48 / Alfredstraße 48"
+    assert historisch_zusammen(["Hauptstr. 5, Kray", "Hauptstraße 5, Kray"], "Kray") == "Hauptstr. 5 / Hauptstraße 5, Kray"
+
+
+def test_hausscherben_tragen_aliase_der_alten_ids():
+    e, ids = _zwei_schreibungen()
+    alt, neu = adress_id(e[3]), adress_id(e[0])
+    s = baue_scherben(gruppiere(e, REGELN, haus_ids=ids), ids)
+    assert s[scherbe(alt)][alt] == neu                  # alte ID → Haus-ID (String statt Liste)
+    assert sorted(x["id"] for x in s[scherbe(neu)][neu]) == ["1", "2", "3", "4"]
+
+
+def test_strassenindex_fuehrt_haus_unter_jeder_schreibung():
+    e, ids = _zwei_schreibungen()
+    neu = adress_id(e[0])
+    idx = {(g["name"], g["art"]): g for g in baue_strassenindex(gruppiere(e, REGELN, haus_ids=ids))}
+    assert idx[("Grenzstr.", "1936")]["adressen_n"] == 1 and idx[("Grenzstraße", "1936")]["adressen_n"] == 1
+    assert idx[("Lattenkamp", "heute")]["zeilen"] == 4
+    sch = baue_strassenscherben(gruppiere(e, REGELN, haus_ids=ids))
+    assert sch[praefix2("Grenzstraße")]["Grenzstraße|1936|Katernberg"] == [[neu, 4]]
+
+
+def test_startseite_beispiel_mit_alter_id_und_eigener_schreibung():
+    e, ids = _zwei_schreibungen()
+    alt, neu = adress_id(e[3]), adress_id(e[0])
+    adressen = gruppiere(e, REGELN, haus_ids=ids)
+    b = startseite_beispiele([dict(adress_id=alt, eintrag_id="4")], adressen, ids)
+    assert b[0]["id"] == neu and b[0]["untertitel"] == "Eigentümer · Grenzstraße 25, Katernberg"
+
+
+def test_paket_mit_hauskennung(tmp_path):
+    e, ids = _zwei_schreibungen()
+    k = schreibe_paket(tmp_path, e, REGELN, [], "2026-12-02", kacheln=False, haus_ids=ids)
+    assert k["adressen"] == 1 and k["eintraege"] == 4
+    alt, neu = adress_id(e[3]), adress_id(e[0])
+    haus = json.loads((tmp_path / "haus" / f"{scherbe(alt)}.json").read_text())
+    assert haus[alt] == neu
+    kurz = json.loads((tmp_path / "adressen_kurz" / f"{scherbe(neu)}.json").read_text())
+    assert list(kurz) == [neu] and kurz[neu][6] == "Grenzstr. 25 / Grenzstraße 25, Katernberg"

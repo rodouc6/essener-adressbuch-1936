@@ -76,6 +76,20 @@ def _historisch(e: dict) -> str:
     return f"{kopf}, {e['Vorort']}" if e.get("Vorort") else kopf
 
 
+def _schreibungen(eintraege: list[dict]) -> list[str]:
+    """Verschiedene Buchschreibungen (_historisch) der Einträge eines Hauses, häufigste zuerst, bei Gleichstand alphabetisch."""
+    n = Counter(_historisch(e) for e in eintraege)
+    return sorted(n, key=lambda s: (-n[s], s))
+
+
+def historisch_zusammen(schreibungen: list[str], vorort: str = "") -> str:
+    """Buchschreibung eines Hauses mit mehreren Schreibungen (B37): „Alfredstr. 48 / Alfredstraße 48“; ein gemeinsamer
+    Vorort steht einmal am Ende („Hauptstr. 5 / Hauptstraße 5, Kray“)."""
+    if vorort and all(s.endswith(f", {vorort}") for s in schreibungen):
+        return " / ".join(s[: -len(vorort) - 2] for s in schreibungen) + f", {vorort}"
+    return " / ".join(schreibungen)
+
+
 def _stufe(e: dict) -> str:
     return "stadtplan" if e.get("herkunft") == "stadtplan_1935" else e["stufe"]
 
@@ -193,13 +207,18 @@ def _besitz_aus_spanne(a: dict, spannen: dict[str, list[dict]]) -> None:
 def gruppiere(eintraege: list[dict], regeln: list[Regel], eigentuemer: dict[str, dict] | None = None,
              berufe: dict[str, dict] | None = None, ohdab: dict[str, dict] | None = None,
              gewerbe: dict[str, dict] | None = None, stadtteile: "Stadtteile | None" = None,
-             bergbau: dict[str, str] | None = None) -> dict[str, dict]:
+             bergbau: dict[str, str] | None = None, haus_ids: dict[str, str] | None = None) -> dict[str, dict]:
     """Verortete Einträge je Adresse bündeln; Einträge sortiert, Merkmale, (Teil II) geprüfter Eigentümer,
     Berufszuordnung (mit OhdAB-Hauptgruppe als `gruppe`, Spec §5.2) und Gewerbezuordnung (Teil III) angehängt; `besitz` je Adresse =
     Kategorie | gemischt | ungeprueft (Spec §6.1), `niveau`/`n_niveau` je Adresse aus den Berufszuordnungen
     (Spec §6.2). `stadtteil` ist der Polygontreffer aus `stadtteile.zuordnen` (heutige Grenzen), sonst der
-    bisherige Straßen-Stadtteil; `stadtteil_quelle` sagt, welcher Fall zutraf (Spec §5.4a)."""
+    bisherige Straßen-Stadtteil; `stadtteil_quelle` sagt, welcher Fall zutraf (Spec §5.4a).
+
+    `haus_ids` (adress_id → haus_id, pipeline.lib.haeuser, B37): Adressen mit derselben haus_id werden ein Haus mit
+    dieser ID; fehlt eine Adresse darin, ist haus_id = adress_id. Hat ein Haus danach mehrere Buchschreibungen, nennt
+    `historisch` alle (historisch_zusammen) und jeder Eintrag trägt seine eigene in `_schreibung`."""
     adressen: dict[str, dict] = {}
+    haus_ids = haus_ids or {}
     eigentuemer = eigentuemer or {}
     berufe = berufe or {}
     ohdab = ohdab or {}
@@ -207,6 +226,7 @@ def gruppiere(eintraege: list[dict], regeln: list[Regel], eigentuemer: dict[str,
         if e.get("stufe") not in VERORTET or not e.get("lat") or not e.get("lon"):
             continue
         aid = adress_id(e)
+        aid = haus_ids.get(aid, aid)
         a = adressen.get(aid)
         if a is None:
             strassen_st = e.get("stadtteil", "") or e.get("Vorort", "")
@@ -239,6 +259,11 @@ def gruppiere(eintraege: list[dict], regeln: list[Regel], eigentuemer: dict[str,
         a["eintraege"].append(e)
     for a in adressen.values():
         a["eintraege"] = sortiere_eintraege(a["eintraege"])
+        schreibungen = _schreibungen(a["eintraege"])
+        if len(schreibungen) > 1:      # zusammengeführtes Haus (B37): jede Schreibung bleibt sichtbar
+            a["historisch"] = historisch_zusammen(schreibungen, a["eintraege"][0].get("Vorort", ""))
+            for e in a["eintraege"]:
+                e["_schreibung"] = _historisch(e)
         a["besitz"], a["besitz_pruefung"] = _besitz(a["eintraege"])
         a["besitz_quelle"] = "eintrag" if a["besitz"] != "ungeprueft" else ""
         a["besitz_spanne"] = ""
@@ -331,13 +356,22 @@ def eintrag_kurz(e: dict, merkmale: list[str]) -> dict:
                 niveau=b.get("niveau", ""), status=b.get("status", ""), gattung=b.get("gattung", ""),
                 stellung=b.get("stellung", ""), stellung_quelle=b.get("stellung_quelle", ""), gruppe=b.get("gruppe", ""), rubrik=g.get("rubrik", ""),
                 gewerbe_gruppe=g.get("gruppe", ""), gewerbe_art=g.get("art", ""), gewerbe_quelle=g.get("quelle", ""),
-                flags=[f for f in FLAGS if e.get(f) == "ja"], merkmale=list(merkmale))
+                flags=[f for f in FLAGS if e.get(f) == "ja"], merkmale=list(merkmale),
+                # Buchschreibung des Eintrags, nur in Häusern mit mehreren Schreibungen (B37)
+                **({"schreibung": e["_schreibung"]} if e.get("_schreibung") else {}))
 
 
-def baue_scherben(adressen: dict[str, dict]) -> dict[str, dict[str, list[dict]]]:
-    scherben: dict[str, dict[str, list[dict]]] = defaultdict(dict)
+def baue_scherben(adressen: dict[str, dict], haus_ids: dict[str, str] | None = None) -> dict[str, dict[str, list[dict] | str]]:
+    """Hausscherben: Scherbe → Haus-ID → Einträge. Dazu je Adress-ID, die in einem zusammengeführten Haus aufgegangen ist
+    (haus_ids, B37), ein Alias in der Scherbe der alten ID: alte ID → Haus-ID (ein String statt einer Liste), damit alte
+    Links (karte.html?id=…) das Haus weiter öffnen."""
+    scherben: dict[str, dict[str, list[dict] | str]] = defaultdict(dict)
     for aid, a in adressen.items():
         scherben[scherbe(aid)][aid] = [eintrag_kurz(e, e["_merkmale"]) for e in a["eintraege"]]
+    for alt, neu in sorted((haus_ids or {}).items()):
+        if alt != neu and neu in adressen:
+            assert alt not in scherben[scherbe(alt)], f"Alias {alt} überdeckt ein Haus"
+            scherben[scherbe(alt)][alt] = neu
     return dict(scherben)
 
 
@@ -434,10 +468,10 @@ def _strassengruppen(adressen: dict[str, dict]) -> dict[tuple, dict]:
         n = len(a["eintraege"])
         ort = a["stadtteil"]
         paare = [(a["strasse_heute"], "heute", ort)] if a["strasse_heute"] else []
-        roh = a["eintraege"][0].get("strasse_roh", "")
-        vorort = a["eintraege"][0].get("Vorort", "") or ort
-        if roh:
-            paare.append((roh, "1936", vorort))
+        # 1936: jede Buchschreibung des Hauses (zusammengeführte Häuser, B37, stehen unter jeder ihrer Schreibungen)
+        for roh, vorort in dict.fromkeys((e.get("strasse_roh", ""), e.get("Vorort", "")) for e in a["eintraege"]):
+            if roh:
+                paare.append((roh, "1936", vorort or ort))
         for name, art, o in paare:
             g = gruppen.setdefault((name, art, o), dict(schluessel=falte(name), name=name, art=art, ort=o,
                                                         zeilen=0, adressen=[], heute=Counter()))
@@ -1053,13 +1087,16 @@ def faksimile_tabelle(zeilen: list[dict]) -> dict[str, int]:
     return {z["seite"]: int(z["bild"]) for z in zeilen if z.get("seite") and z.get("bild")}
 
 
-def startseite_beispiele(zeilen: list[dict], adressen: dict[str, dict]) -> list[dict]:
+def startseite_beispiele(zeilen: list[dict], adressen: dict[str, dict], haus_ids: dict[str, str] | None = None) -> list[dict]:
     """Beispielpunkte der Startseite aus kuratierung/startseite_beispiele.csv (adress_id, eintrag_id):
     nur hausgenau verortete Adressen, Reihenfolge wie in der Tabelle; unbekannte IDs fallen weg
-    (Precision first — kein Beispiel ohne belastbaren Punkt)."""
+    (Precision first — kein Beispiel ohne belastbaren Punkt). Eine Adress-ID eines zusammengeführten Hauses
+    führt über haus_ids zum Haus (B37)."""
     beispiele = []
+    haus_ids = haus_ids or {}
     for z in zeilen:
-        a = adressen.get(z.get("adress_id", ""))
+        aid = z.get("adress_id", "")
+        a = adressen.get(haus_ids.get(aid, aid))
         if not a or a["stufe"] != "haus":
             continue
         e = next((x for x in a["eintraege"] if x["id"] == z.get("eintrag_id")), None)
@@ -1071,7 +1108,7 @@ def startseite_beispiele(zeilen: list[dict], adressen: dict[str, dict]) -> list[
         titel = (k["firma"] or person) if k["teil"] in ("II", "III") else person
         rolle = (k["eigentuemer"] or "Eigentümer") if k["teil"] == "II" else ", ".join(x for x in (k["beruf"], k["stand"]) if x)
         beispiele.append(dict(id=a["id"], e=k["id"], lat=a["lat"], lon=a["lon"], titel=titel,
-                              untertitel=" · ".join(x for x in (rolle, a["historisch"]) if x)))
+                              untertitel=" · ".join(x for x in (rolle, e.get("_schreibung") or a["historisch"]) if x)))
     return beispiele
 
 
@@ -1172,8 +1209,9 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
                    ohdab: dict[str, dict] | None = None, hauptgruppen: list[dict] | None = None,
                    gewerbe: list[dict] | None = None, osm_linien: dict | None = None,
                    stadtteile: "Stadtteile | None" = None, perspektiven: Path | None = None,
-                   bergbau: list[dict] | None = None) -> dict:
-    """Schreibt das komplette Datenpaket nach `ausgabe` (site/daten) und gibt die Kennzahlen zurück."""
+                   bergbau: list[dict] | None = None, haus_ids: dict[str, str] | None = None) -> dict:
+    """Schreibt das komplette Datenpaket nach `ausgabe` (site/daten) und gibt die Kennzahlen zurück.
+    `haus_ids`: adress_id → haus_id (pipeline.lib.haeuser, B37); alles, was Häuser bildet oder zählt, rechnet damit."""
     ausgabe = Path(ausgabe)
     hg = lade_hauptgruppen(hauptgruppen or [])
     if ohdab:
@@ -1189,8 +1227,8 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
             raise ValueError(f"kuratierung/merkmale/bergbau.csv: Norm nicht in berufe.csv: {fehlt}")
     adressen = gruppiere(eintraege, regeln, lade_kuratierung(eigentuemer or []),
                          berufe=lade_berufe(berufe or []), ohdab=ohdab or {}, gewerbe=lade_gewerbe(gewerbe or []),
-                         stadtteile=stadtteile, bergbau=bb_tabelle)
-    _json(ausgabe / "startseite.json", startseite_beispiele(beispiele or [], adressen))
+                         stadtteile=stadtteile, bergbau=bb_tabelle, haus_ids=haus_ids)
+    _json(ausgabe / "startseite.json", startseite_beispiele(beispiele or [], adressen, haus_ids))
     geo = {"type": "FeatureCollection", "features": [punkt_feature(a) for a in adressen.values()]}
     _json(ausgabe / "adressen.geojson", geo)
     if themen is not None:
@@ -1203,7 +1241,7 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
         _json(ausgabe / "stadtteile.geojson", stadtteile.geojson())
     if kacheln:
         subprocess.run(tippecanoe_befehl(ausgabe, ausgabe / "adressen.pmtiles"), check=True)
-    for name, inhalt in baue_scherben(adressen).items():
+    for name, inhalt in baue_scherben(adressen, haus_ids).items():
         _json(ausgabe / "haus" / f"{name}.json", inhalt)
     for name, inhalt in baue_adressscherben(adressen).items():
         _json(ausgabe / "adressen" / f"{name}.json", inhalt)
