@@ -5,7 +5,7 @@ import { ansichtTitel } from "./ansicht_farben.js";
 import { nennerText } from "./formen/skalen.js";
 import { vergleichsleisteHtml, gruppenZuordnung } from "./vergleich.js";
 import { gefiltert, filterText } from "./trefferfilter.js";
-import { STANDARD } from "./zustand.js";
+import { STANDARD, schreibeZustand } from "./zustand.js";
 import { baumHtml, kopfHtml } from "./themenbaum.js";
 import { LUECKE_KURZ, lueckeHinweisHtml } from "./luecke.js";
 import { naechsteStufe, stufeFuerTaste, stufeNachZug, stufenHoehen, griffBeschriftung } from "./blatt.js";
@@ -46,7 +46,14 @@ export class Sidebar {
     // (app.js verwirft dabei auch einen noch laufenden Abruf); der Knopf „Suche leeren“ und der Griff des Blatts (B50) nicht.
     this.combobox = new Combobox(this.suche, this.vorschlaegeEl, {
       schliesse: () => (this.a.onVorschlaegeZu ? this.a.onVorschlaegeZu() : this.setzeVorschlaege(null)),
-      bleibtOffen: (z) => !!z.closest(".suchfeld, .griff"),
+      bleibtOffen: (z) => !!z.closest(".griff"),
+    });
+    // Sprunglink „Zur Trefferliste“ hinter dem Suchfeld (B59): erspart die Tab-Schritte über Buchteile, Themen, Filter und CSV.
+    this.sprung = el.querySelector("#zur-liste");
+    if (this.sprung) this.sprung.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      const z = this.inhalt.querySelector("#liste .treffer");
+      if (z) z.focus();
     });
     this.stadtteile = []; this.berufe = [];
     this.baumZustand = { offen: null, alle: null };   // Klappzustand des Themenbaums — nicht in der URL (Spec Themenbaum §2)
@@ -119,6 +126,10 @@ export class Sidebar {
     g.addEventListener("pointerup", ende);
     g.addEventListener("pointercancel", ende);
   }
+  // Link einer Trefferzeile (B59): derselbe Kartenzustand mit dieser Hausansicht — teilbar und mit Strg+Klick in neuem Tab.
+  _zeilenLink(z, adressId, eintragId) { return `karte.html?${schreibeZustand({ ...z, id: eintragId ? `${adressId}.${eintragId}` : adressId })}`; }
+  _zeigeSprung(an) { if (this.sprung) this.sprung.hidden = !an; }
+
   setzeFilteroptionen(stadtteile, berufe) { this.stadtteile = stadtteile || []; this.berufe = berufe || []; }
 
   // plus: mindestens ein Eigentümer ist gewählt — Eigentümer-Vorschläge fügen dann hinzu statt zu ersetzen (Spec 2026-09-29 §6).
@@ -163,6 +174,7 @@ export class Sidebar {
   // Ladehinweis an Stelle des Inhalts (B32, B63): sofort sichtbar, bis der neue Inhalt steht — statt den alten Inhalt (etwa den
   // Starttext) während des Ladens stehen zu lassen. Vorgelesen über die eine Statusregion (B61), nicht als eigene Live-Region.
   zeigeLaden(text) {
+    this._zeigeSprung(false);
     this.inhalt.innerHTML = `<div class="hinweis laden">${esc(text)}</div>`;
     this._ansage(text);
   }
@@ -178,6 +190,7 @@ export class Sidebar {
 
   zeigeSuche(z) {
     this._setzeFilterStand(z);
+    this._zeigeSprung(false);
     this.pills.innerHTML = this._pillsHtml(z);
     this.inhalt.innerHTML = this._stadtteilHtml(z) + this._filterHtml(z) +
       `<div class="hinweis">Tippe einen Namen, eine Straße, eine Firma, einen Beruf oder eine Gewerberubrik. ${esc(LUECKE_KURZ)}</div>`;
@@ -218,21 +231,23 @@ export class Sidebar {
     // Hausnummernsuche (B03): Hinweis über der Straßenliste, ggf. mit den nächsten Nummern als wählbaren Zeilen.
     if (ergebnis.vorab) html += `<div class="hinweis warn vorab">${esc(ergebnis.vorab.text)}</div>` + (ergebnis.vorab.ids || []).map((id) => {
       const e = eig.get(id) || {};
-      return trefferzeileHtml({ adressId: id, titel: e.historisch ? heutigeAdresse(e) : id, untertitel: [ergebnis.zaehler.has(id) && ergebnis.strasse && ergebnis.strasse.jeHaus ? anzahl(ergebnis.zaehler.get(id), "Eintrag", "Einträge") : "", e.historisch || ""].filter(Boolean).join(" · "), stufe: e.stufe || "unbekannt" });
+      return trefferzeileHtml({ adressId: id, titel: e.historisch ? heutigeAdresse(e) : id, untertitel: [ergebnis.zaehler.has(id) && ergebnis.strasse && ergebnis.strasse.jeHaus ? anzahl(ergebnis.zaehler.get(id), "Eintrag", "Einträge") : "", e.historisch || ""].filter(Boolean).join(" · "), stufe: e.stufe || "unbekannt", href: this._zeilenLink(z, id) });
     }).join("");
     const ids = zuordnung ? [...ergebnis.adressIds].sort((a, b) => zuordnung.get(a).gruppe - zuordnung.get(b).gruppe) : ergebnis.adressIds;
     const zeilen = ergebnis.personen
-      ? ergebnis.personen.map((p) => ({ adressId: p.adressId, eintragId: p.eintragId, titel: p.text, untertitel: p.untertitel, teil: p.teil, stufe: (eig.get(p.adressId) || {}).stufe || "unbekannt" }))
+      ? ergebnis.personen.map((p) => ({ adressId: p.adressId, eintragId: p.eintragId, titel: p.text, untertitel: p.untertitel, teil: p.teil, stufe: (eig.get(p.adressId) || {}).stufe || "unbekannt", href: this._zeilenLink(z, p.adressId, p.eintragId) }))
       : ids.map((id) => { const e = eig.get(id) || {}; const g = zuordnung && zuordnung.get(id);
           // Straße: Einträge je Haus, sobald das Datenpaket sie führt (Nachtrag zu B12), sonst nur die Schreibung im Buch.
           const zahl = !ergebnis.strasse || ergebnis.strasse.jeHaus ? anzahl(ergebnis.zaehler.get(id), "Eintrag", "Einträge") : "";
-          return { adressId: id, titel: e.historisch ? heutigeAdresse(e) : id, untertitel: [zahl, e.historisch || ""].filter(Boolean).join(" · "), stufe: e.stufe || "unbekannt",
+          return { adressId: id, titel: e.historisch ? heutigeAdresse(e) : id, untertitel: [zahl, e.historisch || ""].filter(Boolean).join(" · "), stufe: e.stufe || "unbekannt", href: this._zeilenLink(z, id),
                    farbe: g ? ergebnis.gruppen[g.gruppe].farbe : undefined, nr: g ? g.gruppe + 1 : undefined, mehrfach: !!(g && g.mehrfach) }; });
     this._alleZeilen = zeilen; this._gezeigt = 0;
-    html += `<div class="liste" id="liste"></div><button class="mehr" data-mehr="1" hidden>weitere 50</button>`;
+    // Liste als <ul> (B59): Screenreader nennen die Zahl der Zeilen und springen zeilenweise.
+    html += `<ul class="liste" id="liste" aria-label="Treffer"></ul><button class="mehr" data-mehr="1" hidden>weitere 50</button>`;
     this.inhalt.innerHTML = html;
     this._filterEreignisse(z);
     this._mehrZeilen();
+    this._zeigeSprung(zeilen.length > 0);
     if (!ergebnis.gruppen && !z.stadtteil && ergebnis.adressIds.length >= 500) this._verteilung(ergebnis, eig);
     // Satz für die Statusregion (B61); app.js sagt ihn an — nach einer Suche immer, nach bloßem Neuzeichnen nur, wenn er neu ist.
     return trefferSatz({ n, haeuser: ergebnis.adressIds.length, strasse: ergebnis.strasse, personen: !!ergebnis.personen, q: titel,
@@ -258,8 +273,8 @@ export class Sidebar {
     if (!ergebnis.hinweisHJ) html += `<p><b>Keine Personen zu „${esc(q)}“ gefunden.</b></p>`;
     if (h.varianten.length) html += `<p>Ähnliche Schreibweise mit Treffern: ${h.varianten.map(knopf).join(" ")}</p>`;
     if (h.woerter.length) html += `<p>Nur ein Wort als Nachname suchen: ${h.woerter.map(knopf).join(" ")}</p>`;
-    if (h.andere.length) html += `<p>Andere Einträge zu „${esc(q)}“:</p><div class="wahlliste">` + h.andere.map((v, i) =>
-      `<div class="treffer" data-wahl="${i}"><b>${esc(v.text)}</b><small>${esc(v.gruppe)} · ${esc(v.untertitel)}</small></div>`).join("") + `</div>`;
+    if (h.andere.length) html += `<p>Andere Einträge zu „${esc(q)}“:</p><ul class="wahlliste">` + h.andere.map((v, i) =>
+      `<li><button type="button" class="treffer" data-wahl="${i}"><b>${esc(v.text)}</b><small>${esc(v.gruppe)} · ${esc(v.untertitel)}</small></button></li>`).join("") + `</ul>`;
     html += `<p class="tipps">Tipps: Nur den Anfang des Nachnamens eingeben (z. B. „Kanneng“). Umlaute dürfen als ä oder ae stehen, ß als ss. ` +
       `Vornamen stehen im Adressbuch oft abgekürzt („Wilh.“) oder nur als Anfangsbuchstabe („W.“) – dann nur den Nachnamen suchen.` +
       (/\d/.test(q || "") ? ` Eine Hausnummer wird hinter einem Straßennamen erkannt („Alfredstraße 48“).` : "") + `</p></div>`;
@@ -269,12 +284,13 @@ export class Sidebar {
   // Mehrere Straßen passen zur Eingabe (B10): Auswahl statt stiller Entscheidung. wahl = { q, kand: [Vorschläge], nr }.
   zeigeStrassenwahl(z, wahl) {
     this._setzeFilterStand(z);
+    this._zeigeSprung(false);
     this.pills.innerHTML = this._pillsHtml(z);
     this._wahlListe = wahl.kand;
     const kopf = esc(wahl.text || `„${wahl.q}“ gibt es in mehreren Stadtteilen oder Schreibweisen. Bitte wählen:`);
     this.inhalt.innerHTML = this._filterHtml(z) + `<div class="kopf"><b>${anzahl(wahl.kand.length, "Straße", "Straßen")}</b></div>` +
-      `<p class="hinweis">${kopf}</p><div class="wahlliste">` +
-      wahl.kand.map((v, i) => `<div class="treffer" data-wahl="${i}"><b>${esc(v.text)}</b><small>${esc(v.untertitel)}</small></div>`).join("") + `</div>`;
+      `<p class="hinweis">${kopf}</p><ul class="wahlliste">` +
+      wahl.kand.map((v, i) => `<li><button type="button" class="treffer" data-wahl="${i}"><b>${esc(v.text)}</b><small>${esc(v.untertitel)}</small></button></li>`).join("") + `</ul>`;
     this._filterEreignisse(z);
     this.setzeStufe("halb");
     return wahlSatz(wahl.kand.length);
@@ -283,7 +299,7 @@ export class Sidebar {
   _mehrZeilen() {
     const liste = this.inhalt.querySelector("#liste");
     const teil = this._alleZeilen.slice(this._gezeigt, this._gezeigt + 50);
-    liste.insertAdjacentHTML("beforeend", teil.map(trefferzeileHtml).join(""));
+    liste.insertAdjacentHTML("beforeend", teil.map((t) => `<li>${trefferzeileHtml(t)}</li>`).join(""));
     this._gezeigt += teil.length;
     this.inhalt.querySelector("[data-mehr]").hidden = this._gezeigt >= this._alleZeilen.length;
   }
@@ -304,6 +320,7 @@ export class Sidebar {
     const hv = hervorgehoben ? eintraege.find((e) => e.id === hervorgehoben) : null;
     const reiter = hv ? hv.teil : ebenen.length === 1 ? ebenen[0] : "auto";
     this._haus = { eig, eintraege, faksimile, gruppen, klasse };
+    this._zeigeSprung(false);
     const ziel = this._hausZeichnen(reiter, hervorgehoben);
     // Scrollt die Sidebar als Ganzes (Handy quer, B52), beginnt die Hausansicht oben im Bild statt unter Suchfeld und Themen.
     if (!ziel && getComputedStyle(this.el).overflowY === "auto") this.el.scrollTop = this.inhalt.offsetTop;
@@ -455,6 +472,10 @@ export class Sidebar {
     const weg = t.closest("[data-weg]"); if (weg) return this.a.onVergleich(weg.dataset.weg, true);
     const s = t.closest("[data-schluessel]"); if (s) return this.a.onVergleich(s.dataset.schluessel, false);
     const z = t.closest(".treffer");
-    if (z) return z.dataset.eintrag ? this.a.onEintragWaehlen(z.dataset.eintrag, z.dataset.adresse) : this.a.onHausWaehlen(z.dataset.adresse);
+    if (z) {
+      // Link mit Strg/Cmd/Umschalt (neuer Tab oder neues Fenster) dem Browser überlassen (B59); sonst die Hausansicht hier öffnen.
+      if (z.tagName === "A") { if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || ev.button) return; ev.preventDefault(); }
+      return z.dataset.eintrag ? this.a.onEintragWaehlen(z.dataset.eintrag, z.dataset.adresse) : this.a.onHausWaehlen(z.dataset.adresse);
+    }
   }
 }

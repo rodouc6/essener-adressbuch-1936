@@ -51,6 +51,16 @@ test("praezisionText unbekannt", () => {
   assert.equal(praezisionText("unbekannt"), "Präzision unbekannt (Daten nicht geladen)");
 });
 
+test("trefferzeileHtml: mit href ein Link auf die Hausansicht, sonst ein Knopf (B59)", () => {
+  const h = trefferzeileHtml({ adressId: "a1", eintragId: "e2", titel: "Müller, A.", untertitel: "Bergm.", stufe: "haus", href: "karte.html?q=M%C3%BCller&id=a1.e2" });
+  assert.equal(h, `<a href="karte.html?q=M%C3%BCller&amp;id=a1.e2" class="treffer" data-adresse="a1" data-eintrag="e2"><b>Müller, A.</b><small>Bergm.</small></a>`);
+  assert.match(trefferzeileHtml({ adressId: "a1", titel: "x", untertitel: "y", stufe: "haus" }), /^<button type="button" class="treffer" data-adresse="a1"><b>x<\/b><small>y<\/small><\/button>$/);
+});
+
+test("popupZeile: ohne Namen kein leerer Knopf (B59)", () => {
+  assert.equal(popupZeile({ id: "x", teil: "I", name: "", vorname: "", firma: "", beruf: "" }), `<div class="z" data-eintrag="x"><b></b></div>`);
+});
+
 test("trefferzeileHtml zeigt Kennzeichnung für unbekannte Präzision", () => {
   const h = trefferzeileHtml({ adressId: "a1", titel: "x", untertitel: "y", stufe: "unbekannt" });
   assert.match(h, /Präzision unbekannt/);
@@ -94,7 +104,7 @@ test("popupHtml: Kopf mit Adresse, Buchadresse, Kennzeile; Teile in fester Reihe
   assert.doesNotMatch(h, /hausgenau verortet/);
   const iE = h.indexOf("<h4>Einwohner · 5</h4>"), iG = h.indexOf("<h4>Eigentümer</h4>"), iW = h.indexOf("<h4>Gewerbe · 5</h4>");
   assert.ok(iE > 0 && iG > iE && iW > iG, "Reihenfolge I, II, III; Zahl nur bei > 1");
-  assert.match(h, /<div class="pmehr" data-mehr="1">Haus im Detail ›<\/div>$/);
+  assert.match(h, /<button type="button" class="pmehr" data-mehr="1">Haus im Detail ›<\/button>$/);
 });
 
 test("popupHtml: Kennzeile nennt die Präzision, wenn nicht hausgenau", () => {
@@ -118,8 +128,8 @@ test("popupHtml: Kappung je Teil, Laptop 4 und Handy 2", () => {
 });
 
 test("popupZeile: Einwohner nur mit Norm, sonst Buchschreibung kursiv mit Tooltip; Stand bleibt", () => {
-  assert.equal(popupZeile(VIELE[0]), `<div class="z" data-eintrag="i1"><b>Person1, A.</b> <span class="n">· Bergmann</span></div>`);
-  assert.match(popupZeile(E[0]), /<b>Sepeur, Wilh\.<\/b> <span class="n">· <i title="Schreibung im Adressbuch, Beruf noch nicht zugeordnet">Bergm\.<\/i><\/span>/);
+  assert.equal(popupZeile(VIELE[0]), `<div class="z" data-eintrag="i1"><b><button type="button" class="zname" title="Eintrag in der Hausansicht zeigen">Person1, A.</button></b> <span class="n">· Bergmann</span></div>`);
+  assert.match(popupZeile(E[0]), /<b><button [^>]+>Sepeur, Wilh\.<\/button><\/b> <span class="n">· <i title="Schreibung im Adressbuch, Beruf noch nicht zugeordnet">Bergm\.<\/i><\/span>/);
   assert.match(popupZeile(E[1]), /<i title="[^"]+">Hauer<\/i>, Wwe\.<\/span>/);
   assert.doesNotMatch(popupZeile(VIELE[0]), /→|Erdg\./);
 });
@@ -127,15 +137,15 @@ test("popupZeile: Einwohner nur mit Norm, sonst Buchschreibung kursiv mit Toolti
 test("popupZeile: Eigentümer mit Kanon und Klasse, per Regel mit Vermerk; Gewerbe mit Firma und Rubrik", () => {
   assert.equal(popupZeile(VIELE[5]), `<div class="z" data-eintrag="e1"><b><button class="eiglink" data-schluessel="eig:Fried. Krupp AG">Fried. Krupp AG</button></b> <span class="n">· Industrie</span></div>`);
   const regel = { id: "r", teil: "II", name: "Schmidt", vorname: "W.", firma: "", eigentuemer_kanon: "", kategorie: "privatperson", pruefung: "regel" };
-  assert.match(popupZeile(regel), /<b>Schmidt, W\.<\/b> <span class="n">· Privatperson \(Regel\)<\/span>/);
-  assert.equal(popupZeile(VIELE[6]), `<div class="z" data-eintrag="g1"><b>Firma 1</b> <span class="n">· <button class="eiglink" data-schluessel="rub:Schneiderin">Schneiderin</button></span></div>`);
-  assert.equal(popupZeile({ id: "g0", teil: "III", name: "Meier", vorname: "K.", firma: "", rubrik: "" }), `<div class="z" data-eintrag="g0"><b>Meier, K.</b></div>`);
+  assert.match(popupZeile(regel), /<b><button [^>]+>Schmidt, W\.<\/button><\/b> <span class="n">· Privatperson \(Regel\)<\/span>/);
+  assert.equal(popupZeile(VIELE[6]), `<div class="z" data-eintrag="g1"><b><button type="button" class="zname" title="Eintrag in der Hausansicht zeigen">Firma 1</button></b> <span class="n">· <button class="eiglink" data-schluessel="rub:Schneiderin">Schneiderin</button></span></div>`);
+  assert.equal(popupZeile({ id: "g0", teil: "III", name: "Meier", vorname: "K.", firma: "", rubrik: "" }), `<div class="z" data-eintrag="g0"><b><button type="button" class="zname" title="Eintrag in der Hausansicht zeigen">Meier, K.</button></b></div>`);
   // Das Firmenfeld in Teil III endet im Datenpaket auf „, Rubrik“ — der Zusatz darf sie nicht doppeln.
-  assert.equal(popupZeile({ id: "g9", teil: "III", name: "", vorname: "", firma: "Karl Autenrieth, Kunstgewerbe", rubrik: "Kunstgewerbe" }), `<div class="z" data-eintrag="g9"><b>Karl Autenrieth</b> <span class="n">· <button class="eiglink" data-schluessel="rub:Kunstgewerbe">Kunstgewerbe</button></span></div>`);
+  assert.equal(popupZeile({ id: "g9", teil: "III", name: "", vorname: "", firma: "Karl Autenrieth, Kunstgewerbe", rubrik: "Kunstgewerbe" }), `<div class="z" data-eintrag="g9"><b><button type="button" class="zname" title="Eintrag in der Hausansicht zeigen">Karl Autenrieth</button></b> <span class="n">· <button class="eiglink" data-schluessel="rub:Kunstgewerbe">Kunstgewerbe</button></span></div>`);
 });
 
 test("popupZeile: Teil-I-Eintrag ohne Namen nimmt die Firma", () => {
-  assert.match(popupZeile({ id: "v", teil: "I", name: "", vorname: "", firma: "Turnverein 1877", beruf: "", beruf_norm: "" }), /<b>Turnverein 1877<\/b><\/div>/);
+  assert.match(popupZeile({ id: "v", teil: "I", name: "", vorname: "", firma: "Turnverein 1877", beruf: "", beruf_norm: "" }), /<b><button [^>]+>Turnverein 1877<\/button><\/b><\/div>/);
 });
 
 test("popupHtml: eine oder zwei Ebenen heben ihre Teile hervor, drei nicht", () => {
@@ -175,7 +185,7 @@ test("hausHtml: ohne Reiterangabe „Alle“; bei nur einem Teil keine Reiterzei
 
 test("trefferzeileHtml: Farbpunkt und Ring-Klasse bei Gruppen", () => {
   const h = trefferzeileHtml({ adressId: "a1", titel: "x", untertitel: "y", stufe: "haus", farbe: "#dc2626", mehrfach: true });
-  assert.match(h, /^<div class="treffer mehrfach" data-adresse="a1"><span class="punkt" style="background:#dc2626"><\/span><b>x<\/b>/);
+  assert.match(h, /^<button type="button" class="treffer mehrfach" data-adresse="a1"><span class="punkt" style="background:#dc2626"><\/span><b>x<\/b>/);
   assert.doesNotMatch(trefferzeileHtml({ adressId: "a1", titel: "x", untertitel: "y", stufe: "haus" }), /punkt|mehrfach/);
 });
 
@@ -233,7 +243,7 @@ test("hausHtml mit Gruppen: Treffer-Einträge tragen Balken in Gruppenfarbe und 
 
 test("popupZeile Teil III: Rubrik ist ein Vergleichsknopf rub:<Rubrik>", () => {
   const e = { id: "7", teil: "III", seite: "III-1", firma: "Müller, K., Schneider für Herren", rubrik: "Schneider für Herren", flags: [], merkmale: [] };
-  assert.equal(popupZeile(e), `<div class="z" data-eintrag="7"><b>Müller, K.</b> <span class="n">· <button class="eiglink" data-schluessel="rub:Schneider für Herren">Schneider für Herren</button></span></div>`);
+  assert.equal(popupZeile(e), `<div class="z" data-eintrag="7"><b><button type="button" class="zname" title="Eintrag in der Hausansicht zeigen">Müller, K.</button></b> <span class="n">· <button class="eiglink" data-schluessel="rub:Schneider für Herren">Schneider für Herren</button></span></div>`);
 });
 
 test("schriftFarbe wählt je Füllfarbe die Schrift mit mindestens 4,5:1 (B62)", async () => {

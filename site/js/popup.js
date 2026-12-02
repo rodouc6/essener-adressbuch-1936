@@ -112,9 +112,14 @@ function vergleichKnopf(schluessel, name) { return `<button class="eiglink" data
 const eigKnopf = (name) => vergleichKnopf(`eig:${name}`, name);
 const normKnopf = (e) => e.beruf_norm && e.ohdab ? vergleichKnopf(`norm:${e.ohdab}`, e.beruf_norm) : esc(e.beruf_norm || "");
 
+// Name als Knopf (B59): Klick, Enter oder Leertaste öffnen die Hausansicht bei diesem Eintrag (der Klick geht an die Zeile, app.js).
+// Ein geprüfter Eigentümer ist schon ein Vergleichsknopf — dann öffnet „Haus im Detail ›“ das Haus.
+export const ZNAME_TITEL = "Eintrag in der Hausansicht zeigen";
 export function popupZeile(e, gruppen = null, mitStellung = false) {
   const z = popupZusatz(e, mitStellung);
-  const name = e.teil === "II" && e.eigentuemer_kanon ? eigKnopf(e.eigentuemer_kanon) : esc(popupName(e));
+  const text = popupName(e);
+  const name = e.teil === "II" && e.eigentuemer_kanon ? eigKnopf(e.eigentuemer_kanon)
+    : text ? `<button type="button" class="zname" title="${ZNAME_TITEL}">${esc(text)}</button>` : "";
   const g = gruppeFuerEintrag(e, gruppen);   // Eintrag einer Vergleichsgruppe: Gruppennummer vorn (B42)
   return `<div class="z" data-eintrag="${esc(e.id)}">${g ? gruppenMarke(g.index, g.farbe) + " " : ""}<b>${name}</b>${z ? ` <span class="n">· ${z}</span>` : ""}</div>`;
 }
@@ -158,7 +163,7 @@ export function popupHtml(eig, eintraege, kompakt, ebenen = TEILE, gruppen = nul
   return `<div class="popup-kopf"><b>${esc(heutigeAdresse(eig))}</b>` +
     (eig.strasse_heute ? `<div class="hist">${esc(eig.historisch)} im Adressbuch</div>` : "") +
     `<div class="kennzeile">${kenn}</div>${klasseHtml(extra.klasse)}${stapelHtml(eig, extra.stapel)}</div>${teile}` +
-    `<div class="pmehr" data-mehr="1">Haus im Detail ›</div>`;
+    `<button type="button" class="pmehr" data-mehr="1">Haus im Detail ›</button>`;
 }
 
 // Gruppe des laufenden Vergleichs, zu der ein Eintrag gehört (Hausansicht, 2026-09-29): Eigentümerzeile über den
@@ -225,12 +230,15 @@ export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", grup
 export function teilUntertitel(v) { return v.art === "person" && EBENEN[v.teil] ? [EBENEN[v.teil], v.untertitel].filter(Boolean).join(" · ") : v.untertitel; }
 
 export function trefferzeileHtml(t) {
-  // t = { adressId, titel, untertitel, stufe, n, eintragId?, teil?, farbe?, mehrfach? } — farbe/mehrfach beim Eigentümer-Vergleich
+  // t = { adressId, titel, untertitel, stufe, n, eintragId?, teil?, farbe?, mehrfach?, href? } — farbe/mehrfach beim Eigentümer-Vergleich.
+  // Mit href ein Link auf genau diese Hausansicht (B59): per Tab erreichbar, teilbar, mit Strg+Klick in neuem Tab; ohne einen Knopf.
   const kennText = t.stufe === "stadtplan" ? "Stadtplan 1935" : t.stufe === "unbekannt" ? "Präzision unbekannt" : "nur Straße";
   const kenn = t.stufe === "haus" ? "" : `<span class="kenn">${kennText}</span>`;
   const punkt = t.farbe && t.nr ? gruppenMarke(t.nr - 1, t.farbe) + " " : t.farbe ? `<span class="punkt" style="background:${esc(t.farbe)}"></span>` : "";
   // Buchteil je Personenzeile (B01): bei H–J stammen die Treffer aus Teil II/III — das soll man der Liste ansehen.
   const teil = EBENEN[t.teil] ? `<span class="buchteil" style="--f:${FARBEN[t.teil]}">${EBENEN[t.teil]}</span>` : "";
-  return `<div class="treffer${t.mehrfach ? " mehrfach" : ""}" data-adresse="${esc(t.adressId)}"${t.eintragId ? ` data-eintrag="${esc(t.eintragId)}"` : ""}>` +
-    `${punkt}<b>${esc(t.titel)}</b>${teil}${kenn}<small>${esc(t.untertitel)}</small></div>`;
+  const tag = t.href ? "a" : "button";
+  const auf = t.href ? `<a href="${esc(t.href)}"` : `<button type="button"`;
+  return `${auf} class="treffer${t.mehrfach ? " mehrfach" : ""}" data-adresse="${esc(t.adressId)}"${t.eintragId ? ` data-eintrag="${esc(t.eintragId)}"` : ""}>` +
+    `${punkt}<b>${esc(t.titel)}</b>${teil}${kenn}<small>${esc(t.untertitel)}</small></${tag}>`;
 }
