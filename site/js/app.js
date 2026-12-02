@@ -14,6 +14,7 @@ import { ansichtTitel, werteFarben, legendeFuer } from "./ansicht_farben.js";
 import { FARBEN, PLAN_FREIGEGEBEN, STILE, BLATT_MEDIA, ADRESSEN_VOLL_AB } from "./konfig.js";
 import { ladeThema, themenListe, themaQuelleFuer } from "./themen.js";
 import { csvAusTreffern, herunterladen } from "./exportcsv.js";
+import { gefiltert } from "./trefferfilter.js";
 import { sortiereNachHausnummer, zerlegeAdresse, strassenKandidaten, strassenPool, findeHausnummer } from "./strassenwahl.js";
 import { stufenHoehen } from "./blatt.js";
 import { ladeText, fehlerText, Kartenmeldungen } from "./meldungen.js";
@@ -590,9 +591,11 @@ function zeichneLegende() {
   document.getElementById("legende").innerHTML = html;
 }
 
+// Exportiert wird, was die Liste zeigt: gefiltert nach Stadtteil und Präzision (B30).
 async function exportiere() {
   if (!ergebnis) return;
-  const csv = await csvAusTreffern(ergebnis, lader, await eigMap(ergebnis.adressIds));
+  const eig = await eigMap(ergebnis.adressIds);
+  const csv = await csvAusTreffern(gefiltert(ergebnis, eig, zustand), lader, eig);
   const name = zustand.q || zustand.beruf || (ergebnis.gruppen && ergebnis.gruppen[0] && ergebnis.gruppen[0].name) || "treffer";
   herunterladen(csv, zustand.vergleich.length > 1 ? "essen1936-vergleich_CC-BY-SA.csv" : `essen1936-${name.replace(/[^\w]+/g, "_")}_CC-BY-SA.csv`);
 }

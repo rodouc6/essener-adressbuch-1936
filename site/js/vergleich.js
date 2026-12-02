@@ -1,6 +1,7 @@
 // Eigentümer-Vergleich (Spec 2026-09-29 §5/§6): reine Hilfsfunktionen ohne DOM und Karte.
 import { esc, anzahl, gruppenMarke } from "./popup.js";
-import { schluessel } from "./zustand.js";
+import { schluessel, STANDARD } from "./zustand.js";
+import { filterAktiv, PRAEZ_TEXT } from "./trefferfilter.js";
 
 // Grundgesamtheit je Schlüsseltyp (Spec Themenbaum §3): steht unter der Vergleichsleiste, nicht im Popup.
 const GRUNDGESAMTHEIT = {
@@ -46,14 +47,36 @@ export function verteilung(adressIds, zaehler, eig, n = 3) {
   for (const id of adressIds) { const s = (eig.get(id) || {}).stadtteil || "unbekannt"; je.set(s, (je.get(s) || 0) + (zaehler.get(id) || 0)); }
   return [...je.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
 }
+// Top n Stadtteile nach Häusern (B44): die Leiste nennt Häuser wie die Punkte der Karte, nicht Einträge.
+export function haeuserJeStadtteil(adressIds, eig, n = 3) {
+  return verteilung(adressIds, new Map(adressIds.map((id) => [id, 1])), eig, n);
+}
 
-export function vergleichsleisteHtml(gruppen, eig) {
+// Zählwort des Zählers je Schlüsseltyp (B44): die Rubrik-Scherben zählen Betriebe (ein Betrieb mit zwei Zeilen zählt einmal).
+export function zaehlwort(g) {
+  return schluessel(g.schluessel || "").typ === "rub" ? ["Betrieb", "Betriebe"] : ["Eintrag", "Einträge"];
+}
+// Kurzname des Filters vor den gefilterten Zahlen: der Stadtteil, sonst die Präzision; beides „Bredeney (hausgenau)“.
+function filterEtikett(z) {
+  const praez = z.praez && z.praez.length < STANDARD.praez.length ? STANDARD.praez.filter((p) => z.praez.includes(p)).map((p) => PRAEZ_TEXT[p]).join(", ") : "";
+  return z.stadtteil ? (praez ? `${z.stadtteil} (${praez})` : z.stadtteil) : praez;
+}
+
+// z: Zustand mit stadtteil/praez — bei aktivem Filter (Gruppen aus trefferfilter.gefiltert mit `stadtweit`) stehen die Zahlen
+// des Filters vorn („Altendorf: 347 Häuser · 349 Einträge“), dahinter die stadtweiten und die größten Stadtteile (B30, B44).
+export function vergleichsleisteHtml(gruppen, eig, z = null) {
+  const etikett = z && filterAktiv(z) ? filterEtikett(z) : "";
+  const zahlen = (haeuser, n, g) => `${anzahl(haeuser, "Haus", "Häuser")} · ${anzahl(n, ...zaehlwort(g))}`;
   const zeilen = gruppen.map((g, i) => {
     const eintraege = [...g.zaehler.values()].reduce((a, b) => a + b, 0);
-    const top = verteilung(g.adressIds, g.zaehler, eig).map(([s, n]) => `${esc(s)} ${n}`).join(" · ");
+    const sw = g.stadtweit;
+    // Größte Stadtteile stadtweit, in Häusern (B44); bei Stadtteilfilter dessen Zahl schon vorn.
+    const top = haeuserJeStadtteil(sw ? sw.adressIds : g.adressIds, eig).map(([s, n]) => `${esc(s)} ${n}`).join(" · ");
     const titel = schluessel(g.schluessel || "").typ === "norm" ? ` title="${esc(g.schluessel)}"` : "";
-    return `<div class="zeile">${gruppenMarke(i, g.farbe)} <b${titel}>${esc(g.name)}</b> <small>${anzahl(g.adressIds.length, "Haus", "Häuser")} · ${anzahl(eintraege, "Eintrag", "Einträge")}</small>` +
-      (top ? `<small class="orte">${top}</small>` : "") +
+    const vorn = etikett && sw ? `${esc(etikett)}: ${zahlen(g.adressIds.length, eintraege, g)}` : zahlen(g.adressIds.length, eintraege, g);
+    const orte = etikett && sw ? `stadtweit ${zahlen(sw.haeuser, sw.eintraege, g)}${top ? ` · meiste Häuser: ${top}` : ""}` : top ? `meiste Häuser: ${top}` : "";
+    return `<div class="zeile">${gruppenMarke(i, g.farbe)} <b${titel}>${esc(g.name)}</b> <small>${vorn}</small>` +
+      (orte ? `<small class="orte">${orte}</small>` : "") +
       `<button class="weg" data-weg="${esc(g.schluessel)}" title="${esc(g.name)} entfernen">×</button></div>`;
   });
   const m = mehrfachZahl(gruppen);

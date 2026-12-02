@@ -3,6 +3,8 @@ import { esc, hausHtml, trefferzeileHtml, heutigeAdresse, anzahl, teilUntertitel
 import { ansichtTitel } from "./ansicht_farben.js";
 import { nennerText } from "./formen/skalen.js";
 import { vergleichsleisteHtml, gruppenZuordnung } from "./vergleich.js";
+import { gefiltert, filterText } from "./trefferfilter.js";
+import { STANDARD } from "./zustand.js";
 import { baumHtml, kopfHtml } from "./themenbaum.js";
 import { LUECKE_KURZ, lueckeHinweisHtml } from "./luecke.js";
 import { naechsteStufe, stufeFuerTaste, stufeNachZug, stufenHoehen, griffBeschriftung } from "./blatt.js";
@@ -11,6 +13,13 @@ const BUCHTEIL_TITEL = {
   II: "Teil II des Adressbuchs (Häuser und Eigentümer) auf der Karte ein- oder ausblenden; ein Teil bleibt immer an",
   III: "Teil III des Adressbuchs (Gewerbe) auf der Karte ein- oder ausblenden; ein Teil bleibt immer an",
 };
+
+// Zahlen des Trefferkopfs als [fett, Rest]: Straße (B12) „116 Häuser“ · „515 Einträge“, sonst „3139 Treffer“ · „2870 Häuser“.
+export function kopfZahlen(ergebnis, n) {
+  const haeuser = anzahl(ergebnis.adressIds.length, "Haus", "Häuser");
+  if (ergebnis.strasse) return [haeuser, ergebnis.strasse.zeilen != null ? anzahl(ergebnis.strasse.zeilen, "Eintrag", "Einträge") : ""];
+  return [`${n} Treffer`, haeuser];
+}
 
 export class Sidebar {
   constructor(el, lader, aktionen) {
@@ -123,7 +132,7 @@ export class Sidebar {
 
   _filterHtml(z) {
     const st = ['<option value="">alle Stadtteile</option>', ...this.stadtteile.map((s) =>
-      `<option value="${esc(s.name)}"${z.stadtteil === s.name ? " selected" : ""}>${esc(s.name)} (${s.zeilen})</option>`)].join("");
+      `<option value="${esc(s.name)}"${z.stadtteil === s.name ? " selected" : ""}>${esc(s.name)} (${Number(s.zeilen).toLocaleString("de-DE")} Einträge)</option>`)].join("");
     const pr = [["haus", "hausgenau"], ["strasse", "nur Straße"], ["stadtplan", "Stadtplan 1935"]].map(([k, t]) =>
       `<label><input type="checkbox" data-praez="${k}"${z.praez.includes(k) ? " checked" : ""}> ${t}</label>`).join("");
     return `<details class="filter" ${z.stadtteil || z.beruf || z.praez.length < 3 ? "open" : ""}><summary>Filter</summary>
@@ -140,7 +149,7 @@ export class Sidebar {
     const s = this.stadtteile.find((x) => x.name === z.stadtteil);
     const zahl = s ? ` · ${Number(s.zeilen).toLocaleString("de-DE")} ${Number(s.zeilen) === 1 ? "Eintrag" : "Einträge"}` : "";
     return `<div class="stadtteilzeile"><b>Stadtteil ${esc(z.stadtteil)}</b>${zahl}` +
-      `<p>Die Karte zeigt nur Adressen in diesem Stadtteil. Ein Klick auf einen Punkt öffnet das Haus; oben lässt sich nach Namen, Straßen oder Berufen suchen.</p>` +
+      `<p>Die Karte zeigt nur Adressen in diesem Stadtteil. Ein Klick auf einen Punkt öffnet das Haus; oben lässt sich nach Namen, Straßen oder Berufen suchen. Trefferliste, Vergleich und CSV beschränken sich dann ebenfalls auf den Stadtteil; die Zahlen im Themenbaum bleiben stadtweit.</p>` +
       `<button type="button" data-stadtteil-aus="1">Filter aufheben</button></div>`;
   }
 
@@ -150,7 +159,16 @@ export class Sidebar {
     this.inhalt.innerHTML = `<div class="hinweis laden" role="status">${esc(text)}</div>`;
   }
 
+  // Filterstand für den Themenbaum (B30): dessen Zahlen sind stadtweit, bei aktivem Filter sagt er das.
+  _setzeFilterStand(z) {
+    const text = filterText(z);
+    if (text === (this._filterStand || "")) return;
+    this._filterStand = text;
+    if (this._thema) this._baumZeichnen();
+  }
+
   zeigeSuche(z) {
+    this._setzeFilterStand(z);
     this.pills.innerHTML = this._pillsHtml(z);
     this.inhalt.innerHTML = this._stadtteilHtml(z) + this._filterHtml(z) +
       `<div class="hinweis">Tippe einen Namen, eine Straße, eine Firma, einen Beruf oder eine Gewerberubrik. ${esc(LUECKE_KURZ)}</div>`;
@@ -158,19 +176,21 @@ export class Sidebar {
   }
 
   // ergebnis: aus suche.treffer(); eig: Map adressId → Punkteigenschaften (soweit geladen)
-  zeigeTreffer(z, ergebnis, eig, titel) {
+  // ergebnis wird hier auf Stadtteil und Präzision gefiltert (B30) — wie die Trefferebene der Karte; app.js exportiert
+  // dieselbe gefilterte Menge.
+  zeigeTreffer(z, roh, eig, titel) {
+    this._setzeFilterStand(z);
+    const ergebnis = gefiltert(roh, eig, z);
     this.pills.innerHTML = this._pillsHtml(z);
     const n = ergebnis.personen ? ergebnis.personen.length : [...ergebnis.zaehler.values()].reduce((a, b) => a + b, 0);
     let html = this._filterHtml(z);
+    if (ergebnis.filter) html += this._filterzeileHtml(ergebnis.filter, roh);
     // Eigentümer-Vergleich (Spec 2026-09-29 §6): Leiste je Gruppe vor der Kopfzeile, Farbpunkt je Zeile, Gruppenreihenfolge.
     const zuordnung = ergebnis.gruppen ? gruppenZuordnung(ergebnis.gruppen) : null;
-    if (ergebnis.gruppen) html += vergleichsleisteHtml(ergebnis.gruppen, eig);
-    // Straße (B12): Häuser und Einträge wie im Vorschlag („116 Häuser · 515 Einträge“), sonst Treffer und Häuser.
-    const haeuser = anzahl(ergebnis.adressIds.length, "Haus", "Häuser");
-    const kopf = ergebnis.strasse ? `<b>${haeuser}</b>${ergebnis.strasse.zeilen != null ? ` · ${anzahl(ergebnis.strasse.zeilen, "Eintrag", "Einträge")}` : ""}`
-      : `<b>${n} Treffer</b> · ${haeuser}`;
+    if (ergebnis.gruppen) html += vergleichsleisteHtml(ergebnis.gruppen, eig, z);
+    const [vorn, hinten] = kopfZahlen(ergebnis, n);
     // CSV nur, wenn es etwas zu laden gibt (B07): bei 0 Treffern enthielte die Datei nur die Kopfzeile.
-    html += `<div class="kopf">${kopf}` +
+    html += `<div class="kopf"><b>${vorn}</b>${hinten ? ` · ${hinten}` : ""}` +
       (ergebnis.adressIds.length ? `<button class="export" data-export="1">CSV</button>` : "") + `</div>`;
     // Personensuche (B02, B09): sagen, wenn abgekürzte Vornamen oder die Reihenfolge „Vorname Nachname“ mitgezählt sind.
     const sn = ergebnis.suchnotiz;
@@ -201,7 +221,16 @@ export class Sidebar {
     this.inhalt.innerHTML = html;
     this._filterEreignisse(z);
     this._mehrZeilen();
-    if (!ergebnis.gruppen && ergebnis.adressIds.length >= 500) this._verteilung(ergebnis, eig);
+    if (!ergebnis.gruppen && !z.stadtteil && ergebnis.adressIds.length >= 500) this._verteilung(ergebnis, eig);
+  }
+
+  // Aktiver Filter über einer Trefferliste (B30): woran sich Zahlen, Liste und CSV halten, die stadtweiten Zahlen daneben und
+  // ein Knopf, der Stadtteil und Präzision zurücksetzt. Gestaltet wie die Stadtteilzeile (B68).
+  _filterzeileHtml(f, roh) {
+    const [vorn, hinten] = kopfZahlen(roh, f.stadtweit.n);
+    return `<div class="stadtteilzeile filterzeile"><b>Filter: ${esc(f.text)}</b>` +
+      `<button type="button" data-filter-aus="1">Filter aufheben</button>` +
+      `<p>Zahlen, Liste, Vergleich und CSV gelten nur für diesen Filter. Stadtweit: ${vorn}${hinten ? ` · ${hinten}` : ""}.</p></div>`;
   }
 
   // Leere Personensuche (B07, B08): sagen, dass nichts gefunden wurde, und Auswege anbieten — ähnliche Schreibweise, einzelne
@@ -224,6 +253,7 @@ export class Sidebar {
 
   // Mehrere Straßen passen zur Eingabe (B10): Auswahl statt stiller Entscheidung. wahl = { q, kand: [Vorschläge], nr }.
   zeigeStrassenwahl(z, wahl) {
+    this._setzeFilterStand(z);
     this.pills.innerHTML = this._pillsHtml(z);
     this._wahlListe = wahl.kand;
     const kopf = esc(wahl.text || `„${wahl.q}“ gibt es in mehreren Stadtteilen oder Schreibweisen. Bitte wählen:`);
@@ -246,7 +276,7 @@ export class Sidebar {
     const je = new Map();
     for (const id of ergebnis.adressIds) { const s = (eig.get(id) || {}).stadtteil || "unbekannt"; je.set(s, (je.get(s) || 0) + ergebnis.zaehler.get(id)); }
     const top = [...je.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([s, n]) => `${esc(s)} ${n}`).join(" · ");
-    this.inhalt.querySelector(".kopf").insertAdjacentHTML("afterend", `<div class="verteilung">Nach Stadtteil: ${top}</div>`);
+    this.inhalt.querySelector(".kopf").insertAdjacentHTML("afterend", `<div class="verteilung">Einträge nach Stadtteil: ${top}</div>`);
   }
 
   // ebenen: aktive Kartenebenen — bei genau einer startet die Hausansicht im Reiter dieses Teils; ein
@@ -285,7 +315,7 @@ export class Sidebar {
   }
   _baumZeichnen() {
     const t = this._thema;
-    const baum = t.schalter ? baumHtml(t, this._liste, { klassen: this._klassen, vorschlaege: this._vorschlaege, vergleich: this._vergleich, farben: this._farben, ...this.baumZustand }) : "";
+    const baum = t.schalter ? baumHtml(t, this._liste, { klassen: this._klassen, vorschlaege: this._vorschlaege, vergleich: this._vergleich, farben: this._farben, filter: this._filterStand || "", ...this.baumZustand }) : "";
     // Neurendern darf die Scrollposition der offenen Pill-Liste nicht verlieren (Review 2026-09-29).
     const alt = this.themenkopf.querySelector(".pills-s");
     const scroll = alt ? alt.scrollTop : 0;
@@ -374,6 +404,7 @@ export class Sidebar {
     const t = ev.target;
     if (t.closest("[data-zurueck]")) return this.a.onZurueck();
     if (t.closest("[data-stadtteil-aus]")) return this.a.onZustand({ stadtteil: "" });
+    if (t.closest("[data-filter-aus]")) return this.a.onZustand({ stadtteil: "", praez: [...STANDARD.praez] });
     if (t.closest("[data-mehr]")) return this._mehrZeilen();
     if (t.closest("[data-export]")) return this.a.onExport();
     const neu = t.closest("[data-q]"); if (neu) return this.a.onSuche(neu.dataset.q);

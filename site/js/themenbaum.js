@@ -44,9 +44,12 @@ export function baumHtml(thema, liste, opt) {
       `<button data-alle-aus="1"${alleAus ? " disabled" : ""}>alle aus</button><small>Punkt anklicken = nur diese Klasse</small></div>`;
   }
   // Bedeutung der Zahlen (B33); Bergbau färbt nach der höchsten eingeschalteten Gruppe, die Zahl gilt für „alle an“.
+  // Aktiver Filter (B30): die Zahlen im Baum und an den Pills kommen aus der Themenliste und gelten für die ganze Stadt — kurz
+  // gesagt, damit der Baum nicht nach unten rutscht (B34); der Filter selbst steht darunter.
+  const stadtweit = opt.filter ? `<span class="filter-satz" title="${esc(`Filter: ${opt.filter}. Er wirkt auf Karte, Trefferliste, Vergleich und CSV, nicht auf die Zahlen im Themenbaum.`)}"> – stadtweit, der Filter gilt hier nicht</span>` : "";
   if (liste && (liste.oberkategorien || []).some((o) => o.farbig != null)) {
-    html += `<div class="zeile klein zahl-satz">Zahl = Häuser in dieser Farbe${thema.schalter?.praefix ? ", wenn alle Klassen an sind" : ""}</div>`;
-  }
+    html += `<div class="zeile klein zahl-satz">Zahl = Häuser in dieser Farbe${thema.schalter?.praefix ? ", wenn alle Klassen an sind" : ""}${stadtweit}</div>`;
+  } else if (stadtweit) html += `<div class="zeile klein zahl-satz">Zahlen im Baum${stadtweit}</div>`;
   for (const k of klassen) {
     const o = ober.get(k);
     // B33: eine Zählweise für alle Zeilen — Häuser in dieser Farbe (farbig; ältere Datenpakete ohne farbig: mindestens ein Eintrag)

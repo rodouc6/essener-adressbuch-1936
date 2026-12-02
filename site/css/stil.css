@@ -142,6 +142,10 @@ a { color: var(--blau); }
 .stadtteilzeile { background: #eef2ff; border-left: 3px solid var(--blau, #1d4ed8); padding: 8px 10px; margin: 8px 0; font-size: 14px; }
 .stadtteilzeile p { margin: 4px 0 6px; font-size: 13px; color: var(--text); }
 .stadtteilzeile button { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--rand); border-radius: 6px; background: #fff; cursor: pointer; min-height: 36px; }
+/* Filter über einer Trefferliste (B30): kompakter als die Stadtteilzeile, Knopf neben der Überschrift. */
+.filterzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; font-size: 13px; }
+.filterzeile p { flex-basis: 100%; margin: 0; font-size: 12px; }
+.filterzeile button { margin-left: auto; font-size: 12px; padding: 3px 8px; min-height: 28px; }
 .leer p { margin: 8px 0; font-size: 14px; }
 .leer .tipps { font-size: 13px; color: var(--grau); }
 .wahlknopf { font: inherit; font-size: 14px; padding: 6px 10px; margin: 2px 4px 2px 0; border: 1px solid var(--rand); border-radius: 6px; background: #fff; cursor: pointer; min-height: 36px; }
@@ -269,7 +273,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
   .planknopf { min-width: 44px; }
   .suchfeld input { min-height: 44px; padding-right: 48px; }
   .suchfeld button { top: auto; bottom: 6px; right: 12px; min-width: 44px; min-height: 44px; }
-  .themenliste .themaknopf, .pill-s, .pills-s .alle, .baum .alle-klassen button, .kopf .export, .reiter button, .vergleich .weg { min-height: 32px; }
+  .themenliste .themaknopf, .pill-s, .pills-s .alle, .baum .alle-klassen button, .kopf .export, .filterzeile button, .reiter button, .vergleich .weg { min-height: 32px; }
   .vergleich .weg { min-width: 32px; }
   .baum .ober label.schalter { min-height: 32px; }
   .thema .titelzeile button, .thema .text-auf, .baum .vorschlag-schalter { min-height: 32px; }

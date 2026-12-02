@@ -111,3 +111,10 @@ test("Schalter „Vorschläge ausblenden“ im Baum (B35): nur mit thema.vorschl
   assert.match(baumHtml(B, L, { ...opt, vorschlaege: "aus" }), /data-vorschlaege="1" checked>/);
   assert.doesNotMatch(baumHtml({ ...B, vorschlag: undefined }, L, opt), /data-vorschlaege/);
 });
+
+test("baumHtml mit aktivem Filter (B30): Satz, dass die Zahlen im Baum stadtweit gelten", () => {
+  assert.match(baumHtml(T, L, { ...opt, filter: "Stadtteil Altendorf" }), /<div class="zeile klein zahl-satz">Zahlen im Baum<span class="filter-satz" title="Filter: Stadtteil Altendorf\. Er wirkt auf Karte, Trefferliste, Vergleich und CSV, nicht auf die Zahlen im Themenbaum\."> – stadtweit, der Filter gilt hier nicht<\/span><\/div>/);
+  const mitFarbig = { ...L, oberkategorien: L.oberkategorien.map((o) => ({ ...o, farbig: 1 })) };
+  assert.match(baumHtml(T, mitFarbig, { ...opt, filter: "Präzision: hausgenau" }), /Zahl = Häuser in dieser Farbe<span class="filter-satz"[^>]*> – stadtweit, der Filter gilt hier nicht<\/span><\/div>/);
+  assert.doesNotMatch(baumHtml(T, L, opt), /filter-satz/);
+});

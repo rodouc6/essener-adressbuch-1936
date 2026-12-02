@@ -28,7 +28,7 @@ test("vergleichsleisteHtml: eine Zeile je Gruppe mit Farbe, Zahlen, Stadtteilen 
   const h = vergleichsleisteHtml(G, EIG);
   assert.match(h, /<div class="vergleich">/);
   assert.match(h, /<span class="gnr" style="background:#dc2626;color:#fff" title="Gruppe 1">1<\/span> <b>Krupp<\/b> <small>3 Häuser · 4 Einträge<\/small>/);   // Gruppennummer (B42)
-  assert.match(h, /Kray 3 · Bochold 1/);
+  assert.match(h, /<small class="orte">meiste Häuser: Kray 2 · Bochold 1<\/small>/);   // Häuser, nicht Einträge (B44)
   assert.match(h, /<button class="weg" data-weg="eig:Krupp" title="Krupp entfernen">×<\/button>/);
   assert.match(h, /1 Haus mit mehreren gewählten Gruppen \(Ring\)/);
   assert.doesNotMatch(vergleichsleisteHtml([G[0]], EIG), /Ring/);
@@ -65,4 +65,29 @@ test("trefferGeoJson: ein Punkt je Treffer mit Koordinaten aus dem Kurzindex, Gr
   assert.deepEqual(geo.features[0].geometry, { type: "Point", coordinates: [7.0, 51.4] });
   const ohne = trefferGeoJson(["a"], new Map([["a", 3]]), null, punkte);
   assert.deepEqual(ohne.features[0].properties, { id: "a", stufe: "haus", stadtteil: "Kray", n: 3, gruppe: -1, mehrfach: false });
+});
+
+import { haeuserJeStadtteil, zaehlwort } from "../js/vergleich.js";
+import { gefiltert } from "../js/trefferfilter.js";
+import { STANDARD } from "../js/zustand.js";
+
+test("haeuserJeStadtteil/zaehlwort (B44): Häuser je Stadtteil; Rubriken zählen Betriebe", () => {
+  assert.deepEqual(haeuserJeStadtteil(G[0].adressIds, EIG), [["Kray", 2], ["Bochold", 1]]);
+  assert.deepEqual(zaehlwort({ schluessel: "rub:Bäcker" }), ["Betrieb", "Betriebe"]);
+  assert.deepEqual(zaehlwort({ schluessel: "eig:Krupp" }), ["Eintrag", "Einträge"]);
+  assert.match(vergleichsleisteHtml([{ ...G[0], schluessel: "rub:Bäcker" }], EIG), /3 Häuser · 4 Betriebe/);
+});
+
+test("vergleichsleisteHtml mit Stadtteilfilter (B30, B44): Zahl des Stadtteils vorn, stadtweite Zahlen und größte Stadtteile dahinter", () => {
+  const z = { ...STANDARD, stadtteil: "Bochold" };
+  const eigS = new Map([...EIG].map(([k, v]) => [k, { ...v, stufe: "haus" }]));
+  const erg = gefiltert({ adressIds: ["a", "b", "c", "d"], zaehler: new Map(), personen: null, gruppen: G }, eigS, z);
+  const h = vergleichsleisteHtml(erg.gruppen, eigS, z);
+  assert.match(h, /<b>Krupp<\/b> <small>Bochold: 1 Haus · 1 Eintrag<\/small><small class="orte">stadtweit 3 Häuser · 4 Einträge · meiste Häuser: Kray 2 · Bochold 1<\/small>/);
+  assert.match(h, /<b>Stadt<\/b> <small>Bochold: 0 Häuser · 0 Einträge<\/small>/);
+  const zp = { ...STANDARD, stadtteil: "Kray", praez: ["haus"] };
+  const eig2 = new Map([...EIG].map(([k, v]) => [k, { ...v, stufe: "haus" }]));
+  const h2 = vergleichsleisteHtml(gefiltert({ adressIds: ["a"], zaehler: new Map(), personen: null, gruppen: [G[0]] }, eig2, zp).gruppen, eig2, zp);
+  assert.match(h2, /<small>Kray \(hausgenau\): 2 Häuser · 3 Einträge<\/small>/);
+  assert.doesNotMatch(vergleichsleisteHtml(G, EIG, { ...STANDARD }), /stadtweit/);   // ohne Filter wie bisher
 });
