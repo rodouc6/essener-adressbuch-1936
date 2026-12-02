@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { csvZeile, csvAusTreffern, eintragPasst, ohneZeileHinweis, dateiTeil, dateiname } from "../js/exportcsv.js";
+import { csvZeile, csvAusTreffern, eintragPasst, ohneZeileHinweis, dateiTeil, dateiname, idText } from "../js/exportcsv.js";
 import { Lader } from "../js/daten.js";
 
 const DATEIEN = {
@@ -24,17 +24,21 @@ test("csvZeile quotet Komma, Anführungszeichen und Zeilenumbruch", () => {
   assert.equal(csvZeile(["a", "b,c", 'd"e', "f\ng"]), 'a,"b,c","d""e","f\ng"');
 });
 
+test("csvZeile mit Semikolon (B47): quotet Semikolon statt Komma", () => {
+  assert.equal(csvZeile(["a", "b,c", "d;e"], ";"), 'a;b,c;"d;e"');
+});
+
 test("csvZeile entschärft Formelinjektion (=, +, -, @)", () => {
   assert.equal(csvZeile(["=SUMME(A1)", "+1", "-1", "@HYPERLINK", "normal"]),
     "'=SUMME(A1),'+1,'-1,'@HYPERLINK,normal");
 });
 
-test("vollständiger Export bis zur Grenze: Präzision im Wortlaut, Faksimile- und Kartenlink (B46)", async () => {
+test("vollständiger Export bis zur Grenze: Präzision im Wortlaut, ID mit a:, Faksimile- und Kartenlink (B46, B47)", async () => {
   const csv = await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 4]]), personen: null }, l, EIG, OPT);
   const zeilen = csv.split("\r\n");
   assert.ok(zeilen[0].startsWith("﻿"));
   assert.equal(zeilen[0].replace("﻿", ""), "eintrag_id,teil,seite,name,vorname,firma,beruf,stellung,stellung_quelle,etage,stand,adresse_heute,adresse_1936,stadtteil,praezision,flags,adress_id,faksimile_url,karte_url");
-  assert.equal(zeilen[1], "1,I,I-551,Sepeur,Wilh.,,Bergm.,arbeiter,vorschlag,,,\"Lattenkamp 25, Katernberg\",\"Grenzstr. 25, Katernberg\",Katernberg,hausgenau,,a1," +
+  assert.equal(zeilen[1], "1,I,I-551,Sepeur,Wilh.,,Bergm.,arbeiter,vorschlag,,,\"Lattenkamp 25, Katernberg\",\"Grenzstr. 25, Katernberg\",Katernberg,hausgenau,,a:a1," +
     "https://www.digibib.genealogy.net/viewer/image/857439804_1936/587/,https://beispiel.de/karte.html?id=a1.1");
   assert.match(zeilen[2], /"Zeche ""Z"""/);
   assert.equal(zellen(zeilen[3])[17], "");   // Seite ohne Bild: kein Faksimile-Link
@@ -42,10 +46,17 @@ test("vollständiger Export bis zur Grenze: Präzision im Wortlaut, Faksimile- u
   assert.equal(zeilen.length, 6);   // Kopf, 4 Einträge, leere Schlusszeile
 });
 
+test("Semikolon-Fassung: gleiche Spalten, Trenner ;", async () => {
+  const csv = await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 4]]), personen: null }, l, EIG, { ...OPT, trenner: ";" });
+  const z = csv.split("\r\n");
+  assert.equal(z[0].replace("﻿", "").split(";").length, 19);
+  assert.ok(z[1].startsWith("1;I;I-551;Sepeur;Wilh.;;Bergm.;arbeiter;vorschlag;;;Lattenkamp 25, Katernberg;Grenzstr. 25, Katernberg;Katernberg;hausgenau;;a:a1;"));
+});
+
 test("über der Grenze nur Adressebene, mit Kartenlink", async () => {
   const csv = await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 2]]), personen: null }, l, EIG, { ...OPT, maxEintraege: 1 });
   assert.equal(csv.split("\r\n")[0].replace("﻿", ""), "adress_id,adresse_heute,adresse_1936,stadtteil,praezision,eintraege,karte_url");
-  assert.equal(csv.split("\r\n")[1], "a1,\"Lattenkamp 25, Katernberg\",\"Grenzstr. 25, Katernberg\",Katernberg,hausgenau,2,https://beispiel.de/karte.html?id=a1");
+  assert.equal(csv.split("\r\n")[1], "a:a1,\"Lattenkamp 25, Katernberg\",\"Grenzstr. 25, Katernberg\",Katernberg,hausgenau,2,https://beispiel.de/karte.html?id=a1");
   // Zahl als viertes Argument (alte Aufrufform) gilt als maxEintraege
   assert.match(await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 2]]), personen: null }, l, EIG, 1), /^﻿adress_id,/);
 });
@@ -88,12 +99,12 @@ test("Vergleich (B45): je Gruppe nur passende Einträge; Haus einer Eigentümerg
   const teil3 = voll.slice(1).map(zellen).find((z) => z[0] === "4");
   assert.equal(teil3, undefined);   // Gewerbeeintrag gehört zu keiner der Gruppen
   assert.deepEqual([krupp[1][0], krupp[1][16], krupp[1][18], krupp[1][20]],
-    ["", "a2", "https://beispiel.de/karte.html?id=a2", "kein eigener Eintrag im Haus; Eigentümer laut Adressbuch (Hausnummernspanne): Katzenbruchstr. 40–44 · Fried. Krupp AG"]);
+    ["", "a:a2", "https://beispiel.de/karte.html?id=a2", "kein eigener Eintrag im Haus; Eigentümer laut Adressbuch (Hausnummernspanne): Katzenbruchstr. 40–44 · Fried. Krupp AG"]);
   const berg = voll.slice(1).map(zellen).filter((z) => z[19] === "Bergmann");
   assert.deepEqual(berg.map((z) => z[0]), ["1"]);   // nicht mehr alle Bewohner des Hauses
   const kurz = (await csvAusTreffern(erg, l, EIG, { ...OPT, maxEintraege: 1 })).split("\r\n");
   assert.equal(kurz[0].replace("﻿", ""), "adress_id,adresse_heute,adresse_1936,stadtteil,praezision,eintraege,karte_url,gruppe");
-  assert.equal(kurz[1], "a1,\"Lattenkamp 25, Katernberg\",\"Grenzstr. 25, Katernberg\",Katernberg,hausgenau,1,https://beispiel.de/karte.html?id=a1,Fried. Krupp AG");
+  assert.equal(kurz[1], "a:a1,\"Lattenkamp 25, Katernberg\",\"Grenzstr. 25, Katernberg\",Katernberg,hausgenau,1,https://beispiel.de/karte.html?id=a1,Fried. Krupp AG");
 });
 
 test("ohneZeileHinweis: Herkunft des Besitzes im Wortlaut der Hausansicht, sonst allgemein", () => {
@@ -107,6 +118,7 @@ test("Dateiname (B46): Umschrift statt Unterstrich für ß und Umlaute, Filter u
   assert.equal(dateiTeil("Überruhr-Hinsel"), "Ueberruhr_Hinsel");
   assert.equal(dateiTeil("Café „Rü“"), "Cafe_Rue");
   assert.equal(dateiname("Kannengießer"), "essen1936-Kannengiesser_CC-BY-SA.csv");
-  assert.equal(dateiname("x", { vergleich: true, filter: ["Bredeney", "nur Straße"] }), "essen1936-vergleich-Bredeney-nur_Strasse_CC-BY-SA.csv");
+  assert.equal(dateiname("x", { vergleich: true, filter: ["Bredeney", "nur Straße"], art: "semikolon" }), "essen1936-vergleich-Bredeney-nur_Strasse-semikolon_CC-BY-SA.csv");
   assert.equal(dateiname("§§"), "essen1936-treffer_CC-BY-SA.csv");
+  assert.equal(idText("026327182752"), "a:026327182752");
 });

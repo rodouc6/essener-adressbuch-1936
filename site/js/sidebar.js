@@ -22,6 +22,12 @@ export function kopfZahlen(ergebnis, n) {
   return [`${n} Treffer`, haeuser];
 }
 
+// Tooltips der CSV-Knöpfe (B47): Trenner, Kodierung und der Schutz der Adress-IDs.
+export const CSV_TITEL = {
+  komma: "CSV-Datei, Trenner Komma, Kodierung UTF-8 – für R, Python oder LibreOffice (im Importdialog Komma wählen). Adress-IDs beginnen mit „a:“, damit Tabellenprogramme sie nicht in Zahlen umwandeln.",
+  semikolon: "CSV-Datei, Trenner Semikolon, Kodierung UTF-8 – gedacht für Excel mit deutscher Ländereinstellung (dort Standardtrenner). Adress-IDs beginnen mit „a:“, damit Tabellenprogramme sie nicht in Zahlen umwandeln.",
+};
+
 export class Sidebar {
   constructor(el, lader, aktionen) {
     this.el = el; this.lader = lader; this.a = aktionen;
@@ -191,8 +197,11 @@ export class Sidebar {
     if (ergebnis.gruppen) html += vergleichsleisteHtml(ergebnis.gruppen, eig, z);
     const [vorn, hinten] = kopfZahlen(ergebnis, n);
     // CSV nur, wenn es etwas zu laden gibt (B07): bei 0 Treffern enthielte die Datei nur die Kopfzeile.
+    // Zwei Fassungen (B47): Komma für Programme, Semikolon für Tabellenprogramme mit deutscher Einstellung; beide UTF-8.
     html += `<div class="kopf"><b>${vorn}</b>${hinten ? ` · ${hinten}` : ""}` +
-      (ergebnis.adressIds.length ? `<button class="export" data-export="1">CSV</button>` : "") + `</div>`;
+      (ergebnis.adressIds.length ? `<span class="export">` +
+        `<button data-export="komma" title="${esc(CSV_TITEL.komma)}">CSV</button>` +
+        `<button data-export="semikolon" title="${esc(CSV_TITEL.semikolon)}">CSV für Excel</button></span>` : "") + `</div>`;
     // Personensuche (B02, B09): sagen, wenn abgekürzte Vornamen oder die Reihenfolge „Vorname Nachname“ mitgezählt sind.
     const sn = ergebnis.suchnotiz;
     if (sn && ergebnis.personen && ergebnis.personen.length && (sn.abkuerzungen.length || sn.vertauscht)) {
@@ -431,7 +440,7 @@ export class Sidebar {
     if (t.closest("[data-stadtteil-aus]")) return this.a.onZustand({ stadtteil: "" });
     if (t.closest("[data-filter-aus]")) return this.a.onZustand({ stadtteil: "", praez: [...STANDARD.praez] });
     if (t.closest("[data-mehr]")) return this._mehrZeilen();
-    if (t.closest("[data-export]")) return this.a.onExport();
+    const ex = t.closest("[data-export]"); if (ex) return this.a.onExport(ex.dataset.export);
     const zt = t.closest("[data-zitat]"); if (zt) return this._zitatKopieren(zt);
     const neu = t.closest("[data-q]"); if (neu) return this.a.onSuche(neu.dataset.q);
     const wahl = t.closest("[data-wahl]"); if (wahl) return this.a.onVorschlag(this._wahlListe[+wahl.dataset.wahl]);

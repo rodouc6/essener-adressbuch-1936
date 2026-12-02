@@ -2,9 +2,18 @@ import { heutigeAdresse, faksimileUrl } from "./popup.js";
 import { schluessel } from "./zustand.js";
 import { PRAEZ_TEXT } from "./trefferfilter.js";
 
-export function csvZeile(felder) {
-  return felder.map((f) => { const s = ohneFormel(String(f ?? "")); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(",");
+// Trenner der beiden CSV-Fassungen (B47): Komma für Programme, Semikolon für Excel mit deutscher Ländereinstellung.
+export const TRENNER = { komma: ",", semikolon: ";" };
+
+export function csvZeile(felder, trenner = ",") {
+  const muss = new RegExp(`["\\n\\r${trenner === "," ? "," : ";"}]`);
+  return felder.map((f) => { const s = ohneFormel(String(f ?? "")); return muss.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(trenner);
 }
+
+// Adress-IDs mit Präfix (B47): „026327182752“ oder „27255320e196“ wären für Tabellenprogramme Zahlen (führende Null weg,
+// 2,7E+203) und taugten nicht mehr für karte.html?id= — „a:“ hält sie als Text. karte.html liest die ID auch mit Präfix.
+export const ID_PRAEFIX = "a:";
+export const idText = (id) => (id ? ID_PRAEFIX + id : "");
 
 // stellung/stellung_quelle (B35): Stellung des geprüften Berufs (Schlüssel wie im Thema Berufe) und ob sie von Hand geprüft
 // („hand“) oder ein Vorschlag der Automatik („vorschlag“) ist; leer ohne geprüften Beruf und in Teil II/III.
@@ -46,18 +55,18 @@ export function dateiTeil(text) {
   return String(text || "").replace(/[äöüÄÖÜß]/g, (c) => UMSCHRIFT[c]).normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 }
-// name: Suche, Beruf oder Gruppe; filter: Stadtteil und Präzision im Wortlaut der Oberfläche.
-export function dateiname(name, { vergleich = false, filter = [] } = {}) {
-  const teile = [vergleich ? "vergleich" : dateiTeil(name) || "treffer", ...filter.map(dateiTeil).filter(Boolean)];
+// name: Suche, Beruf oder Gruppe; filter: Stadtteil/Präzision (trefferfilter.filterText ohne Vorsätze); art: komma | semikolon.
+export function dateiname(name, { vergleich = false, filter = [], art = "komma" } = {}) {
+  const teile = [vergleich ? "vergleich" : dateiTeil(name) || "treffer", ...filter.map(dateiTeil).filter(Boolean), ...(art === "semikolon" ? ["semikolon"] : [])];
   return `essen1936-${teile.join("-")}_CC-BY-SA.csv`;
 }
 
-// opt (B46): { maxEintraege, faksimile (Seite → Bildnummer), karte (URL von karte.html) }; eine Zahl gilt als maxEintraege.
+// opt (B46, B47): { maxEintraege, trenner, faksimile (Seite → Bildnummer), karte (URL von karte.html) }; eine Zahl gilt als maxEintraege.
 // Welche Einträge eines Hauses in die Datei kommen (B45): bei der Namenssuche die gefundenen Personen, beim Beruf (Rohtext) die
 // Einträge mit genau dieser Schreibung, im Vergleich die Einträge, deren Schlüssel zur Gruppe passt — nicht mehr alle Bewohner.
 export async function csvAusTreffern(ergebnis, lader, eig, opt = {}) {
-  const { maxEintraege = 5000, faksimile = null, karte = "karte.html" } = typeof opt === "number" ? { maxEintraege: opt } : opt;
-  const zeile = (felder) => csvZeile(felder);
+  const { maxEintraege = 5000, trenner = ",", faksimile = null, karte = "karte.html" } = typeof opt === "number" ? { maxEintraege: opt } : opt;
+  const zeile = (felder) => csvZeile(felder, trenner);
   const gesamt = [...ergebnis.zaehler.values()].reduce((a, b) => a + b, 0);
   const zeilen = [];
   const adr = (id) => { const e = eig.get(id) || {}; return [e.historisch ? heutigeAdresse(e) : "", e.historisch || "", e.stadtteil || "", PRAEZ_TEXT[e.stufe] || e.stufe || ""]; };
@@ -76,17 +85,17 @@ export async function csvAusTreffern(ergebnis, lader, eig, opt = {}) {
       const eintraege = ((await lader.scherbe(id)) || []).filter(b.passt);
       for (const e of eintraege) {
         zeilen.push(zeile([e.id, e.teil, e.seite, e.name, e.vorname, e.firma, e.beruf, e.stellung, e.stellung_quelle, e.etage, e.stand, ...adr(id), (e.flags || []).join(";"),
-          id, fak(e.seite), kartenUrl(id, e.id), ...(b.gruppe != null ? [b.gruppe, ""] : [])]));
+          idText(id), fak(e.seite), kartenUrl(id, e.id), ...(b.gruppe != null ? [b.gruppe, ""] : [])]));
       }
       // Haus einer Eigentümergruppe ohne eigene Zeile: eine Zeile für das Haus mit der Herkunft des Besitzes statt nichts.
       if (b.gruppe != null && !eintraege.length) {
         const hinweis = b.eig ? ohneZeileHinweis(await lader.adresse(id).catch(() => null)) : "kein Eintrag dieser Gruppe im Haus";
-        zeilen.push(zeile(["", "", "", "", "", "", "", "", "", "", "", ...adr(id), "", id, "", kartenUrl(id), b.gruppe, hinweis]));
+        zeilen.push(zeile(["", "", "", "", "", "", "", "", "", "", "", ...adr(id), "", idText(id), "", kartenUrl(id), b.gruppe, hinweis]));
       }
     }
   } else {
     zeilen.push(zeile([...KOPF_A, ...(ergebnis.gruppen ? ["gruppe"] : [])]));
-    for (const b of bloecke) for (const id of b.ids) zeilen.push(zeile([id, ...adr(id), b.zaehler.get(id), kartenUrl(id), ...(b.gruppe != null ? [b.gruppe] : [])]));
+    for (const b of bloecke) for (const id of b.ids) zeilen.push(zeile([idText(id), ...adr(id), b.zaehler.get(id), kartenUrl(id), ...(b.gruppe != null ? [b.gruppe] : [])]));
   }
   return "\ufeff" + zeilen.join("\r\n") + "\r\n";
 }

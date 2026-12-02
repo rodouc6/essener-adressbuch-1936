@@ -13,7 +13,7 @@ import { ladeEbenen, werteJeEinheit } from "./daten_ebenen.js";
 import { ansichtTitel, werteFarben, legendeFuer } from "./ansicht_farben.js";
 import { FARBEN, PLAN_FREIGEGEBEN, STILE, BLATT_MEDIA, ADRESSEN_VOLL_AB } from "./konfig.js";
 import { ladeThema, themenListe, themaQuelleFuer } from "./themen.js";
-import { csvAusTreffern, herunterladen, dateiname } from "./exportcsv.js";
+import { csvAusTreffern, herunterladen, dateiname, TRENNER, ID_PRAEFIX } from "./exportcsv.js";
 import { gefiltert, PRAEZ_TEXT } from "./trefferfilter.js";
 import { sortiereNachHausnummer, zerlegeAdresse, strassenKandidaten, strassenPool, findeHausnummer } from "./strassenwahl.js";
 import { stufenHoehen } from "./blatt.js";
@@ -116,7 +116,7 @@ const sidebar = new Sidebar(document.getElementById("sidebar"), lader, {
   onSuche: (q) => { sidebar.suche.value = q; document.getElementById("suche-leeren").hidden = !q; sucheAusText(q); },
   onAlleVorschlaege: (art) => alleVorschlaege(art),
   onZurueck: () => zurueck(),
-  onExport: () => exportiere(),
+  onExport: (art) => exportiere(art),
   onVergleich: (s, umschalten) => vergleichWaehlen(s, umschalten),
   onKlassen: (klassen) => setzeZustand({ klassen }, false),
   onStufeVomNutzer: () => { stufeVomNutzer = true; },   // Griff getippt, gezogen oder per Taste (B49, B58)
@@ -591,16 +591,16 @@ function zeichneLegende() {
   document.getElementById("legende").innerHTML = html;
 }
 
-// Exportiert wird, was die Liste zeigt: gefiltert nach Stadtteil und Präzision (B30); Faksimile- und Kartenlink je Zeile (B46).
-async function exportiere() {
+// art: komma | semikolon (B47). Exportiert wird, was die Liste zeigt: gefiltert nach Stadtteil und Präzision (B30).
+async function exportiere(art = "komma") {
   if (!ergebnis) return;
   const eig = await eigMap(ergebnis.adressIds);
   const menge = gefiltert(ergebnis, eig, zustand);
   const faksimile = await lader.faksimile().catch(() => null);   // ohne Tabelle bleibt faksimile_url leer
-  const csv = await csvAusTreffern(menge, lader, eig, { faksimile, karte: new URL("karte.html", location.href).href });
+  const csv = await csvAusTreffern(menge, lader, eig, { trenner: TRENNER[art] || ",", faksimile, karte: new URL("karte.html", location.href).href });
   const name = zustand.q || zustand.beruf || (ergebnis.gruppen && ergebnis.gruppen[0] && ergebnis.gruppen[0].name) || "treffer";
   const filter = [zustand.stadtteil, ...(menge.filter && zustand.praez.length < 3 ? zustand.praez.map((p) => PRAEZ_TEXT[p]) : [])].filter(Boolean);
-  herunterladen(csv, dateiname(name, { vergleich: zustand.vergleich.length > 1, filter }));
+  herunterladen(csv, dateiname(name, { vergleich: zustand.vergleich.length > 1, filter, art }));
 }
 
 // Suchfeld
@@ -715,7 +715,8 @@ async function start() {
   else auswahl = null;
   await sucheAusfuehren(!ausschnittAusLink);   // B67: geteilter Ausschnitt wird nicht durch Einpassen überschrieben
   if (zustand.id) {
-    const [aid, eid] = zustand.id.split(".");   // "adressId" oder "adressId.eintragId"
+    // "adressId" oder "adressId.eintragId"; „a:“ vor der Adress-ID (aus der CSV, B47) wird übergangen.
+    const [aid, eid] = (zustand.id.startsWith(ID_PRAEFIX) ? zustand.id.slice(ID_PRAEFIX.length) : zustand.id).split(".");
     sidebar.zeigeLaden("Haus wird geladen …");   // B63: geteilter Haus-Link — nicht den allgemeinen Startzustand zeigen
     oeffneHaus(aid, eid || null, false);   // B65: replaceState, kein zweiter Eintrag mit derselben URL
   } else if (hausAusText) oeffneHaus(hausAusText, null, false);
