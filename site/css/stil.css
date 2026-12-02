@@ -218,7 +218,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
   .suchfeld { order: 1; } .pills { order: 2; } .themenliste { order: 3; } #ansichtkopf { order: 4; } #themenkopf { order: 5; } .inhalt { order: 6; }
   #themenkopf, #ansichtkopf { flex: 0 1 auto; min-height: 0; overflow: auto; }
   .legende { display: none; }
-  .legende.offen { display: block; bottom: auto; top: 60px; right: 64px; }
+  .legende.offen { display: block; bottom: auto; top: 60px; right: 64px; max-height: calc(55vh - 68px); overflow: auto; }   /* über dem Blatt in „halb“ (45vh): mit Themenklassen (B29) wird die Legende länger */
   .vermerk { display: none; }
   .kartenseite .maplibregl-ctrl-top-left { top: 44px; }
   .kartenseite .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib { max-width: calc(100vw - 110px); }   /* nicht unter die Zoomknöpfe: 36 px Innenrand + 54 px Knopfspalte + Abstände (B27) */
