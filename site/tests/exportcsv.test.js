@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { csvZeile, csvAusTreffern, eintragPasst, ohneZeileHinweis } from "../js/exportcsv.js";
+import { csvZeile, csvAusTreffern, eintragPasst, ohneZeileHinweis, dateiTeil, dateiname } from "../js/exportcsv.js";
 import { Lader } from "../js/daten.js";
 
 const DATEIEN = {
@@ -16,6 +16,8 @@ const DATEIEN = {
 const l = new Lader("daten/", async (u) => ({ ok: u in DATEIEN, status: u in DATEIEN ? 200 : 404, json: async () => DATEIEN[u] }));
 const EIG = new Map([["a1", { id: "a1", stufe: "haus", strasse_heute: "Lattenkamp", hausnr: "25", stadtteil: "Katernberg", historisch: "Grenzstr. 25, Katernberg" }],
   ["a2", { id: "a2", stufe: "strasse", strasse_heute: "Katzenbruchstraße", hausnr: "42", stadtteil: "Altendorf", historisch: "Katzenbruchstr. 42" }]]);
+const FAKS = { "I-551": 587, "II-1": 700 };
+const OPT = { faksimile: FAKS, karte: "https://beispiel.de/karte.html" };
 const zellen = (z) => z.match(/("([^"]|"")*"|[^,]*)(,|$)/g).slice(0, -1).map((x) => x.replace(/,$/, ""));
 
 test("csvZeile quotet Komma, Anführungszeichen und Zeilenumbruch", () => {
@@ -27,30 +29,35 @@ test("csvZeile entschärft Formelinjektion (=, +, -, @)", () => {
     "'=SUMME(A1),'+1,'-1,'@HYPERLINK,normal");
 });
 
-test("vollständiger Export bis zur Grenze", async () => {
-  const csv = await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 4]]), personen: null }, l, EIG);
+test("vollständiger Export bis zur Grenze: Präzision im Wortlaut, Faksimile- und Kartenlink (B46)", async () => {
+  const csv = await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 4]]), personen: null }, l, EIG, OPT);
   const zeilen = csv.split("\r\n");
   assert.ok(zeilen[0].startsWith("﻿"));
-  assert.equal(zeilen[0].replace("﻿", ""), "eintrag_id,teil,seite,name,vorname,firma,beruf,stellung,stellung_quelle,etage,stand,adresse_heute,adresse_1936,stadtteil,praezision,flags,adress_id");   // B35, B45
-  assert.equal(zeilen[1], "1,I,I-551,Sepeur,Wilh.,,Bergm.,arbeiter,vorschlag,,,\"Lattenkamp 25, Katernberg\",\"Grenzstr. 25, Katernberg\",Katernberg,haus,,a1");
+  assert.equal(zeilen[0].replace("﻿", ""), "eintrag_id,teil,seite,name,vorname,firma,beruf,stellung,stellung_quelle,etage,stand,adresse_heute,adresse_1936,stadtteil,praezision,flags,adress_id,faksimile_url,karte_url");
+  assert.equal(zeilen[1], "1,I,I-551,Sepeur,Wilh.,,Bergm.,arbeiter,vorschlag,,,\"Lattenkamp 25, Katernberg\",\"Grenzstr. 25, Katernberg\",Katernberg,hausgenau,,a1," +
+    "https://www.digibib.genealogy.net/viewer/image/857439804_1936/587/,https://beispiel.de/karte.html?id=a1.1");
   assert.match(zeilen[2], /"Zeche ""Z"""/);
+  assert.equal(zellen(zeilen[3])[17], "");   // Seite ohne Bild: kein Faksimile-Link
   assert.equal(zellen(zeilen[4])[5], '"W. Schäfer, Maler"');   // Firmenzeile (Teil III)
+  assert.equal(zeilen.length, 6);   // Kopf, 4 Einträge, leere Schlusszeile
 });
 
-test("über der Grenze nur Adressebene", async () => {
-  const csv = await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 2]]), personen: null }, l, EIG, 1);
-  assert.equal(csv.split("\r\n")[0].replace("﻿", ""), "adress_id,adresse_heute,adresse_1936,stadtteil,praezision,eintraege");
-  assert.equal(csv.split("\r\n")[1], "a1,\"Lattenkamp 25, Katernberg\",\"Grenzstr. 25, Katernberg\",Katernberg,haus,2");
+test("über der Grenze nur Adressebene, mit Kartenlink", async () => {
+  const csv = await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 2]]), personen: null }, l, EIG, { ...OPT, maxEintraege: 1 });
+  assert.equal(csv.split("\r\n")[0].replace("﻿", ""), "adress_id,adresse_heute,adresse_1936,stadtteil,praezision,eintraege,karte_url");
+  assert.equal(csv.split("\r\n")[1], "a1,\"Lattenkamp 25, Katernberg\",\"Grenzstr. 25, Katernberg\",Katernberg,hausgenau,2,https://beispiel.de/karte.html?id=a1");
+  // Zahl als viertes Argument (alte Aufrufform) gilt als maxEintraege
+  assert.match(await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 2]]), personen: null }, l, EIG, 1), /^﻿adress_id,/);
 });
 
 test("Personensuche: nur die gefundenen Einträge", async () => {
-  const csv = await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 1]]), personen: [{ eintragId: "3", adressId: "a1" }] }, l, EIG);
+  const csv = await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 1]]), personen: [{ eintragId: "3", adressId: "a1" }] }, l, EIG, OPT);
   const z = csv.split("\r\n").filter(Boolean);
   assert.equal(z.length, 2); assert.ok(z[1].startsWith("3,I,I-552,Schmitz"));
 });
 
 test("Berufssuche (Rohtext, B45): nur Einträge mit genau dieser Schreibung und ohne geprüften Beruf", async () => {
-  const csv = await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 1]]), personen: null, beruf: "Näherin" }, l, EIG);
+  const csv = await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 1]]), personen: null, beruf: "Näherin" }, l, EIG, OPT);
   const z = csv.split("\r\n").filter(Boolean);
   assert.equal(z.length, 2); assert.ok(z[1].startsWith("3,I,I-552,Schmitz,Anna,,Näherin"));
 });
@@ -73,22 +80,33 @@ test("Vergleich (B45): je Gruppe nur passende Einträge; Haus einer Eigentümerg
     { schluessel: "norm:B 21112-100", name: "Bergmann", farbe: "#2563eb", adressIds: ["a1"], zaehler: new Map([["a1", 1]]) },
   ];
   const erg = { adressIds: ["a1", "a2"], zaehler: new Map([["a1", 2], ["a2", 1]]), personen: null, gruppen };
-  const voll = (await csvAusTreffern(erg, l, EIG)).split("\r\n").filter(Boolean);
-  assert.ok(voll[0].endsWith(",adress_id,gruppe,hinweis"));
-  const krupp = voll.slice(1).map(zellen).filter((z) => z[17] === "Fried. Krupp AG");
+  const voll = (await csvAusTreffern(erg, l, EIG, OPT)).split("\r\n").filter(Boolean);
+  assert.ok(voll[0].endsWith(",adress_id,faksimile_url,karte_url,gruppe,hinweis"));
+  const krupp = voll.slice(1).map(zellen).filter((z) => z[19] === "Fried. Krupp AG");
   assert.equal(krupp.length, 2);   // = 2 Einträge laut Zähler
   assert.deepEqual([krupp[0][0], krupp[0][1]], ["2", "II"]);
-  assert.deepEqual([krupp[1][0], krupp[1][16], krupp[1][18]],
-    ["", "a2", "kein eigener Eintrag im Haus; Eigentümer laut Adressbuch (Hausnummernspanne): Katzenbruchstr. 40–44 · Fried. Krupp AG"]);
-  const berg = voll.slice(1).map(zellen).filter((z) => z[17] === "Bergmann");
+  const teil3 = voll.slice(1).map(zellen).find((z) => z[0] === "4");
+  assert.equal(teil3, undefined);   // Gewerbeeintrag gehört zu keiner der Gruppen
+  assert.deepEqual([krupp[1][0], krupp[1][16], krupp[1][18], krupp[1][20]],
+    ["", "a2", "https://beispiel.de/karte.html?id=a2", "kein eigener Eintrag im Haus; Eigentümer laut Adressbuch (Hausnummernspanne): Katzenbruchstr. 40–44 · Fried. Krupp AG"]);
+  const berg = voll.slice(1).map(zellen).filter((z) => z[19] === "Bergmann");
   assert.deepEqual(berg.map((z) => z[0]), ["1"]);   // nicht mehr alle Bewohner des Hauses
-  assert.equal(voll.slice(1).map(zellen).find((z) => z[0] === "4"), undefined);   // Gewerbeeintrag gehört zu keiner der Gruppen
-  const kurz = (await csvAusTreffern(erg, l, EIG, 1)).split("\r\n");
-  assert.equal(kurz[0].replace("﻿", ""), "adress_id,adresse_heute,adresse_1936,stadtteil,praezision,eintraege,gruppe");
-  assert.equal(kurz[1], "a1,\"Lattenkamp 25, Katernberg\",\"Grenzstr. 25, Katernberg\",Katernberg,haus,1,Fried. Krupp AG");
+  const kurz = (await csvAusTreffern(erg, l, EIG, { ...OPT, maxEintraege: 1 })).split("\r\n");
+  assert.equal(kurz[0].replace("﻿", ""), "adress_id,adresse_heute,adresse_1936,stadtteil,praezision,eintraege,karte_url,gruppe");
+  assert.equal(kurz[1], "a1,\"Lattenkamp 25, Katernberg\",\"Grenzstr. 25, Katernberg\",Katernberg,hausgenau,1,https://beispiel.de/karte.html?id=a1,Fried. Krupp AG");
 });
 
 test("ohneZeileHinweis: Herkunft des Besitzes im Wortlaut der Hausansicht, sonst allgemein", () => {
   assert.equal(ohneZeileHinweis({ besitz_quelle: "nummer", besitz_spanne: "Baumstr. 3 · Stadt Essen" }), "kein eigener Eintrag im Haus; Eigentümer laut Adressbuch (gleiche Hausnummer, andere Schreibung): Baumstr. 3 · Stadt Essen");
   assert.equal(ohneZeileHinweis(null), "kein eigener Eintrag dieser Gruppe im Haus");
+});
+
+test("Dateiname (B46): Umschrift statt Unterstrich für ß und Umlaute, Filter und Fassung im Namen", () => {
+  assert.equal(dateiTeil("Kannengießer"), "Kannengiesser");
+  assert.equal(dateiTeil("Fried. Krupp AG"), "Fried_Krupp_AG");
+  assert.equal(dateiTeil("Überruhr-Hinsel"), "Ueberruhr_Hinsel");
+  assert.equal(dateiTeil("Café „Rü“"), "Cafe_Rue");
+  assert.equal(dateiname("Kannengießer"), "essen1936-Kannengiesser_CC-BY-SA.csv");
+  assert.equal(dateiname("x", { vergleich: true, filter: ["Bredeney", "nur Straße"] }), "essen1936-vergleich-Bredeney-nur_Strasse_CC-BY-SA.csv");
+  assert.equal(dateiname("§§"), "essen1936-treffer_CC-BY-SA.csv");
 });

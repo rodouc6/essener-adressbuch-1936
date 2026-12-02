@@ -2,7 +2,7 @@
 // CSV zeigen dieselben Häuser wie die Trefferebene der Karte (karte.js setzeFilter: Präzision und Stadtteil). Rein, ohne DOM.
 import { STANDARD } from "./zustand.js";
 
-// Wortlaut wie die Kästchen im Filter (sidebar.js).
+// Wortlaut wie die Kästchen im Filter (sidebar.js) — auch in der CSV-Spalte praezision (B46).
 export const PRAEZ_TEXT = { haus: "hausgenau", strasse: "nur Straße", stadtplan: "Stadtplan 1935" };
 
 export function filterAktiv(z) {

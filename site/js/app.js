@@ -13,8 +13,8 @@ import { ladeEbenen, werteJeEinheit } from "./daten_ebenen.js";
 import { ansichtTitel, werteFarben, legendeFuer } from "./ansicht_farben.js";
 import { FARBEN, PLAN_FREIGEGEBEN, STILE, BLATT_MEDIA, ADRESSEN_VOLL_AB } from "./konfig.js";
 import { ladeThema, themenListe, themaQuelleFuer } from "./themen.js";
-import { csvAusTreffern, herunterladen } from "./exportcsv.js";
-import { gefiltert } from "./trefferfilter.js";
+import { csvAusTreffern, herunterladen, dateiname } from "./exportcsv.js";
+import { gefiltert, PRAEZ_TEXT } from "./trefferfilter.js";
 import { sortiereNachHausnummer, zerlegeAdresse, strassenKandidaten, strassenPool, findeHausnummer } from "./strassenwahl.js";
 import { stufenHoehen } from "./blatt.js";
 import { ladeText, fehlerText, Kartenmeldungen } from "./meldungen.js";
@@ -591,13 +591,16 @@ function zeichneLegende() {
   document.getElementById("legende").innerHTML = html;
 }
 
-// Exportiert wird, was die Liste zeigt: gefiltert nach Stadtteil und Präzision (B30).
+// Exportiert wird, was die Liste zeigt: gefiltert nach Stadtteil und Präzision (B30); Faksimile- und Kartenlink je Zeile (B46).
 async function exportiere() {
   if (!ergebnis) return;
   const eig = await eigMap(ergebnis.adressIds);
-  const csv = await csvAusTreffern(gefiltert(ergebnis, eig, zustand), lader, eig);
+  const menge = gefiltert(ergebnis, eig, zustand);
+  const faksimile = await lader.faksimile().catch(() => null);   // ohne Tabelle bleibt faksimile_url leer
+  const csv = await csvAusTreffern(menge, lader, eig, { faksimile, karte: new URL("karte.html", location.href).href });
   const name = zustand.q || zustand.beruf || (ergebnis.gruppen && ergebnis.gruppen[0] && ergebnis.gruppen[0].name) || "treffer";
-  herunterladen(csv, zustand.vergleich.length > 1 ? "essen1936-vergleich_CC-BY-SA.csv" : `essen1936-${name.replace(/[^\w]+/g, "_")}_CC-BY-SA.csv`);
+  const filter = [zustand.stadtteil, ...(menge.filter && zustand.praez.length < 3 ? zustand.praez.map((p) => PRAEZ_TEXT[p]) : [])].filter(Boolean);
+  herunterladen(csv, dateiname(name, { vergleich: zustand.vergleich.length > 1, filter }));
 }
 
 // Suchfeld

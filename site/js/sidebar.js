@@ -1,5 +1,6 @@
 import { EBENEN, WERKSTATT_FREIGEGEBEN } from "./konfig.js";
-import { esc, hausHtml, trefferzeileHtml, heutigeAdresse, anzahl, teilUntertitel } from "./popup.js";
+import { esc, hausHtml, trefferzeileHtml, heutigeAdresse, anzahl, teilUntertitel, faksimileUrl } from "./popup.js";
+import { zitatText } from "./zitat.js";
 import { ansichtTitel } from "./ansicht_farben.js";
 import { nennerText } from "./formen/skalen.js";
 import { vergleichsleisteHtml, gruppenZuordnung } from "./vergleich.js";
@@ -295,6 +296,30 @@ export class Sidebar {
     this.setzeStufe("halb");
   }
 
+  // „Zitat kopieren“ (B46): Text aus zitat.js in die Zwischenablage; der Knopf meldet „Zitat kopiert“. Geht das nicht (alter
+  // Browser, keine Berechtigung), steht der Text markiert unter dem Knopf zum Kopieren von Hand.
+  async _zitatKopieren(knopf) {
+    const { eig, eintraege, faksimile } = this._haus || {};
+    const e = (eintraege || []).find((x) => x.id === knopf.dataset.zitat);
+    if (!e) return;
+    const karte = new URL(`karte.html?id=${encodeURIComponent(`${eig.id}.${e.id}`)}`, location.href).href;
+    const text = zitatText({ e, adresse: eig.historisch || "", faksimile: faksimile ? faksimileUrl(faksimile[e.seite]) : null, karte });
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = false; }
+    const alt = knopf.parentElement.querySelector(".zitat-text");
+    if (alt) alt.remove();
+    if (ok) {
+      knopf.textContent = "Zitat kopiert";
+      knopf.setAttribute("role", "status");
+      clearTimeout(knopf._zeit); knopf._zeit = setTimeout(() => { knopf.textContent = "Zitat kopieren"; knopf.removeAttribute("role"); }, 2500);
+      return;
+    }
+    const feld = Object.assign(document.createElement("textarea"), { className: "zitat-text", readOnly: true, value: text, rows: 4 });
+    feld.setAttribute("aria-label", "Zitat zum Kopieren");
+    knopf.parentElement.appendChild(feld);
+    feld.focus(); feld.select();
+  }
+
   _hausZeichnen(reiter, hervorgehoben = null) {
     const { eig, eintraege, faksimile, gruppen, klasse } = this._haus;
     this.inhalt.innerHTML = `<button class="zurueck" data-zurueck="1">‹ zurück</button>` + hausHtml(eig, eintraege, faksimile, reiter, gruppen, klasse);
@@ -407,6 +432,7 @@ export class Sidebar {
     if (t.closest("[data-filter-aus]")) return this.a.onZustand({ stadtteil: "", praez: [...STANDARD.praez] });
     if (t.closest("[data-mehr]")) return this._mehrZeilen();
     if (t.closest("[data-export]")) return this.a.onExport();
+    const zt = t.closest("[data-zitat]"); if (zt) return this._zitatKopieren(zt);
     const neu = t.closest("[data-q]"); if (neu) return this.a.onSuche(neu.dataset.q);
     const wahl = t.closest("[data-wahl]"); if (wahl) return this.a.onVorschlag(this._wahlListe[+wahl.dataset.wahl]);
     const th = t.closest("[data-thema]"); if (th) return this.a.onZustand({ thema: th.dataset.thema });

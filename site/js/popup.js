@@ -43,11 +43,13 @@ export function praezisionText(stufe) { return PRAEZISION[stufe] || stufe; }
 // Ohne Bildnummer (Seite im Digitalisat nicht vorhanden) gibt es keinen Link.
 export function faksimileUrl(bild) { return bild ? `${DIGIBIB_WERK}${bild}/` : null; }
 
-function quelleHtml(seite, bild) {
+// eintragId: Hausansicht — daneben „Zitat kopieren“ (B46); sidebar.js baut den Text (zitat.js) und kopiert ihn.
+function quelleHtml(seite, bild, eintragId = null) {
   const url = faksimileUrl(bild);
   const link = url ? `<a href="${url}" target="_blank" rel="noopener">Faksimile in der DigiBib</a>`
                    : `<span class="kein-bild">im Digitalisat nicht vorhanden</span>`;
-  return `<div class="quelle">Seite ${esc(seite)} · ${link}</div>`;
+  const zitat = eintragId ? ` · <button type="button" class="zitat" data-zitat="${esc(eintragId)}" title="Quelle mit Teil und Seite, Eintrag, Faksimile- und Kartenlink in die Zwischenablage kopieren">Zitat kopieren</button>` : "";
+  return `<div class="quelle">Seite ${esc(seite)} · ${link}${zitat}</div>`;
 }
 
 const BESITZ_HERKUNFT = { spanne: "Hausnummernspanne", nummer: "gleiche Hausnummer, andere Schreibung" };
@@ -189,7 +191,7 @@ function eintragHtml(e, faksimile, gruppen = null) {
   const kopf = g ? `<div class="eintrag hervor" id="e-${esc(e.id)}" style="--f:${esc(g.farbe)}"><div class="ename">${nameZeile(e, false)}<span class="etikett" style="background:${esc(g.farbe)};color:${schriftFarbe(g.farbe)}">${g.index + 1} · ${esc(g.name)}</span></div>`
                  : `<div class="eintrag" id="e-${esc(e.id)}"><div class="ename">${nameZeile(e, false)}</div>`;
   return kopf + `${felder}${flags}` +
-    quelleHtml(e.seite, faksimile ? faksimile[e.seite] : null) + `</div>`;
+    quelleHtml(e.seite, faksimile ? faksimile[e.seite] : null, e.id) + `</div>`;
 }
 
 // faksimile: Seite → Bildnummer (daten/faksimile.json); ohne Tabelle keine Links.
