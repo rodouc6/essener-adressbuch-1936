@@ -69,7 +69,8 @@ export async function csvAusTreffern(ergebnis, lader, eig, opt = {}) {
   const zeile = (felder) => csvZeile(felder, trenner);
   const gesamt = [...ergebnis.zaehler.values()].reduce((a, b) => a + b, 0);
   const zeilen = [];
-  const adr = (id) => { const e = eig.get(id) || {}; return [e.historisch ? heutigeAdresse(e) : "", e.historisch || "", e.stadtteil || "", PRAEZ_TEXT[e.stufe] || e.stufe || ""]; };
+  // eintrag: Zeile der Einträge-Fassung — adresse_1936 ist dann seine eigene Buchschreibung (zusammengeführtes Haus, B37).
+  const adr = (id, eintrag = null) => { const e = eig.get(id) || {}; return [e.historisch ? heutigeAdresse(e) : "", (eintrag && eintrag.schreibung) || e.historisch || "", e.stadtteil || "", PRAEZ_TEXT[e.stufe] || e.stufe || ""]; };
   const kartenUrl = (id, eintrag) => `${karte}?id=${encodeURIComponent(eintrag ? `${id}.${eintrag}` : id)}`;
   const fak = (seite) => (faksimile && faksimileUrl(faksimile[seite])) || "";
   // Vergleich (Spec Themenbaum §3): Spalten gruppe und hinweis; ohne Gruppen ein Block ohne Zusatzspalten.
@@ -84,7 +85,7 @@ export async function csvAusTreffern(ergebnis, lader, eig, opt = {}) {
     for (const b of bloecke) for (const id of b.ids) {
       const eintraege = ((await lader.scherbe(id)) || []).filter(b.passt);
       for (const e of eintraege) {
-        zeilen.push(zeile([e.id, e.teil, e.seite, e.name, e.vorname, e.firma, e.beruf, e.stellung, e.stellung_quelle, e.etage, e.stand, ...adr(id), (e.flags || []).join(";"),
+        zeilen.push(zeile([e.id, e.teil, e.seite, e.name, e.vorname, e.firma, e.beruf, e.stellung, e.stellung_quelle, e.etage, e.stand, ...adr(id, e), (e.flags || []).join(";"),
           idText(id), fak(e.seite), kartenUrl(id, e.id), ...(b.gruppe != null ? [b.gruppe, ""] : [])]));
       }
       // Haus einer Eigentümergruppe ohne eigene Zeile: eine Zeile für das Haus mit der Herkunft des Besitzes statt nichts.

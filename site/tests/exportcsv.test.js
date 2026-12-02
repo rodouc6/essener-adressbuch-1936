@@ -122,3 +122,17 @@ test("Dateiname (B46): Umschrift statt Unterstrich für ß und Umlaute, Filter u
   assert.equal(dateiname("§§"), "essen1936-treffer_CC-BY-SA.csv");
   assert.equal(idText("026327182752"), "a:026327182752");
 });
+
+test("zusammengeführtes Haus (B37): adresse_1936 je Eintrag in seiner eigenen Schreibung, auf Adressebene alle", async () => {
+  const D = { "daten/haus/b1.json": { b1: [
+    { id: "7", teil: "I", seite: "I-10", name: "Adam", vorname: "", beruf: "", etage: "", stand: "", flags: [], merkmale: [], schreibung: "Alfredstr. 48" },
+    { id: "8", teil: "II", seite: "II-5", name: "Bauverein", vorname: "", beruf: "", etage: "", stand: "", flags: [], merkmale: [], schreibung: "Alfredstraße 48" } ] } };
+  const lb = new Lader("daten/", async (u) => ({ ok: u in D, status: u in D ? 200 : 404, json: async () => D[u] }));
+  const eig = new Map([["b1", { id: "b1", stufe: "haus", strasse_heute: "Alfredstraße", hausnr: "48", stadtteil: "Rüttenscheid", historisch: "Alfredstr. 48 / Alfredstraße 48" }]]);
+  const zeilen = (await csvAusTreffern({ adressIds: ["b1"], zaehler: new Map([["b1", 2]]), personen: null }, lb, eig, OPT)).split("\r\n");
+  assert.equal(zellen(zeilen[1])[12], "Alfredstr. 48");
+  assert.equal(zellen(zeilen[2])[12], "Alfredstraße 48");
+  assert.equal(zellen(zeilen[2])[16], "a:b1");
+  const kurz = (await csvAusTreffern({ adressIds: ["b1"], zaehler: new Map([["b1", 2]]), personen: null }, lb, eig, { ...OPT, maxEintraege: 1 })).split("\r\n");
+  assert.equal(zellen(kurz[1])[2], "Alfredstr. 48 / Alfredstraße 48");
+});

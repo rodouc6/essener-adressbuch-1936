@@ -28,9 +28,17 @@ export class Lader {
     return this.cache.get(url);
   }
 
+  // Einträge eines Hauses. Ein String unter der ID ist ein Alias (B37): die Adress-ID ist in einem zusammengeführten Haus
+  // aufgegangen — dann keine Einträge hier, hausId() liefert die ID des Hauses.
   async scherbe(adressId) {
     const s = await this.json(`haus/${adressId.slice(0, 2)}.json`);
-    return s && s[adressId] ? s[adressId] : null;
+    return s && Array.isArray(s[adressId]) ? s[adressId] : null;
+  }
+  // Haus-ID zu einer Adress-ID (B37): alte Links (karte.html?id=…, geteilte Listen, CSV) nennen noch die Adress-ID einer
+  // Schreibung; die Hausscherbe der alten ID führt sie per Alias zum Haus. Unbekannte oder fehlende Scherbe → die ID selbst.
+  async hausId(adressId) {
+    const s = await this.json(`haus/${adressId.slice(0, 2)}.json`);
+    return s && typeof s[adressId] === "string" ? s[adressId] : adressId;
   }
   // Punkteigenschaften einer Adresse — Fallback, wenn die Adresse (noch) nicht in den geladenen
   // Kartenkacheln liegt (z. B. außerhalb des Viewports); unabhängig vom Kachelstand des Browsers.

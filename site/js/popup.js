@@ -55,6 +55,11 @@ function quelleHtml(seite, bild, eintragId = null) {
 const BESITZ_HERKUNFT = { spanne: "Hausnummernspanne", nummer: "gleiche Hausnummer, andere Schreibung" };
 const FLAGTEXT = { nummer_unsicher: "Hausnummer unsicher (Straße neu gezählt)", zeitlich_abweichend: "Straßenname zeitlich abweichend belegt", mehrdeutig: "Zuordnung mehrdeutig" };
 
+// Verschiedene Buchschreibungen der Einträge eines Hauses (B37): nur in zusammengeführten Häusern tragen die Einträge
+// `schreibung`; sonst leer.
+export function schreibungen(eintraege) { return [...new Set((eintraege || []).map((e) => e.schreibung).filter(Boolean))]; }
+const schreibungenVermerk = (n) => (n > 1 ? ` (${n} Schreibungen, ein Haus)` : "");
+
 export function heutigeAdresse(eig) {
   if (!eig.strasse_heute) return `${eig.historisch} (Stadtplan 1935)`;
   return `${eig.strasse_heute} ${eig.hausnr || ""}`.trim() + (eig.stadtteil ? `, ${eig.stadtteil}` : "");
@@ -161,7 +166,7 @@ export function popupHtml(eig, eintraege, kompakt, ebenen = TEILE, gruppen = nul
   const kenn = [praez, esc(zaehlerText(eig))].filter(Boolean).join(" · ");
   const teile = TEILE.map((t) => teilHtml(t, eintraege.filter((e) => e.teil === t), max, hervor.has(t), gruppen, mitStellung)).join("");
   return `<div class="popup-kopf"><b>${esc(heutigeAdresse(eig))}</b>` +
-    (eig.strasse_heute ? `<div class="hist">${esc(eig.historisch)} im Adressbuch</div>` : "") +
+    (eig.strasse_heute ? `<div class="hist">${esc(eig.historisch)} im Adressbuch${schreibungenVermerk(schreibungen(eintraege).length)}</div>` : "") +
     `<div class="kennzeile">${kenn}</div>${klasseHtml(extra.klasse)}${stapelHtml(eig, extra.stapel)}</div>${teile}` +
     `<button type="button" class="pmehr" data-mehr="1">Haus im Detail ›</button>`;
 }
@@ -182,7 +187,7 @@ function eintragHtml(e, faksimile, gruppen = null) {
   const felder = [["Beruf", e.beruf_norm ? `${esc(e.beruf)} → ${normKnopf(e)} · ${esc(NIVEAUS[e.niveau] || e.niveau)}${e.status ? " · " + esc(statusText(e.status)) : ""}` : esc(e.beruf), true],
     // Stellung (Spec Themenbaum §4): Vorschläge der Automatik zählen im Thema mit, sind aber hier gekennzeichnet.
     ["Stellung", e.stellung ? `${esc(STELLUNGEN[e.stellung] || e.stellung)}${e.stellung_quelle === "vorschlag" ? " (Vorschlag der Automatik, nicht handgeprüft)" : ""}` : "", true],
-    ["Etage laut Adressbuch", e.etage], ["Stand", e.stand],
+    ["Adresse laut Adressbuch", e.schreibung], ["Etage laut Adressbuch", e.etage], ["Stand", e.stand],
     ["Bezugsperson", [e.bezug_vorname, e.bezug_beruf].filter(Boolean).join(", ")], ["Firma", e.firma],
     ["Eigentümer", e.eigentuemer],
     // Handgeprüft: kanonischer Name und Klasse. Per Regel (Person ohne Firmenname → Privatperson): nur die
@@ -217,6 +222,9 @@ export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", grup
     `<h3>${EBENEN[t]} (${je.get(t).length})</h3>${je.get(t).map((e) => eintragHtml(e, faksimile, gruppen)).join("")}`).join("");
   return `<div class="haus-kopf"><h2 tabindex="-1">${esc(heutigeAdresse(eig))}</h2>` +   // tabindex: Ziel des Fokus beim Öffnen (B60)
     (eig.strasse_heute ? `<div class="hist">historische Adresse: ${esc(eig.historisch)}</div>` : "") +
+    // Zusammengeführtes Haus (B37): die Schreibungen stehen oben, jeder Eintrag nennt seine eigene.
+    (schreibungen(eintraege).length > 1 ? `<div class="hist">Das Adressbuch schreibt die Straße dieses Hauses auf ${schreibungen(eintraege).length} Arten; ` +
+      `die Karte führt die Einträge als ein Haus. Jeder Eintrag nennt seine Schreibung.</div>` : "") +
     `<div class="praez praez-${esc(eig.stufe)}">${esc(praezisionText(eig.stufe))}</div>` + klasseHtml(klasse) +
     (eig.nummer_unsicher === "ja" ? `<div class="flag">${FLAGTEXT.nummer_unsicher}</div>` : "") +
     // Besitzklasse aus einer Hausnummernspanne des Adressbuchs (Teil II) („2—84 E. …“) oder von der Teil-II-Zeile

@@ -374,7 +374,7 @@ export class Sidebar {
     const e = (eintraege || []).find((x) => x.id === knopf.dataset.zitat);
     if (!e) return;
     const karte = new URL(`karte.html?id=${encodeURIComponent(`${eig.id}.${e.id}`)}`, location.href).href;
-    const text = zitatText({ e, adresse: eig.historisch || "", faksimile: faksimile ? faksimileUrl(faksimile[e.seite]) : null, karte });
+    const text = zitatText({ e, adresse: e.schreibung || eig.historisch || "", faksimile: faksimile ? faksimileUrl(faksimile[e.seite]) : null, karte });
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = false; }
     const alt = knopf.parentElement.querySelector(".zitat-text");

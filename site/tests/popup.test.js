@@ -315,3 +315,24 @@ test("Lader.stapel liefert die Liste des Punktes einer Adresse, null ohne Stapel
   const ohne = new Lader("daten/", async () => ({ ok: false, status: 404 }));
   assert.equal(await ohne.stapel("a1"), null);
 });
+
+// Zusammengeführtes Haus (B37): mehrere Buchschreibungen, jeder Eintrag trägt seine eigene.
+const ZUSAMMEN = { ...EIG, stufe: "haus", historisch: "Grenzstr. 25 / Grenzstraße 25, Katernberg" };
+const ZE = [{ ...E[0], schreibung: "Grenzstr. 25, Katernberg" }, { ...E[1], schreibung: "Grenzstr. 25, Katernberg" },
+  { ...E[2], schreibung: "Grenzstraße 25, Katernberg" }];
+
+test("popupHtml: zusammengeführtes Haus nennt alle Schreibungen und den Vermerk (B37)", () => {
+  const h = popupHtml(ZUSAMMEN, ZE, false);
+  assert.match(h, /<div class="hist">Grenzstr\. 25 \/ Grenzstraße 25, Katernberg im Adressbuch \(2 Schreibungen, ein Haus\)<\/div>/);
+  assert.match(popupHtml({ ...EIG, stufe: "haus" }, E, false), /<div class="hist">Grenzstr\. 25, Katernberg im Adressbuch<\/div>/);   // sonst wie bisher
+});
+
+test("hausHtml: zusammengeführtes Haus mit Vermerk oben und Schreibung je Eintrag (B37)", () => {
+  const h = hausHtml(ZUSAMMEN, ZE);
+  assert.match(h, /historische Adresse: Grenzstr\. 25 \/ Grenzstraße 25, Katernberg/);
+  assert.match(h, /Das Adressbuch schreibt die Straße dieses Hauses auf 2 Arten; die Karte führt die Einträge als ein Haus\. Jeder Eintrag nennt seine Schreibung\./);
+  assert.equal((h.match(/<span class="k">Adresse laut Adressbuch<\/span> Grenzstr\. 25, Katernberg/g) || []).length, 2);
+  assert.match(h, /<span class="k">Adresse laut Adressbuch<\/span> Grenzstraße 25, Katernberg/);
+  const einfach = hausHtml({ ...EIG, stufe: "haus" }, E);
+  assert.doesNotMatch(einfach, /Adresse laut Adressbuch|Schreibung/);
+});

@@ -442,6 +442,7 @@ async function sucheAusText(q) {
 // push=false beim Start aus der URL (B65): die Adresse steht schon im Link; ein zweiter, gleicher Eintrag wäre eine Zurück-Falle.
 async function oeffneHaus(id, eintragId, push = true) {
   try {
+    id = await lader.hausId(id);   // alte Adress-ID eines zusammengeführten Hauses → Haus (B37)
     const [eig, eintraege] = await Promise.all([eigVon(id), lader.scherbe(id)]);
     if (!eintraege) return;
     const e = eig || { id, stufe: "unbekannt", historisch: "", strasse_heute: "", hausnr: "", stadtteil: "", n_I: 0, n_II: 0, n_III: 0 };

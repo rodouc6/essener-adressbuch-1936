@@ -97,3 +97,13 @@ test("Lader: gescheiterter Ladeversuch bleibt nicht im Speicher, der nächste l�
   await assert.rejects(l2.kennzahlen()); await Promise.resolve();
   assert.equal(l2.cache.size, 0);
 });
+
+test("Hausscherbe mit Alias (B37): scherbe() nur für Häuser, hausId() führt die alte Adress-ID zum Haus", async () => {
+  const D = { "daten/haus/aa.json": { aa0000000001: [{ id: "1" }], aa0000000002: "bb0000000003" } };
+  const l = new Lader("daten/", async (u) => ({ ok: u in D, status: u in D ? 200 : 404, json: async () => D[u] }));
+  assert.deepEqual(await l.scherbe("aa0000000001"), [{ id: "1" }]);
+  assert.equal(await l.scherbe("aa0000000002"), null);
+  assert.equal(await l.hausId("aa0000000002"), "bb0000000003");
+  assert.equal(await l.hausId("aa0000000001"), "aa0000000001");
+  assert.equal(await l.hausId("cc0000000009"), "cc0000000009");   // Scherbe fehlt (404): die ID selbst
+});
