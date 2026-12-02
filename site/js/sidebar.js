@@ -31,6 +31,16 @@ export const CSV_TITEL = {
   semikolon: "CSV-Datei, Trenner Semikolon, Kodierung UTF-8 – gedacht für Excel mit deutscher Ländereinstellung (dort Standardtrenner). Adress-IDs beginnen mit „a:“, damit Tabellenprogramme sie nicht in Zahlen umwandeln.",
 };
 
+// Geöffneter Eintrag als Fokusziel (Nachtrag B60): per Skript fokussierbar (tabindex -1, nicht in der Tab-Reihenfolge), als Gruppe
+// mit dem Namen des Eintrags (aria-labelledby auf die Namenszeile), damit ein Screenreader beim Fokus sagt, welcher Eintrag es ist.
+export function eintragFokussierbar(el) {
+  const name = el.querySelector(".ename");
+  if (!name) return null;
+  if (!name.id) name.id = `${el.id}-name`;
+  el.setAttribute("tabindex", "-1"); el.setAttribute("role", "group"); el.setAttribute("aria-labelledby", name.id);
+  return el;
+}
+
 export class Sidebar {
   constructor(el, lader, aktionen) {
     this.el = el; this.lader = lader; this.a = aktionen;
@@ -373,7 +383,12 @@ export class Sidebar {
     this._zurueckZiel = zeile ? { adresse: zeile.dataset.adresse, eintrag: zeile.dataset.eintrag || "" } : null;
     this._zeileZurueck = null; this._fokusOffen = null;
     const ziel = this._hausZeichnen(reiter, hervorgehoben);
-    if (fokus) { const h = this.inhalt.querySelector(".haus-kopf h2"); if (h) h.focus({ preventScroll: true }); }
+    // Fokus beim Öffnen durch die Nutzerin (B60): auf den geöffneten Eintrag (Trefferzeile einer Person, Personenvorschlag,
+    // Name im Popup), sonst auf die Überschrift des Hauses. preventScroll: am Handy springt das Blatt nicht.
+    if (fokus) {
+      const eintrag = hervorgehoben && ziel && ziel.id === `e-${hervorgehoben}` ? eintragFokussierbar(ziel) : null;
+      (eintrag || this.inhalt.querySelector(".haus-kopf h2"))?.focus({ preventScroll: true });
+    }
     // Scrollt die Sidebar als Ganzes (Handy quer, B52), beginnt die Hausansicht oben im Bild statt unter Suchfeld und Themen.
     if (!ziel && getComputedStyle(this.el).overflowY === "auto") this.el.scrollTop = this.inhalt.offsetTop;
     // „halb“ statt „voll“ (B40): am Handy bleibt das Haus auf der Karte über dem Blatt sichtbar.

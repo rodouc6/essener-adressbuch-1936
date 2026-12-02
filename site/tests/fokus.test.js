@@ -77,3 +77,15 @@ test("fokusSetzen: erstes Ziel, das den Fokus annimmt; gesperrte und fehlende we
   const direkt = el("direkt");
   assert.equal(fokusSetzen(box, [direkt], dok), direkt);                 // Elemente statt Selektoren
 });
+
+test("Geöffneter Eintrag wird Fokusziel mit dem Namen des Eintrags (Nachtrag B60)", async () => {
+  const { eintragFokussierbar } = await import("../js/sidebar.js");
+  const attr = (o) => Object.assign(o, { a: {}, setAttribute(n, v) { this.a[n] = String(v); } });
+  const name = { id: "" };
+  const el = attr({ id: "e-15", querySelector: (s) => (s === ".ename" ? name : null) });
+  assert.equal(eintragFokussierbar(el), el);
+  assert.equal(name.id, "e-15-name");
+  assert.deepEqual(el.a, { tabindex: "-1", role: "group", "aria-labelledby": "e-15-name" });
+  // ohne Namenszeile kein Fokusziel: die Hausansicht fokussiert dann die Überschrift
+  assert.equal(eintragFokussierbar(attr({ id: "e-16", querySelector: () => null })), null);
+});
