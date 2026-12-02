@@ -35,7 +35,7 @@ B33,P3-06,"Zahlen im Themenbaum zählen „mindestens ein Eintrag“, die Farbe 
 B34,P3-07 KART-03 P4-05,"Themenkopf belegt 55 % der Höhe: Farbschlüssel abgeschnitten (Privatperson unsichtbar), kleine blasse Hinweise",Legende/Themen,2,umsetzen,,christos,2026-12-01,1a86ebe 8d7a941
 B35,P3-09,"„Vorschlag der Automatik“ nur in der Hausansicht erkennbar – nicht auf Karte, Popup, Vergleich oder CSV",Legende/Themen,2,umsetzen,,christos,2026-12-01,49db3ed
 B36,TXT-05,"Legendensätze sagen „geprüft“, obwohl auch Ungeprüftes eingefärbt ist",Legende/Themen,2,umsetzen,,christos,2026-12-01,cf05f08
-B37,P2-02 P3-05,"Ein Haus, mehrere Datensätze: Popup und Hausansicht zeigen nur einen Teil der Bewohner",Hausansicht,3,umsetzen,,christos,2026-12-01,
+B37,P2-02 P3-05,"Ein Haus, mehrere Datensätze: Popup und Hausansicht zeigen nur einen Teil der Bewohner",Hausansicht,3,umsetzen,"teilweise: 9.345 von 11.304 Häusern (reine Schreibvarianten str./straße und nur interne Pipeline-Vermerke) per Hauskennung zusammengeführt; Originaldaten unverändert; Rest 1.959 (anderer Vorort/Name, Teilgruppen) später von Hand (Entscheidung im Chat 2026-12-02)",christos,2026-12-01,10749c6 f0c1afb 47532a7 4fcbf78
 B38,BF-11,Escape schließt das Popup nicht und leert stattdessen das Suchfeld,Hausansicht,2,umsetzen,,christos,2026-12-01,7e36ad4
 B39,KART-08,"Popup und Hausansicht nennen die Themenklasse nicht, nach der das Haus gefärbt ist",Hausansicht,2,umsetzen,,christos,2026-12-01,971dc3a
 B40,P2-17 P5-11 MOB-05,Hausansicht öffnet das Blatt „voll“ – das gewählte Haus auf der Karte ist verdeckt,Hausansicht,2,umsetzen,,christos,2026-12-01,1782250
