@@ -121,6 +121,10 @@ a { color: var(--blau); }
 .eiglink { border: 0; background: none; padding: 0; font: inherit; color: var(--blau); cursor: pointer; text-decoration: underline dotted; }
 .vorschlaege .plus { margin-left: 6px; color: var(--blau); font-weight: bold; }
 .hinweis.fluechtig { margin: 4px 0; }
+/* Ladehinweis (B32, B63): kleiner drehender Ring vor dem Text; ohne Bewegung, wenn das System weniger Bewegung wünscht. */
+.laden::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; vertical-align: -1px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: drehen .9s linear infinite; }
+@keyframes drehen { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .laden::before { animation: none; border-right-color: currentColor; opacity: .5; } }
 .stadtteilzeile { background: #eef2ff; border-left: 3px solid var(--blau, #1d4ed8); padding: 8px 10px; margin: 8px 0; font-size: 14px; }
 .stadtteilzeile p { margin: 4px 0 6px; font-size: 13px; color: var(--text); }
 .stadtteilzeile button { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--rand); border-radius: 6px; background: #fff; cursor: pointer; min-height: 36px; }

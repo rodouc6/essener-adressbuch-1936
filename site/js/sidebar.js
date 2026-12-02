@@ -144,6 +144,12 @@ export class Sidebar {
       `<button type="button" data-stadtteil-aus="1">Filter aufheben</button></div>`;
   }
 
+  // Ladehinweis an Stelle des Inhalts (B32, B63): sofort sichtbar und als Status vorgelesen, bis der neue Inhalt steht —
+  // statt den alten Inhalt (etwa den Starttext) während des Ladens stehen zu lassen.
+  zeigeLaden(text) {
+    this.inhalt.innerHTML = `<div class="hinweis laden" role="status">${esc(text)}</div>`;
+  }
+
   zeigeSuche(z) {
     this.pills.innerHTML = this._pillsHtml(z);
     this.inhalt.innerHTML = this._stadtteilHtml(z) + this._filterHtml(z) +

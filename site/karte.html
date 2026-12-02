@@ -20,11 +20,13 @@
   </div>
   <div class="pills" id="pills" role="group" aria-labelledby="buchteile-titel"></div>
   <div class="themenliste" id="themenliste" hidden></div>
-  <div id="inhalt" class="inhalt"></div>
+  <!-- Ladehinweis bis zum ersten Zeichnen der Seitenleiste (B63); bei geteiltem Haus-Link (id=) setzt das Skript unten den Text. -->
+  <div id="inhalt" class="inhalt"><div class="hinweis laden" role="status">Karte und Adressbuch werden geladen …</div></div>
 </aside>
 <script>/* Startstufe des Blatts vor dem ersten Zeichnen (B58); gleiche Regel wie startStufe() in js/zustand.js, Bedingung = BLATT_MEDIA in js/konfig.js. */
 (function () { var p = new URLSearchParams(location.search), s = document.getElementById("sidebar");
-  if (matchMedia("(max-width: 699px) and (orientation: portrait), (max-width: 559px)").matches) s.dataset.stufe = ["q", "thema", "beruf", "vergleich", "eigentuemer", "ohdab", "id", "stadtteil", "ansicht"].some(function (k) { return p.get(k); }) ? "halb" : "griff"; })();</script>
+  if (matchMedia("(max-width: 699px) and (orientation: portrait), (max-width: 559px)").matches) s.dataset.stufe = ["q", "thema", "beruf", "vergleich", "eigentuemer", "ohdab", "id", "stadtteil", "ansicht"].some(function (k) { return p.get(k); }) ? "halb" : "griff";
+  if (p.get("id")) s.querySelector("#inhalt .laden").textContent = "Haus wird geladen …"; })();</script>
 <div id="karte" class="karte"></div>
 <div id="steuerung" class="steuerung"></div>
 <div id="legende" class="legende"></div>

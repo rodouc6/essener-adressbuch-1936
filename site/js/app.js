@@ -647,6 +647,7 @@ async function start() {
   await sucheAusfuehren(!ausschnittAusLink);   // B67: geteilter Ausschnitt wird nicht durch Einpassen überschrieben
   if (zustand.id) {
     const [aid, eid] = zustand.id.split(".");   // "adressId" oder "adressId.eintragId"
+    sidebar.zeigeLaden("Haus wird geladen …");   // B63: geteilter Haus-Link — nicht den allgemeinen Startzustand zeigen
     oeffneHaus(aid, eid || null, false);   // B65: replaceState, kein zweiter Eintrag mit derselben URL
   } else if (hausAusText) oeffneHaus(hausAusText, null, false);
   // Am Handy öffnet das Blatt bei Suche oder aktivem Thema auf „halb“, damit der Themenbaum erreichbar ist (Spec Themenbaum §2).
