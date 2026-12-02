@@ -453,7 +453,8 @@ async function oeffneHaus(id, eintragId, push = true) {
     const pos = karte.position(id) || (eig && eig.lon != null && eig.lat != null ? [eig.lon, eig.lat] : null);
     if (pos) karte.fliegeZu(pos, 16, kartenRand("halb"));   // Hausansicht öffnet in „halb“ (B40)
     if (mobil()) karte.schliessePopup();   // am Handy läge das Popup sonst halb hinter dem Blatt über dem Haus
-    sidebar.zeigeHaus(e, eintraege, eintragId, await lader.faksimile(), zustand.ebene, ergebnis && ergebnis.gruppen, eig ? klasseFuer(eig, eintraege) : null);
+    // push = vom Nutzer geöffnet (nicht geteilter Link, nicht Zurück/Vor): Fokus auf die Überschrift des Hauses (B60).
+    sidebar.zeigeHaus(e, eintraege, eintragId, await lader.faksimile(), zustand.ebene, ergebnis && ergebnis.gruppen, eig ? klasseFuer(eig, eintraege) : null, push);
     sidebar.inhalt.querySelectorAll("[data-schluessel]").forEach((n) => { n.title = knopfTitel(n.dataset.schluessel); });
   } catch (fehler) {
     fehlerHinweis(fehler, "Hausansicht fehlgeschlagen");
@@ -667,6 +668,9 @@ if (!zustand.q && sidebar.suche.value.trim()) sidebar.suche.dispatchEvent(new Ev
 document.addEventListener("keydown", (ev) => {
   if (ev.key !== "Escape") return;
   if (!sidebar.vorschlaegeEl.hidden) { ev.preventDefault(); verwirfVorschlaege(); return; }
+  // Steht der Fokus im Ebenenfeld, schließt Escape zuerst das Feld und gibt den Fokus an „Kartenebenen“ zurück (B60).
+  const steuerung = document.getElementById("steuerung");
+  if (feldOffen && steuerung.contains(document.activeElement)) { ev.preventDefault(); schliesseFeld(); steuerung.querySelector("[data-feld]").focus(); return; }
   if (karte.popup.isOpen()) {
     const imPopup = karte.popup.getElement().contains(document.activeElement);
     ev.preventDefault(); karte.schliessePopup();
@@ -676,7 +680,9 @@ document.addEventListener("keydown", (ev) => {
   schliesseFeld();
 });
 document.getElementById("karte").addEventListener("click", schliesseFeld, true);   // #steuerung liegt neben #karte, nicht darin
-document.getElementById("suche-leeren").addEventListener("click", () => { sidebar.suche.value = ""; auswahl = null; setzeZustand({ q: "", id: "", beruf: "", vergleich: [] }, true, true); sucheAusfuehren(); });
+// Per Tastatur (detail 0) bleibt der Fokus danach im Suchfeld, statt mit dem ausgeblendeten Knopf verloren zu gehen (B60); nach
+// Maus oder Tipp nicht — am Handy öffnete das Suchfeld sonst die Bildschirmtastatur.
+document.getElementById("suche-leeren").addEventListener("click", (ev) => { if (ev.detail === 0) sidebar.suche.focus(); sidebar.suche.value = ""; auswahl = null; setzeZustand({ q: "", id: "", beruf: "", vergleich: [] }, true, true); sucheAusfuehren(); });
 // composedPath statt target.closest (B04): „alle n anzeigen“ ersetzt die Liste, bevor dieser Listener läuft — das
 // abgelöste Klickziel hat dann keine .suchfeld-Vorfahren mehr, der beim Auslösen festgehaltene Pfad aber schon.
 // Der Griff des Blatts zählt dazu (B50): ein Tipp darauf verschiebt das Blatt, ohne die Vorschläge zu schließen.

@@ -215,7 +215,7 @@ export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", grup
     : "";
   const teile = vorhanden.filter((t) => aktiv === "alle" || t === aktiv).map((t) =>
     `<h3>${EBENEN[t]} (${je.get(t).length})</h3>${je.get(t).map((e) => eintragHtml(e, faksimile, gruppen)).join("")}`).join("");
-  return `<div class="haus-kopf"><h2>${esc(heutigeAdresse(eig))}</h2>` +
+  return `<div class="haus-kopf"><h2 tabindex="-1">${esc(heutigeAdresse(eig))}</h2>` +   // tabindex: Ziel des Fokus beim Öffnen (B60)
     (eig.strasse_heute ? `<div class="hist">historische Adresse: ${esc(eig.historisch)}</div>` : "") +
     `<div class="praez praez-${esc(eig.stufe)}">${esc(praezisionText(eig.stufe))}</div>` + klasseHtml(klasse) +
     (eig.nummer_unsicher === "ja" ? `<div class="flag">${FLAGTEXT.nummer_unsicher}</div>` : "") +

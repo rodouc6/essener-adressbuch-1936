@@ -6,7 +6,8 @@ import { nennerText } from "./formen/skalen.js";
 import { vergleichsleisteHtml, gruppenZuordnung } from "./vergleich.js";
 import { gefiltert, filterText } from "./trefferfilter.js";
 import { STANDARD, schreibeZustand } from "./zustand.js";
-import { baumHtml, kopfHtml } from "./themenbaum.js";
+import { baumHtml, kopfHtml, PILLS_KURZ } from "./themenbaum.js";
+import { fokusMerken, fokusSetzen, fokusVerloren, fokusErsatz, fokusSelektor, cssWert } from "./fokus.js";
 import { LUECKE_KURZ, lueckeHinweisHtml } from "./luecke.js";
 import { naechsteStufe, stufeFuerTaste, stufeNachZug, stufenHoehen, griffBeschriftung } from "./blatt.js";
 import { trefferSatz, wahlSatz } from "./meldungen.js";
@@ -130,6 +131,35 @@ export class Sidebar {
   _zeilenLink(z, adressId, eintragId) { return `karte.html?${schreibeZustand({ ...z, id: eintragId ? `${adressId}.${eintragId}` : adressId })}`; }
   _zeigeSprung(an) { if (this.sprung) this.sprung.hidden = !an; }
 
+  // ---- Fokus über das Neuzeichnen retten (B60) ----
+  // Gemerktes Element wieder fokussieren, sonst ein Ersatz (fokus.js), zuletzt das Suchfeld — nie <body>.
+  _fokusZurueck(container, merk) {
+    return fokusSetzen(container, [merk.sel, ...fokusErsatz(merk.sel, { pillsKurz: PILLS_KURZ }), merk.tastatur ? this.suche : null]);
+  }
+  // #inhalt neu zeichnen. Ein Ladehinweis (laden) verschluckt den Fokus; das gemerkte Ziel wird dann beim nächsten Zeichnen
+  // gesetzt, solange der Fokus inzwischen nicht woanders hingegangen ist.
+  _inhaltZeichnen(html, { laden = false } = {}) {
+    const merk = fokusMerken(this.inhalt) || (fokusVerloren() ? this._fokusOffen : null);
+    this.inhalt.innerHTML = html;
+    if (laden) { this._fokusOffen = merk; return; }
+    this._fokusOffen = null;
+    if (merk && !this._zeileZurueck) this._fokusZurueck(this.inhalt, merk);
+  }
+  _pillsZeichnen(z) {
+    const merk = fokusMerken(this.pills);
+    this.pills.innerHTML = this._pillsHtml(z);
+    if (merk) this._fokusZurueck(this.pills, merk);
+  }
+  // Nach „‹ zurück“: die Zeile fokussieren, aus der das Haus geöffnet wurde — auch wenn sie erst hinter „weitere 50“ steht.
+  // ziel = { adresse, eintrag, tastatur }.
+  _zeileFokussieren(ziel) {
+    const sel = fokusSelektor({ "data-adresse": ziel.adresse, ...(ziel.eintrag ? { "data-eintrag": ziel.eintrag } : {}) });
+    let el = this.inhalt.querySelector(sel);
+    const i = (this._alleZeilen || []).findIndex((r) => r.adressId === ziel.adresse && (r.eintragId || "") === (ziel.eintrag || ""));
+    if (!el && i >= 0) { while (this._gezeigt <= i) this._mehrZeilen(); el = this.inhalt.querySelector(sel); }
+    return fokusSetzen(this.inhalt, [el, ziel.tastatur ? this.suche : null]);
+  }
+
   setzeFilteroptionen(stadtteile, berufe) { this.stadtteile = stadtteile || []; this.berufe = berufe || []; }
 
   // plus: mindestens ein Eigentümer ist gewählt — Eigentümer-Vorschläge fügen dann hinzu statt zu ersetzen (Spec 2026-09-29 §6).
@@ -175,7 +205,7 @@ export class Sidebar {
   // Starttext) während des Ladens stehen zu lassen. Vorgelesen über die eine Statusregion (B61), nicht als eigene Live-Region.
   zeigeLaden(text) {
     this._zeigeSprung(false);
-    this.inhalt.innerHTML = `<div class="hinweis laden">${esc(text)}</div>`;
+    this._inhaltZeichnen(`<div class="hinweis laden">${esc(text)}</div>`, { laden: true });
     this._ansage(text);
   }
   _ansage(text, opt) { if (this.a.onAnsage) this.a.onAnsage(text, opt); }
@@ -191,9 +221,10 @@ export class Sidebar {
   zeigeSuche(z) {
     this._setzeFilterStand(z);
     this._zeigeSprung(false);
-    this.pills.innerHTML = this._pillsHtml(z);
-    this.inhalt.innerHTML = this._stadtteilHtml(z) + this._filterHtml(z) +
-      `<div class="hinweis">Tippe einen Namen, eine Straße, eine Firma, einen Beruf oder eine Gewerberubrik. ${esc(LUECKE_KURZ)}</div>`;
+    this._zeileZurueck = null;
+    this._pillsZeichnen(z);
+    this._inhaltZeichnen(this._stadtteilHtml(z) + this._filterHtml(z) +
+      `<div class="hinweis">Tippe einen Namen, eine Straße, eine Firma, einen Beruf oder eine Gewerberubrik. ${esc(LUECKE_KURZ)}</div>`);
     this._filterEreignisse(z);
   }
 
@@ -203,7 +234,7 @@ export class Sidebar {
   zeigeTreffer(z, roh, eig, titel) {
     this._setzeFilterStand(z);
     const ergebnis = gefiltert(roh, eig, z);
-    this.pills.innerHTML = this._pillsHtml(z);
+    this._pillsZeichnen(z);
     const n = ergebnis.personen ? ergebnis.personen.length : [...ergebnis.zaehler.values()].reduce((a, b) => a + b, 0);
     let html = this._filterHtml(z);
     if (ergebnis.filter) html += this._filterzeileHtml(ergebnis.filter, roh);
@@ -244,10 +275,11 @@ export class Sidebar {
     this._alleZeilen = zeilen; this._gezeigt = 0;
     // Liste als <ul> (B59): Screenreader nennen die Zahl der Zeilen und springen zeilenweise.
     html += `<ul class="liste" id="liste" aria-label="Treffer"></ul><button class="mehr" data-mehr="1" hidden>weitere 50</button>`;
-    this.inhalt.innerHTML = html;
+    this._inhaltZeichnen(html);
     this._filterEreignisse(z);
     this._mehrZeilen();
     this._zeigeSprung(zeilen.length > 0);
+    if (this._zeileZurueck) { const ziel = this._zeileZurueck; this._zeileZurueck = null; this._zeileFokussieren(ziel); }   // B60
     if (!ergebnis.gruppen && !z.stadtteil && ergebnis.adressIds.length >= 500) this._verteilung(ergebnis, eig);
     // Satz für die Statusregion (B61); app.js sagt ihn an — nach einer Suche immer, nach bloßem Neuzeichnen nur, wenn er neu ist.
     return trefferSatz({ n, haeuser: ergebnis.adressIds.length, strasse: ergebnis.strasse, personen: !!ergebnis.personen, q: titel,
@@ -285,12 +317,13 @@ export class Sidebar {
   zeigeStrassenwahl(z, wahl) {
     this._setzeFilterStand(z);
     this._zeigeSprung(false);
-    this.pills.innerHTML = this._pillsHtml(z);
+    this._zeileZurueck = null;
+    this._pillsZeichnen(z);
     this._wahlListe = wahl.kand;
     const kopf = esc(wahl.text || `„${wahl.q}“ gibt es in mehreren Stadtteilen oder Schreibweisen. Bitte wählen:`);
-    this.inhalt.innerHTML = this._filterHtml(z) + `<div class="kopf"><b>${anzahl(wahl.kand.length, "Straße", "Straßen")}</b></div>` +
+    this._inhaltZeichnen(this._filterHtml(z) + `<div class="kopf"><b>${anzahl(wahl.kand.length, "Straße", "Straßen")}</b></div>` +
       `<p class="hinweis">${kopf}</p><ul class="wahlliste">` +
-      wahl.kand.map((v, i) => `<li><button type="button" class="treffer" data-wahl="${i}"><b>${esc(v.text)}</b><small>${esc(v.untertitel)}</small></button></li>`).join("") + `</ul>`;
+      wahl.kand.map((v, i) => `<li><button type="button" class="treffer" data-wahl="${i}"><b>${esc(v.text)}</b><small>${esc(v.untertitel)}</small></button></li>`).join("") + `</ul>`);
     this._filterEreignisse(z);
     this.setzeStufe("halb");
     return wahlSatz(wahl.kand.length);
@@ -316,12 +349,18 @@ export class Sidebar {
   // gruppen: Gruppen des laufenden Vergleichs — deren Treffer werden farbig hervorgehoben, der Reiter springt auf
   // den Teil des ersten Treffers, und die Ansicht scrollt dorthin (Sichtprüfung Christos 2026-09-29).
   // klasse: Themenklasse des Hauses (B39) für die Kennzeile.
-  zeigeHaus(eig, eintraege, hervorgehoben, faksimile = null, ebenen = [], gruppen = null, klasse = null) {
+  // fokus: vom Nutzer geöffnet (Zeile, Popup, Vorschlag) — der Fokus geht auf die Überschrift des Hauses (B60); nicht beim
+  // Laden eines geteilten Links. Stand er auf einer Trefferzeile, merkt sich die Ansicht sie für „‹ zurück“.
+  zeigeHaus(eig, eintraege, hervorgehoben, faksimile = null, ebenen = [], gruppen = null, klasse = null, fokus = false) {
     const hv = hervorgehoben ? eintraege.find((e) => e.id === hervorgehoben) : null;
     const reiter = hv ? hv.teil : ebenen.length === 1 ? ebenen[0] : "auto";
     this._haus = { eig, eintraege, faksimile, gruppen, klasse };
     this._zeigeSprung(false);
+    const zeile = document.activeElement && document.activeElement.closest && this.inhalt.contains(document.activeElement) ? document.activeElement.closest(".treffer[data-adresse]") : null;
+    this._zurueckZiel = zeile ? { adresse: zeile.dataset.adresse, eintrag: zeile.dataset.eintrag || "" } : null;
+    this._zeileZurueck = null; this._fokusOffen = null;
     const ziel = this._hausZeichnen(reiter, hervorgehoben);
+    if (fokus) { const h = this.inhalt.querySelector(".haus-kopf h2"); if (h) h.focus({ preventScroll: true }); }
     // Scrollt die Sidebar als Ganzes (Handy quer, B52), beginnt die Hausansicht oben im Bild statt unter Suchfeld und Themen.
     if (!ziel && getComputedStyle(this.el).overflowY === "auto") this.el.scrollTop = this.inhalt.offsetTop;
     // „halb“ statt „voll“ (B40): am Handy bleibt das Haus auf der Karte über dem Blatt sichtbar.
@@ -355,7 +394,12 @@ export class Sidebar {
   _hausZeichnen(reiter, hervorgehoben = null) {
     const { eig, eintraege, faksimile, gruppen, klasse } = this._haus;
     this.inhalt.innerHTML = `<button class="zurueck" data-zurueck="1">‹ zurück</button>` + hausHtml(eig, eintraege, faksimile, reiter, gruppen, klasse);
-    this.inhalt.querySelectorAll("[data-teil]").forEach((b) => b.addEventListener("click", () => { this._hausZeichnen(b.dataset.teil); this.inhalt.scrollTop = 0; }));
+    // Reiter: neu zeichnen und den Fokus auf dem gewählten Reiter lassen (B60).
+    this.inhalt.querySelectorAll("[data-teil]").forEach((b) => b.addEventListener("click", () => {
+      const k = b.dataset.teil, hatte = document.activeElement === b;
+      this._hausZeichnen(k); this.inhalt.scrollTop = 0;
+      if (hatte) fokusSetzen(this.inhalt, [`[data-teil="${cssWert(k)}"]`]);
+    }));
     const ziel = hervorgehoben ? this.inhalt.querySelector(`#e-${CSS.escape(hervorgehoben)}`) : this.inhalt.querySelector(".eintrag.hervor");
     if (ziel) { ziel.classList.add("hervor"); ziel.scrollIntoView({ block: "center" }); }
     return ziel;
@@ -365,20 +409,29 @@ export class Sidebar {
   zeigeThema(thema, liste = null, vergleich = [], farben = [], klassen = "", vorschlaege = "") {
     if (!thema || !this._thema || thema.id !== this._thema.id) this.baumZustand = { offen: null, alle: null };   // anderes Thema: nichts offen (Spec §2)
     this._thema = thema; this._liste = liste; this._vergleich = vergleich; this._farben = farben; this._klassen = klassen; this._vorschlaege = vorschlaege;
+    const altId = this._themaVorher, imKopf = this.themenkopf.contains(document.activeElement);
+    this._themaVorher = thema ? thema.id : "";
     this.markiereThema(thema ? thema.id : "");
-    if (!thema) { this.themenkopf.hidden = true; this.themenkopf.innerHTML = ""; this.baumZustand = { offen: null, alle: null }; return; }
+    if (!thema) {
+      this.themenkopf.hidden = true; this.themenkopf.innerHTML = ""; this.baumZustand = { offen: null, alle: null };
+      // „Thema verlassen“ per Tastatur: Fokus auf den Themenknopf in der Themenzeile statt auf <body> (B60).
+      if (imKopf && altId) fokusSetzen(this.themenliste, [`[data-thema="${cssWert(altId)}"]`]);
+      return;
+    }
     this._baumZeichnen();
     this.themenkopf.hidden = false;
   }
   _baumZeichnen() {
     const t = this._thema;
     const baum = t.schalter ? baumHtml(t, this._liste, { klassen: this._klassen, vorschlaege: this._vorschlaege, vergleich: this._vergleich, farben: this._farben, filter: this._filterStand || "", ...this.baumZustand }) : "";
-    // Neurendern darf die Scrollposition der offenen Pill-Liste nicht verlieren (Review 2026-09-29).
+    // Neurendern darf die Scrollposition der offenen Pill-Liste nicht verlieren (Review 2026-09-29) und den Fokus nicht (B60).
     const alt = this.themenkopf.querySelector(".pills-s");
     const scroll = alt ? alt.scrollTop : 0;
+    const merk = fokusMerken(this.themenkopf);
     this.themenkopf.innerHTML = kopfHtml(t, !!this.baumZustand.text) + baum;   // Grundlage steht im ausgeklappten Kopf (B34)
     const neu = this.themenkopf.querySelector(".pills-s");
     if (neu && scroll) neu.scrollTop = scroll;
+    if (merk) this._fokusZurueck(this.themenkopf, merk);
   }
   // Gewählte Pills in ihrer Gruppenfarbe füllen (Spec Themenbaum §2).
   markiereVergleich(vergleich, farben) { this._vergleich = vergleich; this._farben = farben; if (this._thema) this._baumZeichnen(); }
@@ -460,10 +513,21 @@ export class Sidebar {
 
   _klick(ev) {
     const t = ev.target;
-    if (t.closest("[data-zurueck]")) return this.a.onZurueck();
+    const zu = t.closest("[data-zurueck]");
+    if (zu) {   // B60: Fokus zurück auf die Zeile, aus der das Haus geöffnet wurde
+      this._zeileZurueck = this._zurueckZiel && { ...this._zurueckZiel, tastatur: zu.matches(":focus-visible") };
+      return this.a.onZurueck();
+    }
     if (t.closest("[data-stadtteil-aus]")) return this.a.onZustand({ stadtteil: "" });
     if (t.closest("[data-filter-aus]")) return this.a.onZustand({ stadtteil: "", praez: [...STANDARD.praez] });
-    if (t.closest("[data-mehr]")) return this._mehrZeilen();
+    const mehr = t.closest("[data-mehr]");
+    if (mehr) {
+      // Per Tastatur (oder fokussiertem Knopf): Fokus auf die erste neue Zeile, sonst verschwände er mit dem Knopf (B60).
+      const erste = this._gezeigt, hatte = document.activeElement === mehr;
+      this._mehrZeilen();
+      if (hatte) fokusSetzen(this.inhalt, [this.inhalt.querySelectorAll("#liste .treffer")[erste], mehr]);
+      return;
+    }
     const ex = t.closest("[data-export]"); if (ex) return this.a.onExport(ex.dataset.export);
     const zt = t.closest("[data-zitat]"); if (zt) return this._zitatKopieren(zt);
     const neu = t.closest("[data-q]"); if (neu) return this.a.onSuche(neu.dataset.q);
