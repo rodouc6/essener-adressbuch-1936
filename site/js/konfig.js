@@ -21,6 +21,11 @@ export const PRAEZISION = {
   unbekannt: "Präzision unbekannt (Daten nicht geladen)",
 };
 export const PLAN_FREIGEGEBEN = true;
+// Ab dieser Zoomstufe tragen die Adresskacheln (adressen.pmtiles) alle Adressen; darunter dünnt tippecanoe sie aus
+// (--drop-densest-as-needed), und die Karte zeigt unter Zoom 12 nur Häuser ab fünf Einträgen. Gleich der höchsten Kachelstufe
+// (--maximum-zoom in pipeline/lib/karte_export.py, Test in tests/test_karte_export.py); nachgezählt 2026-12-02: Zoom 14 enthält
+// 28 178 der 70 316 Adressen, Zoom 15 alle. Die Themenkacheln sind in jeder Stufe vollständig. Legende: B24.
+export const ADRESSEN_VOLL_AB = 15;
 // Wann die Kartenseite das Blatt (Bottom-Sheet) statt der seitlichen Sidebar zeigt (B52, B53): am Handy hochkant und unter
 // 560 px Breite. Tablet hochkant (ab 700 px) und Handy quer (ab 560 px) bekommen die Sidebar. Dieselbe Bedingung steht in
 // stil.css (@media) und im Inline-Skript von karte.html — bei Änderungen alle drei anpassen (Test in blatt.test.js).

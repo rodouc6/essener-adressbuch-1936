@@ -17,10 +17,15 @@ export function themaKlassen(thema, klassen = "") {
 }
 
 // mehrfach: Zahl der Häuser in mehreren Vergleichsgruppen (vergleich.js mehrfachZahl).
-export function punktLegende({ thema = null, klassen = "", vorschlaege = "", ergebnis = null, ebene = ["I", "II", "III"], mehrfach = 0 } = {}) {
+// auswahl: { jetzt, ab } — die Karte zeigt bei Zoom `jetzt` nur eine Auswahl der Adressen, alle erst ab Zoom `ab` (B24); null, wenn
+// die gezeichneten Punkte vollständig sind (ab dieser Stufe oder mit Themenkacheln).
+export function punktLegende({ thema = null, klassen = "", vorschlaege = "", ergebnis = null, ebene = ["I", "II", "III"], mehrfach = 0, auswahl = null } = {}) {
   const z = [];
   // Treffer nur, wenn es welche gibt: bei 0 Treffern zeichnet die Karte alle Punkte wie ohne Suche (Nebenbefund Paket 2).
   const treffer = !!(ergebnis && ergebnis.adressIds && ergebnis.adressIds.length);
+  // Ausdünnung (B24) zuerst: die Startansicht sieht sonst aus wie eine Verteilungskarte. Treffer selbst sind immer vollständig.
+  if (auswahl) z.push({ art: "hinweis", text: treffer ? `Treffer vollständig; übrige Adressen nur als Auswahl, alle ab Zoom ${auswahl.ab} (jetzt ${auswahl.jetzt})`
+    : `Auswahl der Adressen – alle erst ab Zoom ${auswahl.ab} (jetzt ${auswahl.jetzt}); näher heranzoomen` });
   const f = thema && thema.farbe;
   if (f && f.art === "einfach") z.push({ art: "punkt", farbe: treffer ? FARBEN.gedimmt : f.wert, form: "voll", text: thema.legende || thema.titel });
   else if (f && f.art === "skala") z.push({ art: "skala", stufen: f.stufen.map(([, c]) => c), text: thema.legende || thema.titel });

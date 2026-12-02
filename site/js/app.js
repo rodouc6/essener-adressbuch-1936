@@ -11,7 +11,7 @@ import { steuerungHtml, abweichend } from "./steuerung.js";
 import { dekodiereOderNull } from "./ansicht.js";
 import { ladeEbenen, werteJeEinheit } from "./daten_ebenen.js";
 import { ansichtTitel, werteFarben, legendeFuer } from "./ansicht_farben.js";
-import { FARBEN, PLAN_FREIGEGEBEN, STILE, BLATT_MEDIA } from "./konfig.js";
+import { FARBEN, PLAN_FREIGEGEBEN, STILE, BLATT_MEDIA, ADRESSEN_VOLL_AB } from "./konfig.js";
 import { ladeThema, themenListe, themaQuelleFuer } from "./themen.js";
 import { csvAusTreffern, herunterladen } from "./exportcsv.js";
 import { sortiereNachHausnummer, zerlegeAdresse, strassenKandidaten, strassenPool, findeHausnummer } from "./strassenwahl.js";
@@ -96,7 +96,7 @@ function quellenFehler(quelle, { ersatz = false } = {}) {
 let themaLadeZeit = null;
 function themaLaden(an) {
   clearTimeout(themaLadeZeit);
-  if (!an) { meldungen.entferne("thema-laden"); return; }
+  if (!an) { meldungen.entferne("thema-laden"); zeichneLegende(); return; }   // Themenkacheln da: Ausdünnungszeile prüfen (B24)
   themaLadeZeit = setTimeout(() => meldungen.zeige("thema-laden", `Punkte des Themas${themaAktiv ? ` „${themaAktiv.titel}“` : ""} werden geladen …`, { art: "laden" }), 300);
 }
 
@@ -122,7 +122,7 @@ const sidebar = new Sidebar(document.getElementById("sidebar"), lader, {
 // Debughilfe für Sichtprüfungen (Playwright): ?debug=1 legt die Karte auf window.
 const karte = new Karte("karte", zustand, {
   onKlick: (id, lngLat) => klickPunkt(id, lngLat),
-  onBewegt: (z, c) => setzeZustand({ z, c }, false, true),
+  onBewegt: (z, c) => { setzeZustand({ z, c }, false, true); if (legendeSchluessel !== auswahlSchluessel()) zeichneLegende(); },
   onHover: () => {},
   onStandortAusserhalb: () => zeigeKartenhinweis("Dein Standort liegt außerhalb Essens. Die Karte bleibt beim bisherigen Ausschnitt."),
   freieFlaeche: () => freieFlaeche(),
@@ -523,8 +523,19 @@ function strassenOhneLinie() {
   return Math.max(0, (ebenenDaten.strassen || []).length - kz.strassen_mit_linie);
 }
 
+// Ausdünnung der Adresspunkte (B24): unter ADRESSEN_VOLL_AB zeigen die Adresskacheln nur eine Auswahl; vollständige Themenkacheln
+// ersetzen sie. MapLibre lädt die Kachelstufe abgerundet (Zoom 14,6 → Kacheln der Stufe 14).
+function auswahlLegende() {
+  const z = karte.map.getZoom();
+  if (z >= ADRESSEN_VOLL_AB || karte.themaVollstaendig()) return null;
+  return { ab: ADRESSEN_VOLL_AB, jetzt: Math.floor(z) };
+}
+function auswahlSchluessel() { const a = auswahlLegende(); return a ? String(a.jetzt) : ""; }
+let legendeSchluessel = null;
+
 function zeichneLegende() {
   let html = "";
+  legendeSchluessel = auswahlSchluessel();
 
   // Legende der aktiven Ansicht (Spec §8): Stufen bzw. Gruppen, min_n, Grundlage, Herkunft.
   if (ansichtFehler) html += `<div class="zeile"><b>Ansicht nicht lesbar – Karte ungefärbt.</b></div>`;
@@ -539,8 +550,9 @@ function zeichneLegende() {
   }
 
   // Punkte (B29): Farben, die die Karte gerade zeichnet — Themenklassen, Treffer bzw. Gruppen mit Nummer —, Präzision als graue Form.
-  for (const z of punktLegende({ thema: themaAktiv, klassen: zustand.klassen, vorschlaege: zustand.vorschlaege, ergebnis, ebene: zustand.ebene, mehrfach: ergebnis && ergebnis.gruppen ? mehrfachZahl(ergebnis.gruppen) : 0 })) {
+  for (const z of punktLegende({ thema: themaAktiv, klassen: zustand.klassen, vorschlaege: zustand.vorschlaege, ergebnis, ebene: zustand.ebene, mehrfach: ergebnis && ergebnis.gruppen ? mehrfachZahl(ergebnis.gruppen) : 0, auswahl: auswahlLegende() })) {
     if (z.art === "titel") html += `<div class="zeile"><b>${esc(z.text)}</b></div>`;
+    else if (z.art === "hinweis") html += `<div class="zeile klein auswahl">${esc(z.text)}</div>`;
     else if (z.art === "text") html += `<div class="zeile klein">${esc(z.text)}</div>`;
     else if (z.art === "ring") html += `<div class="zeile"><span class="punkt ring"></span> ${esc(z.text)}</div>`;
     else if (z.art === "gruppe") html += `<div class="zeile">${gruppenMarke(z.nr - 1, z.farbe)} ${esc(z.text)}</div>`;

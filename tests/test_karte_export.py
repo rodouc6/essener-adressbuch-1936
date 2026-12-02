@@ -1153,3 +1153,15 @@ def test_themen_listen_melden_eigentuemer_ohne_oberkategorie():
     adressen = {a["id"]: a for a in [haus(1, "industrie"), haus(2, "bergbau")]}
     with pytest.raises(ValueError, match="Mischkonzern"):
         baue_themen_listen(adressen)
+
+
+def test_adressen_voll_ab_in_konfig_gleich_hoechster_kachelstufe():
+    """B24: Die Legende sagt „alle ab Zoom N“ mit N = ADRESSEN_VOLL_AB (site/js/konfig.js); das muss die höchste Stufe der
+    Adresskacheln sein, denn nur dort dünnt tippecanoe nicht aus (--drop-densest-as-needed)."""
+    import re
+    from pipeline.lib.karte_export import tippecanoe_befehl
+    konfig = (pathlib.Path(__file__).resolve().parents[1] / "site" / "js" / "konfig.js").read_text(encoding="utf-8")
+    voll_ab = int(re.search(r"export const ADRESSEN_VOLL_AB = (\d+);", konfig).group(1))
+    befehl = tippecanoe_befehl(pathlib.Path("aus"), pathlib.Path("aus/adressen.pmtiles"))
+    max_zoom = int(next(a for a in befehl if a.startswith("--maximum-zoom=")).split("=")[1])
+    assert voll_ab == max_zoom

@@ -43,3 +43,12 @@ test("Suche: „Suchtreffer“ nur mit Treffern; bei 0 Treffern Legende wie ohne
   assert.deepEqual(ohne[0], { art: "punkt", farbe: "#1f2937", form: "voll", text: "Adresse (Einwohner, Eigentümer, Gewerbe)" });
   assert.equal(punktLegende({ ebene: ["II"] })[0].farbe, "#ca8a04");
 });
+
+test("punktLegende: Zeile zur Ausdünnung zuerst, nur mit auswahl; mit Treffern auf die übrigen Adressen bezogen (B24)", () => {
+  const ohne = punktLegende({});
+  assert.ok(!ohne.some((z) => z.art === "hinweis"));
+  const mit = punktLegende({ auswahl: { ab: 15, jetzt: 11 } });
+  assert.deepEqual(mit[0], { art: "hinweis", text: "Auswahl der Adressen – alle erst ab Zoom 15 (jetzt 11); näher heranzoomen" });
+  const treffer = punktLegende({ auswahl: { ab: 15, jetzt: 12 }, ergebnis: { adressIds: ["a"] } });
+  assert.equal(treffer[0].text, "Treffer vollständig; übrige Adressen nur als Auswahl, alle ab Zoom 15 (jetzt 12)");
+});
