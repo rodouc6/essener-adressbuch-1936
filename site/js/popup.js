@@ -240,5 +240,6 @@ export function trefferzeileHtml(t) {
   const tag = t.href ? "a" : "button";
   const auf = t.href ? `<a href="${esc(t.href)}"` : `<button type="button"`;
   return `${auf} class="treffer${t.mehrfach ? " mehrfach" : ""}" data-adresse="${esc(t.adressId)}"${t.eintragId ? ` data-eintrag="${esc(t.eintragId)}"` : ""}>` +
-    `${punkt}<b>${esc(t.titel)}</b>${teil}${kenn}<small>${esc(t.untertitel)}</small></${tag}>`;
+    // Leerzeichen zwischen Kennzeichen und Adresse: sonst liest ein Screenreader „EinwohnerAlfredstraße“ als ein Wort (B59).
+    `${punkt}<b>${esc(t.titel)}</b>${[teil, kenn].filter(Boolean).join(" ")} <small>${esc(t.untertitel)}</small></${tag}>`;
 }

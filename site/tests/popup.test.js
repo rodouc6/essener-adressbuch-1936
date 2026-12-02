@@ -53,8 +53,8 @@ test("praezisionText unbekannt", () => {
 
 test("trefferzeileHtml: mit href ein Link auf die Hausansicht, sonst ein Knopf (B59)", () => {
   const h = trefferzeileHtml({ adressId: "a1", eintragId: "e2", titel: "Müller, A.", untertitel: "Bergm.", stufe: "haus", href: "karte.html?q=M%C3%BCller&id=a1.e2" });
-  assert.equal(h, `<a href="karte.html?q=M%C3%BCller&amp;id=a1.e2" class="treffer" data-adresse="a1" data-eintrag="e2"><b>Müller, A.</b><small>Bergm.</small></a>`);
-  assert.match(trefferzeileHtml({ adressId: "a1", titel: "x", untertitel: "y", stufe: "haus" }), /^<button type="button" class="treffer" data-adresse="a1"><b>x<\/b><small>y<\/small><\/button>$/);
+  assert.equal(h, `<a href="karte.html?q=M%C3%BCller&amp;id=a1.e2" class="treffer" data-adresse="a1" data-eintrag="e2"><b>Müller, A.</b> <small>Bergm.</small></a>`);
+  assert.match(trefferzeileHtml({ adressId: "a1", titel: "x", untertitel: "y", stufe: "haus" }), /^<button type="button" class="treffer" data-adresse="a1"><b>x<\/b> <small>y<\/small><\/button>$/);
 });
 
 test("popupZeile: ohne Namen kein leerer Knopf (B59)", () => {
@@ -187,6 +187,8 @@ test("trefferzeileHtml: Farbpunkt und Ring-Klasse bei Gruppen", () => {
   const h = trefferzeileHtml({ adressId: "a1", titel: "x", untertitel: "y", stufe: "haus", farbe: "#dc2626", mehrfach: true });
   assert.match(h, /^<button type="button" class="treffer mehrfach" data-adresse="a1"><span class="punkt" style="background:#dc2626"><\/span><b>x<\/b>/);
   assert.doesNotMatch(trefferzeileHtml({ adressId: "a1", titel: "x", untertitel: "y", stufe: "haus" }), /punkt|mehrfach/);
+  // Buchteil und Präzision durch Leerzeichen getrennt (Name des Links für Screenreader, B59)
+  assert.match(trefferzeileHtml({ adressId: "a1", titel: "x", untertitel: "Altendorfer Straße 8", stufe: "strasse", teil: "II" }), /Eigentümer<\/span> <span class="kenn">nur Straße<\/span> <small>Altendorfer Straße 8<\/small>/);
 });
 
 test("Eigentümer-Knopf: nur bei geprüftem Eigentümer (eigentuemer_kanon), im Popup und in der Hausansicht", () => {
