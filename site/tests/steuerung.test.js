@@ -36,3 +36,9 @@ test("steuerungHtml: beschrifteter Schnellschalter „1935“ mit Zustand, nur b
   assert.match(steuerungHtml({ ...STANDARD, plan: 0.7 }, { offen: false, plan: true }), /<button class="ebenenknopf planknopf" data-plan-schalter="1" aria-pressed="true"[^>]*>1935<\/button>/);
   assert.match(steuerungHtml(STANDARD, { offen: false, plan: true }), /data-plan-schalter="1" aria-pressed="false"/);
 });
+
+test("steuerungHtml: Hinweis „Stadtplan 1935 lädt nicht“ am Regler, sichtbar nur bei Ausfall (B26)", () => {
+  assert.match(steuerungHtml({ ...STANDARD, plan: 0.7 }, { offen: true, plan: true }), /<span class="planfehler" role="status" hidden>Stadtplan 1935 lädt nicht \(Server der Stadt Essen\)<\/span>/);
+  assert.match(steuerungHtml({ ...STANDARD, plan: 0.7 }, { offen: true, plan: true, planFehler: true }), /<span class="planfehler" role="status">Stadtplan 1935 lädt nicht/);
+  assert.doesNotMatch(steuerungHtml(STANDARD, { offen: true, plan: false }), /planfehler/);
+});

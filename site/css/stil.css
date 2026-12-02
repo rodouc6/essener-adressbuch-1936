@@ -45,6 +45,8 @@ a { color: var(--blau); }
 .ebenenfeld .gruppe button[aria-pressed="true"], .ebenenfeld .schalter[aria-pressed="true"] { background: var(--text); color: #fff; border-color: var(--text); }
 .ebenenfeld .planzeile { flex-wrap: wrap; row-gap: 2px; }
 .ebenenfeld .planzeile input[type=range] { flex-basis: 100%; width: 100%; margin: 0; }   /* ganze Feldbreite (B28) */
+.ebenenfeld .planfehler { flex-basis: 100%; font-size: 12px; color: #8a5a00; }
+.ebenenfeld .planfehler[hidden] { display: none; }
 .planknopf { width: auto; min-width: 32px; padding: 0 6px; font-size: 12px; font-weight: 700; }
 .planknopf[aria-pressed="true"] { background: var(--text); color: #fff; }
 .ebenenfeld .prozent { min-width: 36px; text-align: right; color: var(--grau); }
@@ -62,7 +64,18 @@ a { color: var(--blau); }
 .vermerk { position: fixed; z-index: 4; left: 10px; bottom: 6px; font-size: 11px; color: var(--grau); background: rgba(255,255,255,.8); padding: 2px 6px; border-radius: 4px; }
 .kartenhinweis { position: fixed; z-index: 6; top: 56px; left: 16px; right: 16px; margin: 0 auto; width: fit-content; max-width: 420px; background: #fff7e0; border-left: 3px solid #d4a017; border-radius: 6px; padding: 8px 12px; font-size: 13px; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
 .kartenhinweis[hidden] { display: none; }
-@media (min-width: 700px), (orientation: landscape) and (min-width: 560px) { .kartenhinweis { left: calc(var(--breite-sidebar) + 16px); } }
+/* Rückmeldungen über der Karte (B17, B26, B32): Ladezeilen ohne, Ausfallhinweise mit Schließen-Knopf; unter einem Kartenhinweis (B22). */
+.kartenmeldungen { position: fixed; z-index: 5; top: 56px; left: 16px; right: 16px; margin: 0 auto; width: fit-content; max-width: 460px; display: flex; flex-direction: column; gap: 6px; }
+.kartenmeldungen[hidden] { display: none; }
+.kartenmeldungen .meldung { display: flex; align-items: flex-start; gap: 8px; background: #fff; border-radius: 6px; padding: 8px 10px 8px 12px; font-size: 13px; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
+.kartenmeldungen .meldung.fehler { background: #fff7e0; border-left: 3px solid #d4a017; }
+.kartenmeldungen .meldung.laden { color: var(--text); }
+.kartenmeldungen .text { flex: 1; }
+.kartenmeldungen .aktion { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--rand); border-radius: 6px; background: #fff; cursor: pointer; min-height: 32px; white-space: nowrap; }
+.kartenmeldungen .zu { border: 0; background: none; font-size: 15px; cursor: pointer; color: var(--grau); min-width: 32px; min-height: 32px; margin: -6px -6px -6px 0; }
+@media (min-width: 700px), (orientation: landscape) and (min-width: 560px) { .kartenhinweis, .kartenmeldungen { left: calc(var(--breite-sidebar) + 16px); } }
+/* Am Handy (Blatt) die Knopfspalte rechts frei lassen: Hinweise bleiben stehen, bis man sie schließt (B17, B26). */
+@media (max-width: 699px) and (orientation: portrait), (max-width: 559px) { .kartenmeldungen { left: 10px; right: 62px; margin: 0; } }
 .maplibregl-popup-content { font-size: 13px; line-height: 1.35; padding: 10px 12px; }
 /* Popup (B55, B57): der Inhalt scrollt innerhalb der sichtbaren Kartenfläche (max-height setzt karte.js), „Haus im Detail ›“
    bleibt unten stehen; das Schließen-Kreuz steht außerhalb des Scrollbereichs und ist 28 px, mit Finger 44 px groß. */

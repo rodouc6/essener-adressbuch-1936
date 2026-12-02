@@ -6,6 +6,7 @@ import { esc, schriftFarbe } from "./popup.js";
 import { gruppenZuordnung } from "./vergleich.js";
 import { popupAnker, popupVersatz } from "./popuplage.js";
 import { abbilden, konturFarbe, hell } from "./kontur.js";
+import { fehlerQuelle } from "./meldungen.js";
 
 const WIKIPEDIA_QUELLE = /^https:\/\/de\.wikipedia\.org\//;
 
@@ -98,6 +99,8 @@ const TREFFER_RING_BREITE = ["interpolate", ["linear"], ["zoom"], 12, ["case", T
 
 const ICONS = { "kreis-gestrichelt": ["bilder/kreis-gestrichelt.svg", true], zeche: ["bilder/zeche.svg", true] };
 const LEERER_STIL = { version: 8, sources: {}, layers: [] };
+// Hintergrund des Ersatzstils (B17), wenn die Grundkarte (OpenFreeMap) nicht lädt: hell und neutral wie Positron.
+const ERSATZ_GRUND = "#f2efe9";
 
 export class Karte {
   constructor(container, zustand, ereignisse) {
@@ -149,6 +152,14 @@ export class Karte {
     this.popup = new maplibregl.Popup({ closeButton: true, maxWidth: "320px", offset: 10 });
     // Icons gehen bei jedem Stilwechsel verloren; MapLibre meldet fehlende Bilder, wir laden sie nach.
     this.map.on("styleimagemissing", (e) => { const d = ICONS[e.id]; if (d) ladeIcon(this.map, e.id, d[0], d[1]); });
+    // Ausfälle einer Kartenquelle (B26): MapLibre meldet sie als "error" mit sourceId. Ohne eigenen Horcher schriebe MapLibre sie
+    // nur in die Konsole; hier zusätzlich an app.js, das je Quelle einmal einen Hinweis zeigt. Themenquelle: Grundpunkte zurück.
+    this.map.on("error", (e) => {
+      console.error(e && e.error ? e.error : e);
+      const q = fehlerQuelle(e);
+      if (q === "thema") this._themaFehlgeschlagen();
+      if (q && ereignisse.onQuellenFehler) ereignisse.onQuellenFehler(q, {});
+    });
     this.map.on("moveend", () => {
       const c = this.map.getCenter();
       ereignisse.onBewegt(Math.round(this.map.getZoom() * 100) / 100, [+c.lng.toFixed(5), +c.lat.toFixed(5)]);
@@ -206,7 +217,8 @@ export class Karte {
     return q;
   }
 
-  _eigeneEbenen() {
+  // ohneSchrift: für den Ersatzstil ohne Schriftquelle (B17) — eine Ebene mit Text machte den ganzen Stil ungültig.
+  _eigeneEbenen(ohneSchrift = false) {
     const sl = "adressen";
     const e = [];
     if (PLAN_FREIGEGEBEN) e.push({ id: "stadtplan-1935", type: "raster", source: "stadtplan-1935",
@@ -230,10 +242,10 @@ export class Karte {
     e.push({ id: "adressen-auswahl", type: "circle", source: "adressen", "source-layer": sl,
              filter: ["==", ["get", "id"], ""],
              paint: { "circle-radius": 14, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": FARBEN.auswahl, "circle-stroke-width": 3 } });
+    const zechenText = ohneSchrift ? {} : { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.4], "text-anchor": "top" };
     e.push({ id: "zechen", type: "symbol", source: "zechen", filter: ["==", ["get", "aktiv_1936"], true],
-             layout: { visibility: "none", "icon-image": "zeche", "icon-size": 0.7, "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"],
-                       "text-size": 11, "text-offset": [0, 1.4], "text-anchor": "top", "icon-allow-overlap": true },
-             paint: { "icon-color": "#111", "icon-halo-color": "#fff", "icon-halo-width": 1.5, "text-halo-color": "#fff", "text-halo-width": 1.5 } });
+             layout: { visibility: "none", "icon-image": "zeche", "icon-size": 0.7, ...zechenText, "icon-allow-overlap": true },
+             paint: { "icon-color": "#111", "icon-halo-color": "#fff", "icon-halo-width": 1.5, ...(ohneSchrift ? {} : { "text-halo-color": "#fff", "text-halo-width": 1.5 }) } });
     return e;
   }
 
@@ -246,14 +258,23 @@ export class Karte {
     return { ...basis, sources: { ...basis.sources, ...this._eigeneQuellen() }, layers: [...basis.layers, ...this._eigeneEbenen()] };
   }
 
+  // Ersatzstil (B17): nur eine Hintergrundfläche und unsere Quellen und Ebenen, ohne Schriften — Adresspunkte, Treffer,
+  // Stadtplan 1935 und Zechen (ohne Namen) bleiben sichtbar, wenn die Grundkarte nicht lädt.
+  _ersatzStil() {
+    return { version: 8, sources: this._eigeneQuellen(), layers: [{ id: "hintergrund", type: "background", paint: { "background-color": ERSATZ_GRUND } }, ...this._eigeneEbenen(true)] };
+  }
+
   // Stil setzen; ein späterer Aufruf überholt einen noch laufenden (Generationszähler), und der
-  // überholte Aufruf löst trotzdem auf, damit niemand auf ihn hängen bleibt.
+  // überholte Aufruf löst trotzdem auf, damit niemand auf ihn hängen bleibt. Lädt die Grundkarte nicht (OpenFreeMap aus),
+  // kommt der Ersatzstil, und ereignisse.onGrundkarte(false) meldet es; ein späterer Versuch lädt neu (B17).
   async setzeStil(name) {
     const gen = ++this._stilGen;
-    let stil;
+    let stil, ok = true;
     try { stil = await this._stilMitEbenen(name); }
-    catch (e) { console.error(e); return; }
+    catch (e) { console.error(e); this._stilCache.delete(name); stil = this._ersatzStil(); ok = false; }
     if (gen !== this._stilGen) return;
+    this.ersatz = !ok;
+    this._melde("onGrundkarte", ok);
     // Nach setStyle(objekt) liegen Quellen und Ebenen sofort im neuen Stil; "styledata" bestätigt,
     // dass MapLibre ihn übernommen hat, danach Filter/Zustand anlegen.
     const uebernommen = new Promise((ok) => this.map.once("styledata", ok));
@@ -293,6 +314,8 @@ export class Karte {
     if (this.themaId && this.themaId === vorher && m.getSource("thema") && m.getLayer("thema-haus")) { this.setzeFilter(this.zustand); return; }
     for (const l of THEMA_EBENEN) if (m.getLayer(l)) m.removeLayer(l);
     if (m.getSource("thema")) m.removeSource("thema");
+    this._themaGen = (this._themaGen || 0) + 1;
+    this._themaGeladen = false; this._themaFehler = false;
     if (this.themaId) {
       m.addSource("thema", this._themaQuelle(this.themaId));
       // Vor adressen-auswahl einfügen, damit der Auswahlring über den Themenpunkten liegt.
@@ -307,12 +330,50 @@ export class Karte {
         }
       }
     }
-    for (const l of ["adressen-haus", "adressen-ungenau"]) m.setLayoutProperty(l, "visibility", this.themaId ? "none" : "visible");
+    // Grundpunkte bleiben stehen, bis die Themenquelle Kacheln hat (B32): sonst war die Karte beim Themenwechsel Sekunden leer.
+    this._grundSichtbar(true);
+    if (this.themaId) this._aufThemaWarten(this._themaGen);
+    else this._melde("onThemaLaden", false);
     for (const l of THEMA_EBENEN) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", "visible");
     if (m.getLayer("thema-auswahl")) m.setFilter("thema-auswahl", ["==", ["get", "id"], this.auswahl || ""]);
     this.setzeFilter(this.zustand);
     if (this.themaId && this.treffer.size) this.setzeTreffer([...this.treffer], this.gruppen, this.trefferGeo);   // Gruppenfarben und Ring auch auf der neuen Quelle
   }
+
+  _grundSichtbar(an) {
+    for (const l of ["adressen-haus", "adressen-ungenau"]) if (this.map.getLayer(l)) this.map.setLayoutProperty(l, "visibility", an ? "visible" : "none");
+  }
+
+  // Auf die ersten Themenkacheln warten (B32): erst wenn eine Kachel der Themenquelle geladen ist und keine mehr lädt, treten die
+  // Grundpunkte ab. Solange zeigen sie die Themenfarben als Auswahl. ereignisse.onThemaLaden(true/false) für den Ladehinweis.
+  _aufThemaWarten(gen) {
+    const m = this.map;
+    if (this._themaHorch) m.off("sourcedata", this._themaHorch);
+    this._melde("onThemaLaden", true);
+    const horch = (e) => {
+      if (gen !== this._themaGen || this._themaFehler) { m.off("sourcedata", horch); return; }
+      if (e.sourceId !== "thema" || !e.tile || !m.getSource("thema") || !m.isSourceLoaded("thema")) return;
+      m.off("sourcedata", horch);
+      this._themaGeladen = true;
+      this._grundSichtbar(false);
+      this._melde("onThemaLaden", false);
+    };
+    this._themaHorch = horch;
+    m.on("sourcedata", horch);
+  }
+
+  // Themenkacheln fehlen (B26): Grundpunkte (in Themenfarben, ausgedünnt) wieder zeigen, Ladehinweis weg.
+  _themaFehlgeschlagen() {
+    if (!this.themaId) return;
+    this._themaFehler = true;
+    this._grundSichtbar(true);
+    this._melde("onThemaLaden", false);
+  }
+
+  _melde(name, ...werte) { const f = this.ereignisse && this.ereignisse[name]; if (f) f(...werte); }
+
+  // Vollständige Themenpunkte auf der Karte: Themenquelle aktiv und geladen (Legende, B24).
+  themaVollstaendig() { return !!(this.themaId && this._themaGeladen && !this._themaFehler); }
 
   // Zustand (Filter, Plan, Zechen, Treffer, Auswahl) auf die im Stil vorhandenen Ebenen legen.
   ebenenAufsetzen() {
@@ -469,7 +530,7 @@ export class Karte {
   }
 
   _trefferEbenen() {
-    return [
+    const e = [
       { id: "treffer-haus", type: "circle", source: "treffer", filter: ["==", ["get", "stufe"], "haus"],
         paint: { "circle-stroke-color": "#fff", "circle-stroke-width": HALO } },
       { id: "treffer-ungenau", type: "symbol", source: "treffer", filter: ["!=", ["get", "stufe"], "haus"],
@@ -481,6 +542,8 @@ export class Karte {
                   "text-allow-overlap": true, "text-ignore-placement": true },
         paint: { "text-color": ["match", ["get", "gruppe"], ...FARBEN.gruppen.flatMap((f, i) => [i, schriftFarbe(f)]), "#fff"] } },
     ];
+    // Im Ersatzstil gibt es keine Schriftquelle (B17): ohne Nummernebene, sonst fiele die ganze Trefferquelle aus.
+    return this.ersatz ? e.filter((l) => l.id !== "treffer-nr") : e;
   }
 
   // Trefferquelle aus dem Kurzindex an- oder ablegen (Spec Eigentümer-Vergleich, Nachtrag 2026-09-29): alle Treffer

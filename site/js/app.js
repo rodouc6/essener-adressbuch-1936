@@ -16,6 +16,7 @@ import { ladeThema, themenListe, themaQuelleFuer } from "./themen.js";
 import { csvAusTreffern, herunterladen } from "./exportcsv.js";
 import { sortiereNachHausnummer, zerlegeAdresse, strassenKandidaten, strassenPool, findeHausnummer } from "./strassenwahl.js";
 import { stufenHoehen } from "./blatt.js";
+import { ladeText, fehlerText, Kartenmeldungen } from "./meldungen.js";
 
 const lader = new Lader();
 // PLAN_FREIGEGEBEN sperrt die Stadtplan-1935-Ebene hart, auch gegen einen ?plan=1-Link (C1); seit der
@@ -81,6 +82,24 @@ function zeigeKartenhinweis(text) {
   clearTimeout(el._zeit); el._zeit = setTimeout(() => { el.hidden = true; }, 6000);
 }
 
+// Rückmeldungen über der Karte (B17, B26, B32). Fehlt das Element (altes karte.html aus dem Browser-Cache), wird es angelegt.
+const meldungen = new Kartenmeldungen(document.getElementById("kartenmeldungen") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "kartenmeldungen", className: "kartenmeldungen", hidden: true })));
+let planFehler = false;   // Stadtplan 1935 lädt nicht (B26): Zeile am Regler
+// Ausfall einer Kartenquelle (B26) bzw. der Grundkarte (B17): je Quelle ein Hinweis, der stehen bleibt, bis man ihn schließt.
+function quellenFehler(quelle, { ersatz = false } = {}) {
+  if (quelle === "stadtplan") { if (!planFehler) { planFehler = true; zeichneSteuerung(); } }
+  if (quelle === "grundkarte" && meldungen.hat("grundkarte") && !ersatz) return;   // Ersatzstil-Hinweis nicht durch den schwächeren ersetzen
+  meldungen.zeige(quelle, fehlerText(quelle, { ersatz, thema: themaAktiv && themaAktiv.titel }),
+    quelle === "grundkarte" && ersatz ? { aktion: { text: "erneut versuchen", fn: () => karte.setzeStil(zustand.karte) } } : {});
+}
+// Ladehinweis der Themenpunkte (B32): erst nach 300 ms, damit ein schneller Wechsel nicht flackert.
+let themaLadeZeit = null;
+function themaLaden(an) {
+  clearTimeout(themaLadeZeit);
+  if (!an) { meldungen.entferne("thema-laden"); return; }
+  themaLadeZeit = setTimeout(() => meldungen.zeige("thema-laden", `Punkte des Themas${themaAktiv ? ` „${themaAktiv.titel}“` : ""} werden geladen …`, { art: "laden" }), 300);
+}
+
 // Zeigt einen kurzen Hinweis statt einer hängenden UI, wenn ein Ladepfad scheitert (Task 9-Review).
 function fehlerHinweis(fehler, kontext) {
   console.error(kontext, fehler);
@@ -107,6 +126,9 @@ const karte = new Karte("karte", zustand, {
   onHover: () => {},
   onStandortAusserhalb: () => zeigeKartenhinweis("Dein Standort liegt außerhalb Essens. Die Karte bleibt beim bisherigen Ausschnitt."),
   freieFlaeche: () => freieFlaeche(),
+  onQuellenFehler: (q, info) => quellenFehler(q, info),
+  onGrundkarte: (ok) => { if (ok) meldungen.entferne("grundkarte"); else quellenFehler("grundkarte", { ersatz: true }); },
+  onThemaLaden: (an) => themaLaden(an),
 });
 if (new URLSearchParams(location.search).has("debug")) window.__karte = karte;
 
@@ -280,6 +302,7 @@ async function sucheAusfuehren(einpassen = true) {
     karte.schliessePopup();   // das Popup gehört zur vorigen Suche (B19); gilt auch für „Suche leeren“
     sidebar.markiereVergleich(zustand.vergleich, FARBEN.gruppen);
     if (!auswahl || auswahl.art === "wahl") { ergebnis = null; karte.setzeTreffer(null); await zeigeInhalt(); zeichneLegende(); return; }   // wahl: B10
+    sidebar.zeigeLaden(ladeText(auswahl));   // B32: sofort Rückmeldung statt des alten Inhalts (Starttext), bis die Liste steht
     ergebnis = await treffer(auswahl, lader);
     // 0 Personentreffer (B07, B08): ähnliche Schreibweisen, Einzelwörter und Einträge anderer Art suchen.
     if (ergebnis.personen && !ergebnis.personen.length) ergebnis.leer = await leerHilfe(auswahl.q, lader).catch(() => null);
@@ -459,7 +482,7 @@ let letztePlanDeckkraft = zustand.plan > 0 ? zustand.plan : 0.7;
 function zeichneSteuerung() {
   const s = document.getElementById("steuerung");
   if (!s.querySelector(".ebenenfeld")) {
-    s.innerHTML = steuerungHtml(zustand, { offen: feldOffen, plan: PLAN_FREIGEGEBEN });
+    s.innerHTML = steuerungHtml(zustand, { offen: feldOffen, plan: PLAN_FREIGEGEBEN, planFehler });
     s.querySelector("[data-feld]").onclick = () => { feldOffen = !feldOffen; zeichneSteuerung(); };
     s.querySelectorAll("[data-karte]").forEach((b) => { b.onclick = () => { if (zustand.karte !== b.dataset.karte) setzeZustand({ karte: b.dataset.karte }, false); }; });
     s.querySelector("[data-zechen]").onclick = () => setzeZustand({ zechen: zustand.zechen ? 0 : 1 }, false);
@@ -487,6 +510,7 @@ function zeichneSteuerung() {
   s.querySelector("[data-plan-schalter]")?.setAttribute("aria-pressed", String(zustand.plan > 0));
   const p = s.querySelector("[data-plan]");
   if (p) { if (document.activeElement !== p) p.value = zustand.plan; s.querySelector(".prozent").textContent = `${Math.round(zustand.plan * 100)} %`; }
+  const pf = s.querySelector(".planfehler"); if (pf) pf.hidden = !planFehler;
 }
 
 function schliesseFeld() { if (feldOffen) { feldOffen = false; zeichneSteuerung(); } }

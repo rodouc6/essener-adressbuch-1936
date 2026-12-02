@@ -78,9 +78,12 @@ function kartenAttrappe(ebenenVorhanden) {
     setFilter: (l, f) => { filter[l] = f; }, setPaintProperty: (l, k, v) => { paint[`${l}.${k}`] = v; },
     setLayoutProperty: (l, k, v) => { layout[`${l}.${k}`] = v; },
     setFeatureState: (f, s) => state.push([f.source, f.id, s]), removeFeatureState: (f) => state.push([f.source, "alle", null]),
-    on() {}, getCanvas: () => ({ style: {} }),
+    on(t, l, f) { horcher.push([t, f || l]); }, off(t, f) { const i = horcher.findIndex((h) => h[0] === t && h[1] === f); if (i >= 0) horcher.splice(i, 1); },
+    isSourceLoaded: () => true, getCanvas: () => ({ style: {} }),
   };
-  return { map, q, layer, filter, paint, layout, state };
+  const horcher = [];
+  const feuere = (t, e) => [...horcher].filter((h) => h[0] === t && typeof h[1] === "function").forEach((h) => h[1](e));
+  return { map, q, layer, filter, paint, layout, state, feuere };
 }
 
 test("setzeThemaQuelle legt Quelle und Ebenen an, tauscht sie beim Wechsel, entfernt sie bei null", () => {
@@ -88,7 +91,12 @@ test("setzeThemaQuelle legt Quelle und Ebenen an, tauscht sie beim Wechsel, entf
   const self = Object.assign(Object.create(Karte.prototype), { map: a.map, zustand: { ebene: ["I"], praez: ["haus"], stadtteil: "" }, farbe: null, ansicht: null, treffer: new Set(), themaId: null, _handlerAngehaengt: true, _themaQuelle: () => ({ type: "vector" }) });
   Karte.prototype.setzeThemaQuelle.call(self, "bergbau");
   assert.ok(a.q.has("thema") && a.layer.has("thema-haus") && a.layer.has("thema-ungenau"));
-  assert.equal(a.layout["adressen-haus.visibility"], "none"); assert.equal(a.layout["thema-haus.visibility"], "visible");
+  // B32: Grundpunkte bleiben, bis die Themenquelle eine Kachel geladen hat; Metadaten allein genügen nicht.
+  assert.equal(a.layout["adressen-haus.visibility"], "visible"); assert.equal(a.layout["thema-haus.visibility"], "visible");
+  a.feuere("sourcedata", { sourceId: "thema", dataType: "source" });
+  assert.equal(a.layout["adressen-haus.visibility"], "visible");
+  a.feuere("sourcedata", { sourceId: "thema", dataType: "source", tile: {} });
+  assert.equal(a.layout["adressen-haus.visibility"], "none");
   Karte.prototype.setzeThemaQuelle.call(self, "besitz");
   assert.equal(self.themaId, "besitz"); assert.ok(a.q.has("thema"));
   Karte.prototype.setzeThemaQuelle.call(self, null);
@@ -368,4 +376,32 @@ test("Trefferebenen: Gruppennummer als Symbol ab Zoom 15, Ziffernfarbe je Gruppe
   assert.equal(nr.minzoom, 15);
   assert.deepEqual(nr.layout["text-field"], ["to-string", ["+", ["get", "gruppe"], 1]]);
   assert.deepEqual(nr.paint["text-color"], ["match", ["get", "gruppe"], 0, "#fff", 1, "#1f2328", 2, "#fff", 3, "#fff", 4, "#1f2328", "#fff"]);
+});
+
+test("Themenwechsel: Ladehinweis an, nach der ersten Themenkachel aus; Fehler der Themenquelle zeigt die Grundpunkte wieder (B26, B32)", () => {
+  const a = kartenAttrappe(["adressen-haus", "adressen-ungenau"]); const laden = [];
+  const self = Object.assign(Object.create(Karte.prototype), { map: a.map, zustand: { ebene: ["I"], praez: ["haus"], stadtteil: "" }, farbe: null, ansicht: null, treffer: new Set(), themaId: null, _handlerAngehaengt: true,
+    _themaQuelle: () => ({ type: "vector" }), ereignisse: { onThemaLaden: (x) => laden.push(x) } });
+  Karte.prototype.setzeThemaQuelle.call(self, "berufe");
+  assert.deepEqual(laden, [true]); assert.equal(self.themaVollstaendig(), false);
+  a.feuere("sourcedata", { sourceId: "thema", tile: {} });
+  assert.deepEqual(laden, [true, false]); assert.equal(self.themaVollstaendig(), true);
+  Karte.prototype.setzeThemaQuelle.call(self, "besitz");
+  assert.equal(a.layout["adressen-haus.visibility"], "visible");
+  self._themaFehlgeschlagen();
+  a.feuere("sourcedata", { sourceId: "thema", tile: {} });   // spätere Kacheln blenden nach einem Fehler nicht mehr aus
+  assert.equal(a.layout["adressen-haus.visibility"], "visible"); assert.equal(self.themaVollstaendig(), false);
+});
+
+test("Ersatzstil ohne Grundkarte: Hintergrund, eigene Quellen und Ebenen, keine Ebene mit Schrift (B17)", () => {
+  const self = Object.assign(Object.create(Karte.prototype), { _eigeneQuellen: () => ({ adressen: {}, zechen: {} }) });
+  const st = self._ersatzStil();
+  assert.equal(st.layers[0].type, "background");
+  assert.ok(st.layers.some((l) => l.id === "adressen-haus") && st.layers.some((l) => l.id === "zechen"));
+  assert.ok(!("glyphs" in st));
+  assert.ok(st.layers.every((l) => !l.layout || !("text-field" in l.layout)), "ohne Schriftquelle darf keine Ebene Text haben");
+  self.ersatz = true;
+  assert.ok(!self._trefferEbenen().some((l) => l.id === "treffer-nr"));
+  self.ersatz = false;
+  assert.ok(self._trefferEbenen().some((l) => l.id === "treffer-nr"));
 });

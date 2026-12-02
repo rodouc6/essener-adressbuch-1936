@@ -24,6 +24,8 @@ export function steuerungHtml(z, o) {
       `<div class="zeile"><button class="schalter" data-zechen="1" aria-pressed="${!!z.zechen}">${ZECHE_SVG} Zechen</button></div>` +
       // Regler über die ganze Feldbreite (B28), vorher 100 px (1 px ≈ 1 %).
       (o.plan ? `<div class="zeile planzeile"><label for="plan-regler">Stadtplan 1935</label><span class="prozent">${prozent} %</span>` +
-        `<input type="range" min="0" max="1" step="0.01" value="${z.plan}" data-plan="1" id="plan-regler" aria-label="Deckkraft Stadtplan 1935"></div>` : "") +
+        `<input type="range" min="0" max="1" step="0.01" value="${z.plan}" data-plan="1" id="plan-regler" aria-label="Deckkraft Stadtplan 1935">` +
+        // Ausfall des Dienstes (B26): app.js blendet die Zeile ein, sobald eine Kachel des Stadtplans nicht lädt.
+        `<span class="planfehler" role="status"${o.planFehler ? "" : " hidden"}>Stadtplan 1935 lädt nicht (Server der Stadt Essen)</span></div>` : "") +
     `</div>`;
 }
