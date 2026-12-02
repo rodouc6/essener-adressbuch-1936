@@ -31,20 +31,35 @@ test("Lader.ebene lädt ebenen/<name>.json", async () => {
   assert.deepEqual(s, [{ id: "00001", name: "Aachener Straße" }]);
 });
 
-test("Lader.adressenKurz lädt nur die betroffenen Dateien, einmal, und baut Objekte aus den sieben Werten", async () => {
+test("Lader.adressenKurz lädt nur die betroffenen Dateien (zwei Zeichen, B64), einmal, und baut Objekte aus den sieben Werten", async () => {
   const DATEIEN3 = {
-    "daten/adressen_kurz/a.json": { a1: [7.06, 51.49, "haus", "Katernberg", "Lattenkamp", "25", "Grenzstr. 25, Katernberg"], a2: [7.07, 51.5, "strasse", "Kray", "", "", "Kampstr. 3"] },
-    "daten/adressen_kurz/b.json": { b1: [7.0, 51.4, "stadtplan", "", "", "3", "Alte Str. 3"] },
+    "daten/adressen_kurz/a1.json": { a1x: [7.06, 51.49, "haus", "Katernberg", "Lattenkamp", "25", "Grenzstr. 25, Katernberg"], a1y: [7.07, 51.5, "strasse", "Kray", "", "", "Kampstr. 3"] },
+    "daten/adressen_kurz/b1.json": { b1x: [7.0, 51.4, "stadtplan", "", "", "3", "Alte Str. 3"] },
   };
   const geladen = [];
   const l = new Lader("daten/", async (u) => { geladen.push(u); return { ok: u in DATEIEN3, status: u in DATEIEN3 ? 200 : 404, json: async () => DATEIEN3[u] }; });
-  const m = await l.adressenKurz(["a1", "b1", "a2", "zz"]);
-  assert.deepEqual(m.get("a1"), { id: "a1", lon: 7.06, lat: 51.49, stufe: "haus", stadtteil: "Katernberg", strasse_heute: "Lattenkamp", hausnr: "25", historisch: "Grenzstr. 25, Katernberg" });
-  assert.equal(m.get("b1").stufe, "stadtplan");
-  assert.equal(m.has("zz"), false);                       // Datei fehlt (404) → keine Ausnahme, kein Eintrag
-  assert.deepEqual(geladen.sort(), ["daten/adressen_kurz/a.json", "daten/adressen_kurz/b.json", "daten/adressen_kurz/z.json"]);
-  await l.adressenKurz(["a2"]);
+  const m = await l.adressenKurz(["a1x", "b1x", "a1y", "zzz"]);
+  assert.deepEqual(m.get("a1x"), { id: "a1x", lon: 7.06, lat: 51.49, stufe: "haus", stadtteil: "Katernberg", strasse_heute: "Lattenkamp", hausnr: "25", historisch: "Grenzstr. 25, Katernberg" });
+  assert.equal(m.get("b1x").stufe, "stadtplan");
+  assert.equal(m.has("zzz"), false);                      // Datei fehlt (404) → keine Ausnahme, kein Eintrag
+  assert.deepEqual(geladen.sort(), ["daten/adressen_kurz/a1.json", "daten/adressen_kurz/b1.json", "daten/adressen_kurz/zz.json"]);
+  await l.adressenKurz(["a1y"]);
   assert.equal(geladen.length, 3);                        // zweiter Aufruf lädt nichts nach
+});
+
+test("Lader.orte nimmt die Orte aus den Ortsscherben der Namensanfänge, Fehlendes aus dem Kurzindex (B64)", async () => {
+  const D = {
+    "daten/suche/namen_orte/mu.json": { a1x: [7.06, 51.49, "haus", "Katernberg"] },
+    "daten/suche/namen_orte/he.json": { b1x: [7.0, 51.4, "strasse", "Kray"] },
+    "daten/adressen_kurz/c1.json": { c1x: [7.1, 51.45, "haus", "Steele", "Bochumer Straße", "3", "Bochumer Str. 3"] },
+  };
+  const geladen = [];
+  const l = new Lader("daten/", async (u) => { geladen.push(u); return { ok: u in D, status: u in D ? 200 : 404, json: async () => D[u] }; });
+  const m = await l.orte(["mu", "he", "mu"], ["a1x", "b1x", "c1x"]);
+  assert.deepEqual(m.get("a1x"), { id: "a1x", lon: 7.06, lat: 51.49, stufe: "haus", stadtteil: "Katernberg" });
+  assert.equal(m.get("b1x").stadtteil, "Kray");
+  assert.equal(m.get("c1x").historisch, "Bochumer Str. 3");          // nicht in den Ortsscherben → Kurzindex
+  assert.deepEqual(geladen.sort(), ["daten/adressen_kurz/c1.json", "daten/suche/namen_orte/he.json", "daten/suche/namen_orte/mu.json"]);
 });
 
 test("Lader.adressenKurz mit leerer Liste liefert eine leere Map ohne Ladevorgang", async () => {

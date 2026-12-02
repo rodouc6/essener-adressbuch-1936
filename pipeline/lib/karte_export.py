@@ -353,15 +353,31 @@ def baue_adressscherben(adressen: dict[str, dict]) -> dict[str, dict[str, dict]]
 
 
 def baue_adressen_kurz(adressen: dict[str, dict]) -> dict[str, dict[str, list]]:
-    """Kurzindex für Trefferlisten (Spec Eigentümer-Vergleich §2): Datei = erstes Zeichen der Adress-ID,
-    je Adresse [lon, lat, stufe, stadtteil, strasse_heute, hausnr, historisch] — sieben Werte, keine Zählfelder.
-    Ersetzt die Kachelabfrage und die fetten Adressscherben beim Aufbau der Liste."""
+    """Kurzindex für Trefferlisten (Spec Eigentümer-Vergleich §2): Datei = die ersten zwei Zeichen der Adress-ID
+    (wie die übrigen Scherben; 256 Dateien statt 16, B64), je Adresse [lon, lat, stufe, stadtteil, strasse_heute,
+    hausnr, historisch] — sieben Werte, keine Zählfelder. Ersetzt die Kachelabfrage und die fetten Adressscherben
+    beim Aufbau der Liste; eine Liste mit wenigen Häusern lädt so nur wenige kleine Dateien."""
     kurz: dict[str, dict[str, list]] = defaultdict(dict)
     for aid, a in adressen.items():
-        kurz[aid[0]][aid] = [round(a["lon"], 6), round(a["lat"], 6), a["stufe"], a.get("stadtteil") or "",
-                             a.get("strasse_heute") or "", (a.get("hausnr") or "") + (a.get("hausnr_zusatz") or ""),
-                             a.get("historisch") or ""]
+        kurz[scherbe(aid)][aid] = [round(a["lon"], 6), round(a["lat"], 6), a["stufe"], a.get("stadtteil") or "",
+                                   a.get("strasse_heute") or "", (a.get("hausnr") or "") + (a.get("hausnr_zusatz") or ""),
+                                   a.get("historisch") or ""]
     return dict(kurz)
+
+
+def baue_namen_orte(adressen: dict[str, dict]) -> dict[str, dict[str, list]]:
+    """Orte zur Personensuche (B64): je Scherbe des Namenindex (praefix2(Nachname)) die Adressen ihrer Zeilen mit
+    [lon, lat, stufe, stadtteil] — genug für Trefferliste, Kartenpunkte und Einpassen. Eine Personensuche lädt so nur
+    die Ortsscherbe ihres Namensanfangs statt des ganzen Kurzindex (bei „Müller“ vorher alle 16 Dateien)."""
+    orte: dict[str, dict[str, list]] = defaultdict(dict)
+    for a in adressen.values():
+        wert = [round(a["lon"], 6), round(a["lat"], 6), a["stufe"], a.get("stadtteil") or ""]
+        for e in a["eintraege"]:
+            nach = e.get("lastname", "")
+            if nach:
+                orte[praefix2(nach)][a["id"]] = wert
+    return dict(orte)
+
 
 
 def anzeige_adresse(a: dict) -> str:
@@ -1184,6 +1200,8 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
         _json(ausgabe / "adressen_kurz" / f"{name}.json", inhalt)
     for name, zeilen in baue_namensindex(adressen).items():
         _json(ausgabe / "suche" / "namen" / f"{name}.json", zeilen)
+    for name, inhalt in baue_namen_orte(adressen).items():
+        _json(ausgabe / "suche" / "namen_orte" / f"{name}.json", inhalt)
     for name, zeilen in baue_firmenindex(adressen).items():
         _json(ausgabe / "suche" / "firmen" / f"{name}.json", zeilen)
     _json(ausgabe / "suche" / "strassen.json", baue_strassenindex(adressen))

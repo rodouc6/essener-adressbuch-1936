@@ -965,26 +965,44 @@ def test_schreibe_themen_mit_kacheln_schreibt_geojson_und_index(tmp_path, monkey
     assert aufrufe == [] and all(e["kacheln"] is False for e in idx2)
 
 
-def test_baue_adressen_kurz_verteilt_nach_erstem_zeichen_und_traegt_sieben_werte():
+def test_baue_adressen_kurz_verteilt_nach_ersten_zwei_zeichen_und_traegt_sieben_werte():
+    """B64: Datei = die ersten zwei Zeichen der Adress-ID (256 Dateien), wie die übrigen Scherben."""
     from pipeline.lib.karte_export import baue_adressen_kurz
     adressen = {
         "a1b2": dict(id="a1b2", lat=51.4912345678, lon=7.0612345678, stufe="haus", stadtteil="Katernberg", strasse_heute="Lattenkamp", hausnr="25", hausnr_zusatz="a", historisch="Grenzstr. 25, Katernberg"),
-        "a9ff": dict(id="a9ff", lat=51.5, lon=7.1, stufe="stadtplan", stadtteil="", strasse_heute="", hausnr="3", hausnr_zusatz="", historisch="Alte Str. 3"),
-        "b000": dict(id="b000", lat=51.6, lon=7.2, stufe="strasse", stadtteil="Kray", strasse_heute="Kampstr.", hausnr="", hausnr_zusatz=None, historisch="Kampstr."),
+        "a1ff": dict(id="a1ff", lat=51.5, lon=7.1, stufe="stadtplan", stadtteil="", strasse_heute="", hausnr="3", hausnr_zusatz="", historisch="Alte Str. 3"),
+        "a900": dict(id="a900", lat=51.6, lon=7.2, stufe="strasse", stadtteil="Kray", strasse_heute="Kampstr.", hausnr="", hausnr_zusatz=None, historisch="Kampstr."),
     }
     k = baue_adressen_kurz(adressen)
-    assert sorted(k) == ["a", "b"]
-    assert k["a"]["a1b2"] == [7.061235, 51.491235, "haus", "Katernberg", "Lattenkamp", "25a", "Grenzstr. 25, Katernberg"]
-    assert k["a"]["a9ff"] == [7.1, 51.5, "stadtplan", "", "", "3", "Alte Str. 3"]
-    assert k["b"]["b000"] == [7.2, 51.6, "strasse", "Kray", "Kampstr.", "", "Kampstr."]
+    assert sorted(k) == ["a1", "a9"]
+    assert k["a1"]["a1b2"] == [7.061235, 51.491235, "haus", "Katernberg", "Lattenkamp", "25a", "Grenzstr. 25, Katernberg"]
+    assert k["a1"]["a1ff"] == [7.1, 51.5, "stadtplan", "", "", "3", "Alte Str. 3"]
+    assert k["a9"]["a900"] == [7.2, 51.6, "strasse", "Kray", "Kampstr.", "", "Kampstr."]
+
+
+def test_baue_namen_orte_je_namensscherbe_mit_vier_werten():
+    """B64: Ortsscherbe je Namensanfang (wie suche/namen) mit [lon, lat, stufe, stadtteil] der Adressen ihrer Zeilen."""
+    from pipeline.lib.karte_export import baue_namen_orte, baue_namensindex
+    adressen = {
+        "a1": dict(id="a1", lat=51.4912345678, lon=7.0612345678, stufe="haus", stadtteil="Katernberg", strasse_heute="Lattenkamp", hausnr="25", hausnr_zusatz="", historisch="Grenzstr. 25",
+                   eintraege=[dict(id="1", lastname="Müller", firstname="Wilh.", teil="I"), dict(id="2", lastname="Schmidt", firstname="", teil="I")]),
+        "b2": dict(id="b2", lat=51.5, lon=7.1, stufe="strasse", stadtteil="Kray", strasse_heute="Kampstr.", hausnr="", hausnr_zusatz="", historisch="Kampstr.",
+                   eintraege=[dict(id="3", lastname="Müllers", firstname="Anna", teil="I"), dict(id="4", lastname="", firstname="", Firmenname="X", teil="III")]),
+    }
+    o = baue_namen_orte(adressen)
+    assert sorted(o) == sorted(baue_namensindex(adressen))
+    assert o["mu"] == {"a1": [7.061235, 51.491235, "haus", "Katernberg"], "b2": [7.1, 51.5, "strasse", "Kray"]}
+    assert o["sc"] == {"a1": [7.061235, 51.491235, "haus", "Katernberg"]}
 
 
 def test_schreibe_paket_schreibt_kurzindex(tmp_path):
     e = [_v(id="1", lastname="Sepeur", firstname="Wilh.", teil="I")]
     schreibe_paket(tmp_path, e, [], lies_csv(FIX / "zechen.csv"), "2026-09-21", kacheln=False)
     aid = adress_id(e[0])
-    kurz = json.loads((tmp_path / "adressen_kurz" / f"{aid[0]}.json").read_text())
+    kurz = json.loads((tmp_path / "adressen_kurz" / f"{aid[:2]}.json").read_text())
     assert kurz[aid][:3] == [7.06, 51.49, "haus"] and kurz[aid][4] == "Lattenkamp"
+    orte = json.loads((tmp_path / "suche" / "namen_orte" / "se.json").read_text())
+    assert orte[aid] == [7.06, 51.49, "haus", kurz[aid][3]]
 
 
 def test_thema_praesenzfeld_nimmt_adressen_ohne_teil_ii_zeile_auf():

@@ -76,10 +76,11 @@ export function personPasst(z, k, w) {
 // möglichen Nachnamen am Ende (Lesart 3). Reihenfolge: Scherbe für Scherbe in Indexfolge, jede Eintrag-ID einmal.
 export async function personenSuche(q, lader) {
   const k = falte(q); const w = k.split(" ").filter(Boolean);
-  const ergebnis = { zeilen: [], abkuerzungen: [], vertauscht: false };
+  const ergebnis = { zeilen: [], abkuerzungen: [], vertauscht: false, praefixe: [] };
   if (!k) return ergebnis;
   const praefixe = [praefix2(k)];
   if (w.length >= 2 && w.length <= LESARTEN_MAX) for (let i = 1; i < w.length; i++) praefixe.push(praefix2(w.slice(i).join(" ")));
+  ergebnis.praefixe = [...new Set(praefixe)];   // Ortsscherben derselben Namensanfänge (B64)
   const scherben = await Promise.all([...new Set(praefixe)].map((p) => lader.namen(p)));
   const anfaenge = [k, w[0], ...w.slice(1).map((_, i) => w.slice(i + 1).join(" "))];   // Vorfilter: der Schlüssel beginnt mit dem Nachnamen
   const gesehen = new Set(); const abk = new Set();
@@ -222,6 +223,7 @@ export async function treffer(auswahl, lader) {
   let hinweis = false;
   let gruppen = null;
   let suchnotiz = null;   // Personensuche: über abgekürzte Vornamen bzw. Vorname zuerst gefunden (B02, B09)
+  let praefixe = null;    // Personensuche: Namensanfänge, deren Ortsscherben die Orte der Treffer tragen (B64)
   // Straße (B12): der Straßenindex führt jede Adresse einmal — Zahl der Einträge je Haus ist hier nicht bekannt, nur die
   // Summe über die Straße (zeilen im Index). Die Liste zeigt deshalb Häuser und diese Summe, keine „1 Einträge“ je Zeile.
   // Seit dem Export 2026-12-01 führen die Straßenscherben [Adress-ID, Einträge im Haus]; die Liste zeigt die Zahl dann je Zeile
@@ -243,6 +245,7 @@ export async function treffer(auswahl, lader) {
     const namen = await personenSuche(auswahl.q, lader);
     personen = namen.zeilen.map(person);
     suchnotiz = { abkuerzungen: namen.abkuerzungen, vertauscht: namen.vertauscht };
+    praefixe = namen.praefixe;
     for (const p of personen) zaehler.set(p.adressId, (zaehler.get(p.adressId) || 0) + 1);
     hinweis = hinweisHJ(auswahl.q, personen);
   } else if (auswahl.art === "firma") {
@@ -274,5 +277,5 @@ export async function treffer(auswahl, lader) {
       gruppen.push({ schluessel: s, name, farbe: FARBEN.gruppen[i % FARBEN.gruppen.length], adressIds: [...z.keys()], zaehler: z });
     }
   }
-  return { adressIds: [...zaehler.keys()], zaehler, personen, hinweisHJ: hinweis, gruppen, strasse, suchnotiz, vorab: auswahl.vorab || null };
+  return { adressIds: [...zaehler.keys()], zaehler, personen, hinweisHJ: hinweis, gruppen, strasse, suchnotiz, praefixe, vorab: auswahl.vorab || null };
 }

@@ -38,17 +38,31 @@ export class Lader {
     const s = await this.json(`adressen/${adressId.slice(0, 2)}.json`);
     return s && s[adressId] ? s[adressId] : null;
   }
-  // Kurzindex (Spec Eigentümer-Vergleich §2): je Datei das erste Zeichen der ID, sieben Werte je Adresse.
-  // Lädt nur die Dateien, die unter den IDs vorkommen; json() hält sie im Cache. Fehlende Datei → keine Einträge.
+  // Kurzindex (Spec Eigentümer-Vergleich §2): je Datei die ersten zwei Zeichen der ID (256 Dateien, B64), sieben Werte je
+  // Adresse. Lädt nur die Dateien, die unter den IDs vorkommen; json() hält sie im Cache. Fehlende Datei → keine Einträge.
   async adressenKurz(ids) {
-    const dateien = [...new Set(ids.map((id) => id[0]))];
+    const dateien = [...new Set(ids.map((id) => id.slice(0, 2)))];
     const geladen = await Promise.all(dateien.map((x) => this.json(`adressen_kurz/${x}.json`)));
     const je = new Map(dateien.map((x, i) => [x, geladen[i] || {}]));
     const m = new Map();
     for (const id of ids) {
-      const w = je.get(id[0])[id];
+      const w = je.get(id.slice(0, 2))[id];
       if (w) m.set(id, { id, lon: w[0], lat: w[1], stufe: w[2], stadtteil: w[3], strasse_heute: w[4], hausnr: w[5], historisch: w[6] });
     }
+    return m;
+  }
+  // Orte der Personensuche (B64): die Ortsscherben der Namensanfänge (suche/namen_orte/<praefix>.json, [lon, lat, stufe,
+  // stadtteil]) genügen für Liste, Kartenpunkte und Einpassen — statt des Kurzindex, den eine häufige Namenssuche sonst ganz
+  // lädt. Was dort fehlt (älteres Datenpaket ohne Ortsscherben), kommt aus dem Kurzindex.
+  async orte(praefixe, ids) {
+    const scherben = await Promise.all([...new Set(praefixe)].map((p) => this.json(`suche/namen_orte/${p}.json`)));
+    const m = new Map();
+    for (const id of ids) {
+      const s = scherben.find((x) => x && x[id]);
+      if (s) { const w = s[id]; m.set(id, { id, lon: w[0], lat: w[1], stufe: w[2], stadtteil: w[3] }); }
+    }
+    const fehlt = ids.filter((id) => !m.has(id));
+    if (fehlt.length) for (const [id, e] of await this.adressenKurz(fehlt)) m.set(id, e);
     return m;
   }
   namen(praefix) { return this.json(`suche/namen/${praefix}.json`); }

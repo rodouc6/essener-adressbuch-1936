@@ -260,13 +260,19 @@ async function wendeAnsichtAn() {
 
 async function zeigeInhalt() {
   if (auswahl && auswahl.art === "wahl") sidebar.zeigeStrassenwahl(zustand, auswahl);
-  else if (ergebnis) sidebar.zeigeTreffer(zustand, ergebnis, await eigMap(ergebnis.adressIds), zustand.q);
+  else if (ergebnis) sidebar.zeigeTreffer(zustand, ergebnis, ergebnis.eig || await eigMap(ergebnis.adressIds), zustand.q);
   else sidebar.zeigeSuche(zustand);
 }
 
 // Kurzindex (Spec 2026-09-29 §2): Adresse, Stadtteil, Koordinaten für Liste, Leiste und Einpassen — kein
 // Nachladen fetter Adressscherben, keine Kachelabfrage je Haus.
 async function eigMap(ids) { return lader.adressenKurz(ids); }
+// Orte der Treffer für Liste, Karte und Einpassen (B64): bei der Personensuche aus den Ortsscherben ihrer Namensanfänge (eine
+// häufige Namenssuche lud sonst den ganzen Kurzindex), sonst aus dem Kurzindex; extra = weitere IDs (Hinweiszeilen, B03).
+async function trefferOrte(e, extra = []) {
+  if (e.personen && e.praefixe && e.praefixe.length) return lader.orte(e.praefixe, e.adressIds);
+  return eigMap(extra.length ? [...new Set([...e.adressIds, ...extra])] : e.adressIds);
+}
 
 // einpassen=false: Karte bleibt im Ausschnitt (geteilter Link mit z/c, B67).
 async function sucheAusfuehren(einpassen = true) {
@@ -281,7 +287,8 @@ async function sucheAusfuehren(einpassen = true) {
     if (ergebnis.hinweisHJ && sidebar.faksimile === undefined) sidebar.faksimile = await lader.faksimile().catch(() => null);
     if (ergebnis.gruppen && ergebnis.gruppen.length === 1 && !zustand.q) { sidebar.suche.value = ergebnis.gruppen[0].name; document.getElementById("suche-leeren").hidden = false; }
     // Kurzindex auch für die Zeilen im Hinweis der Hausnummernsuche (B03), die in einer anderen Schreibung der Straße liegen können
-    const eig = await eigMap(ergebnis.vorab && ergebnis.vorab.ids ? [...new Set([...ergebnis.adressIds, ...ergebnis.vorab.ids])] : ergebnis.adressIds);
+    const eig = await trefferOrte(ergebnis, (ergebnis.vorab && ergebnis.vorab.ids) || []);
+    ergebnis.eig = eig;   // zeigeInhalt (Filterwechsel) zeichnet die Liste ohne erneutes Laden
     if (auswahl.art === "strasse" || auswahl.art === "haeuser") ergebnis.adressIds = sortiereNachHausnummer(ergebnis.adressIds, eig, auswahl.artName || "heute");   // B11
     karte.setzeTreffer(ergebnis.adressIds, ergebnis.gruppen, trefferGeoJson(ergebnis.adressIds, ergebnis.zaehler, ergebnis.gruppen, eig));
     const koordinaten = new Map([...eig.values()].map((e) => [e.id, [e.lon, e.lat]]));

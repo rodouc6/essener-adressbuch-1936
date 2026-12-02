@@ -50,7 +50,7 @@ else:
     print("build/osm_stadtteile.json fehlt — Stadtteil bleibt der Straßen-Stadtteil (werkzeuge/osm_stadtteile_laden.py)", file=sys.stderr)
 ziel = W / "site" / "daten"
 # Alte Scherben und Indexdateien entfernen, damit keine verwaisten Dateien bleiben.
-for unter in ("haus", "suche", "adressen", "themen", "ebenen", "layout", "perspektiven", "herkunft"):
+for unter in ("haus", "suche", "adressen", "adressen_kurz", "themen", "ebenen", "layout", "perspektiven", "herkunft"):
     shutil.rmtree(ziel / unter, ignore_errors=True)
 k = schreibe_paket(ziel, lies_csv(W / "build" / "eintraege.csv"), lade_regeln(W / "kuratierung" / "merkmale"),
                    zechen, datetime.date.today().isoformat(), kacheln=kacheln, faksimile=faksimile, beispiele=beispiele,
