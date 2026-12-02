@@ -65,6 +65,19 @@ export class Lader {
     if (fehlt.length) for (const [id, e] of await this.adressenKurz(fehlt)) m.set(id, e);
     return m;
   }
+  // Adressen ohne verortbare Hausnummer, die sich einen Kartenpunkt teilen (B16): stapel.json ist eine Liste von Punkten mit
+  // [Adress-ID, Einträge]; liefert die Liste des Punktes, auf dem adressId liegt, sonst null (Datei fehlt: ebenfalls null).
+  async stapel(adressId) {
+    if (!this._stapel) {
+      this._stapel = this.json("stapel.json").then((liste) => {
+        const m = new Map();
+        for (const punkt of liste || []) for (const [id] of punkt) m.set(id, punkt);
+        return m;
+      });
+      this._stapel.catch(() => { this._stapel = null; });
+    }
+    return (await this._stapel).get(adressId) || null;
+  }
   namen(praefix) { return this.json(`suche/namen/${praefix}.json`); }
   firmen(praefix) { return this.json(`suche/firmen/${praefix}.json`); }
   berufeScherbe(praefix) { return this.json(`suche/berufe/${praefix}.json`); }

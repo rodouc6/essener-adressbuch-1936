@@ -379,6 +379,17 @@ def baue_namen_orte(adressen: dict[str, dict]) -> dict[str, dict[str, list]]:
     return dict(orte)
 
 
+def baue_stapel(adressen: dict[str, dict]) -> list[list[list]]:
+    """Adressen ohne verortbare Hausnummer (straßengenau, Stadtplan 1935), die sich einen Kartenpunkt teilen (B16):
+    je Punkt (gleiche Stufe und Koordinate) mit mindestens zwei Adressen eine Liste [Adress-ID, Einträge im Haus].
+    Das Popup eines solchen Punktes nennt daraus die Zahl der Adressen und öffnet ihre Liste. Nur Anzeige: die Adressen
+    bleiben getrennt, nichts wird zusammengelegt."""
+    punkte: dict[tuple, list[list]] = defaultdict(list)
+    for aid, a in sorted(adressen.items()):
+        if a["stufe"] != "haus":
+            punkte[(a["stufe"], a["lon"], a["lat"])].append([aid, len(a["eintraege"])])
+    return [ids for _, ids in sorted(punkte.items()) if len(ids) > 1]
+
 
 def anzeige_adresse(a: dict) -> str:
     """Adresse zur Anzeige: heutige Straße, Nummer, Stadtteil; bei Stadtplan die historische Schreibung."""
@@ -1198,6 +1209,7 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
         _json(ausgabe / "adressen" / f"{name}.json", inhalt)
     for name, inhalt in baue_adressen_kurz(adressen).items():
         _json(ausgabe / "adressen_kurz" / f"{name}.json", inhalt)
+    _json(ausgabe / "stapel.json", baue_stapel(adressen))
     for name, zeilen in baue_namensindex(adressen).items():
         _json(ausgabe / "suche" / "namen" / f"{name}.json", zeilen)
     for name, inhalt in baue_namen_orte(adressen).items():

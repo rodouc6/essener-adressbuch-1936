@@ -995,6 +995,22 @@ def test_baue_namen_orte_je_namensscherbe_mit_vier_werten():
     assert o["sc"] == {"a1": [7.061235, 51.491235, "haus", "Katernberg"]}
 
 
+def test_baue_stapel_nur_nicht_hausgenaue_punkte_mit_mehreren_adressen():
+    """B16: je Punkt (Stufe + Koordinate) ohne Hausnummer die Adressen mit Einträgen; Einzelpunkte und hausgenaue fehlen."""
+    from pipeline.lib.karte_export import baue_stapel
+    e = lambda n: [dict(id=str(i)) for i in range(n)]
+    adressen = {
+        "s1": dict(stufe="strasse", lon=7.08, lat=51.44, eintraege=e(5)),
+        "s2": dict(stufe="strasse", lon=7.08, lat=51.44, eintraege=e(1)),
+        "s3": dict(stufe="strasse", lon=7.09, lat=51.44, eintraege=e(2)),   # allein auf seinem Punkt
+        "p1": dict(stufe="stadtplan", lon=7.08, lat=51.44, eintraege=e(3)),  # gleiche Koordinate, andere Stufe
+        "p2": dict(stufe="stadtplan", lon=7.08, lat=51.44, eintraege=e(1)),
+        "h1": dict(stufe="haus", lon=7.08, lat=51.44, eintraege=e(4)),
+        "h2": dict(stufe="haus", lon=7.08, lat=51.44, eintraege=e(4)),
+    }
+    assert sorted(baue_stapel(adressen)) == [[["p1", 3], ["p2", 1]], [["s1", 5], ["s2", 1]]]
+
+
 def test_schreibe_paket_schreibt_kurzindex(tmp_path):
     e = [_v(id="1", lastname="Sepeur", firstname="Wilh.", teil="I")]
     schreibe_paket(tmp_path, e, [], lies_csv(FIX / "zechen.csv"), "2026-09-21", kacheln=False)
@@ -1003,6 +1019,7 @@ def test_schreibe_paket_schreibt_kurzindex(tmp_path):
     assert kurz[aid][:3] == [7.06, 51.49, "haus"] and kurz[aid][4] == "Lattenkamp"
     orte = json.loads((tmp_path / "suche" / "namen_orte" / "se.json").read_text())
     assert orte[aid] == [7.06, 51.49, "haus", kurz[aid][3]]
+    assert json.loads((tmp_path / "stapel.json").read_text()) == []
 
 
 def test_thema_praesenzfeld_nimmt_adressen_ohne_teil_ii_zeile_auf():

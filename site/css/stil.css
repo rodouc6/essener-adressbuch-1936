@@ -170,11 +170,12 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
 .popup-kopf b { font-size: 14px; }
 .popup-kopf .kennzeile { color: var(--grau); font-size: 12px; margin: 2px 0 4px; }
 .popup-kopf .kennzeile .praez-strasse, .popup-kopf .kennzeile .praez-stadtplan, .popup-kopf .kennzeile .praez-unbekannt { color: #92400e; }
-/* Themenklasse des Hauses mit Farbpunkt in Popup und Hausansicht (B39). */
+/* Themenklasse des Hauses mit Farbpunkt in Popup und Hausansicht (B39); Hinweis auf gestapelte Adressen ohne Hausnummer (B16). */
 .themaklasse { display: flex; align-items: baseline; gap: 6px; font-size: 12px; margin: 2px 0 4px; color: var(--text); }
 .haus-kopf .themaklasse { font-size: 13px; margin: 4px 0; }
 .themaklasse .punkt { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; transform: translateY(1px); }
 .themaklasse .punkt.hell { box-shadow: 0 0 0 1px rgba(17,24,39,.6); }
+.popup-kopf .stapel { font-size: 12px; margin: 4px 0; padding: 4px 8px; background: #fff7e0; border-left: 3px solid #d4a017; }
 .teil { margin-top: 6px; }
 .teil h4 { margin: 4px 0 1px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); font-weight: 600; }
 .teil .z { padding: 2px 0; cursor: pointer; } .teil .z:hover b { text-decoration: underline; }

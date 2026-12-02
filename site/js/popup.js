@@ -135,10 +135,18 @@ export function klasseHtml(k) {
   return `<div class="themaklasse"><span class="punkt${hell(k.farbe) ? " hell" : ""}" style="background:${esc(k.farbe)}"></span> ${esc(k.text)}</div>`;
 }
 
+// Adressen ohne verortbare Hausnummer auf demselben Kartenpunkt (B16): Zahl aus stapel.json und ein Knopf zur Liste.
+const STAPEL_ART = { strasse: "straßengenaue Adressen", stadtplan: "Adressen vom Stadtplan 1935" };
+export function stapelHtml(eig, n) {
+  if (!n || n < 2 || !STAPEL_ART[eig.stufe]) return "";
+  return `<div class="stapel">Hier liegen ${n} ${STAPEL_ART[eig.stufe]} auf einem Punkt; die Karte zeigt sie als ein Zeichen. ` +
+    `<button type="button" class="eiglink" data-stapel="1">Alle ${n} als Liste ›</button></div>`;
+}
+
 // ebenen: aktive Ebenen der Karte; bei genau 1 oder 2 werden deren Teile hervorgehoben (§3).
 // gruppen: Gruppen des laufenden Vergleichs — deren Einträge tragen die Gruppennummer (B42).
 // mitStellung: Thema Berufe aktiv — Teil-I-Zeilen nennen die Stellung, Vorschläge der Automatik gekennzeichnet (B35).
-// extra.klasse: Themenklasse des Hauses (B39).
+// extra.klasse: Themenklasse des Hauses (B39); extra.stapel: Zahl der Adressen auf demselben Punkt (B16).
 export function popupHtml(eig, eintraege, kompakt, ebenen = TEILE, gruppen = null, mitStellung = false, extra = {}) {
   const max = kompakt ? 2 : 4;
   const hervor = new Set(ebenen.length >= 1 && ebenen.length <= 2 ? ebenen : []);
@@ -147,7 +155,7 @@ export function popupHtml(eig, eintraege, kompakt, ebenen = TEILE, gruppen = nul
   const teile = TEILE.map((t) => teilHtml(t, eintraege.filter((e) => e.teil === t), max, hervor.has(t), gruppen, mitStellung)).join("");
   return `<div class="popup-kopf"><b>${esc(heutigeAdresse(eig))}</b>` +
     (eig.strasse_heute ? `<div class="hist">${esc(eig.historisch)} im Adressbuch</div>` : "") +
-    `<div class="kennzeile">${kenn}</div>${klasseHtml(extra.klasse)}</div>${teile}` +
+    `<div class="kennzeile">${kenn}</div>${klasseHtml(extra.klasse)}${stapelHtml(eig, extra.stapel)}</div>${teile}` +
     `<div class="pmehr" data-mehr="1">Haus im Detail ›</div>`;
 }
 

@@ -442,6 +442,21 @@ async function oeffneHaus(id, eintragId, push = true) {
   }
 }
 
+// Alle Adressen eines Kartenpunkts ohne verortbare Hausnummer als Liste (B16), gebaut wie eine Straßenliste. Die Karte bleibt im
+// Ausschnitt (alle liegen auf einem Punkt). Nicht in der URL: ein Neuladen zeigt die Liste nicht wieder.
+async function zeigeStapel(eig, punkt) {
+  if (!punkt) return;
+  karte.schliessePopup();
+  const ort = eig.strasse_heute ? `${eig.strasse_heute}${eig.stadtteil ? `, ${eig.stadtteil}` : ""}` : eig.historisch;
+  const grund = eig.stufe === "stadtplan" ? "verortet nach dem Stadtplan 1935, die Straße gibt es heute nicht mehr" : "die Straße ist bekannt, die Hausnummer ließ sich nicht verorten";
+  const text = `Auf diesem Kartenpunkt (${ort}) liegen ${punkt.length} ${eig.stufe === "stadtplan" ? "Adressen vom Stadtplan 1935" : "straßengenaue Adressen"}: ${grund}. Die Liste zeigt alle.`;
+  sidebar.suche.value = "";
+  auswahl = { art: "haeuser", q: "", haeuser: punkt, vorab: { text } };
+  setzeZustand({ q: "", id: "", beruf: "", vergleich: [] }, true, true);
+  await sucheAusfuehren(false);
+  document.getElementById("suche-leeren").hidden = false;   // ✕ hebt die Liste wieder auf
+}
+
 // „‹ zurück“ in der Hausansicht (B65): mit eigenem Verlauf ein Schritt zurück, sonst die Liste der Suche aus q bzw. die Karte.
 function zurueck() {
   if ((verlauf()._tiefe || 0) > 0) return history.back();
@@ -458,18 +473,22 @@ function raeumePopupEintrag() {
 async function klickPunkt(id, lngLat) {
   popupWechsel = true;
   try {
-    const [eig, eintraege] = await Promise.all([eigVon(id), lader.scherbe(id)]);
+    // Adressen ohne verortbare Hausnummer: dazu die Liste ihres Kartenpunkts (B16); ein Ladefehler lässt nur den Hinweis weg.
+    const eigP = eigVon(id);
+    const stapelP = eigP.then((e) => (e && e.stufe && e.stufe !== "haus" ? lader.stapel(id) : null)).catch(() => null);
+    const [eig, eintraege, stapel] = await Promise.all([eigP, lader.scherbe(id), stapelP]);
     if (!eig || !eintraege) return;
     karte.setzeAuswahl(id);
     // Kompakt (zwei Zeilen je Teil) am Handy und bei wenig Höhe, z. B. Handy quer mit Sidebar (B52).
     karte.zeigePopup(lngLat, popupHtml(eig, eintraege, mobil() || innerHeight < 600, zustand.ebene, ergebnis && ergebnis.gruppen,
-      !!(themaAktiv && themaAktiv.farbe && themaAktiv.farbe.feld === "stellung"), { klasse: klasseFuer(eig, eintraege) }));
+      !!(themaAktiv && themaAktiv.farbe && themaAktiv.farbe.feld === "stellung"), { klasse: klasseFuer(eig, eintraege), stapel: stapel && stapel.length }));
     // B69: eigener Verlaufseintrag (gleiche URL), damit Browser-Zurück das Popup schließt statt die Seite zu verlassen;
     // ein weiteres Popup ersetzt das alte, ohne neuen Eintrag.
     if (!verlauf()._popup) { history.pushState({ _tiefe: (verlauf()._tiefe || 0) + 1, _popup: true }, "", location.href); popupEintrag = true; }
     const el = karte.popup.getElement();
     el.querySelectorAll("[data-eintrag]").forEach((n) => n.addEventListener("click", () => oeffneHaus(id, n.dataset.eintrag)));
     el.querySelectorAll("[data-mehr]").forEach((n) => n.addEventListener("click", () => oeffneHaus(id, null)));
+    el.querySelectorAll("[data-stapel]").forEach((n) => n.addEventListener("click", () => zeigeStapel(eig, stapel)));
     // stopPropagation: der Knopf liegt in der Eintragszeile, deren Klick die Hausansicht öffnet (Sichtprüfung 2026-09-29).
     el.querySelectorAll("[data-schluessel]").forEach((n) => { n.title = knopfTitel(n.dataset.schluessel); n.addEventListener("click", (ev) => { ev.stopPropagation(); vergleichWaehlen(n.dataset.schluessel, false); }); });
   } catch (fehler) {

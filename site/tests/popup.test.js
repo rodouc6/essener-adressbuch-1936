@@ -280,3 +280,26 @@ test("popupHtml und hausHtml: Themenklasse als Zeile mit Farbpunkt (B39)", async
   assert.match(hausHtml(eig, [], null, "alle", null, k), /<div class="themaklasse">/);
   assert.doesNotMatch(hausHtml(eig, []), /themaklasse/);
 });
+
+test("popupHtml: Hinweis auf gestapelte Adressen ohne verortbare Hausnummer mit Knopf zur Liste (B16)", async () => {
+  const { popupHtml, stapelHtml } = await import("../js/popup.js");
+  const eig = { id: "a", stufe: "strasse", strasse_heute: "Bochumer Straße", hausnr: "306", stadtteil: "Steele", historisch: "Bochumer Str. 306, Steele", n_I: 5, n_II: 1, n_III: 1 };
+  assert.match(popupHtml(eig, [], false, ["I"], null, false, { stapel: 526 }),
+    /<div class="stapel">Hier liegen 526 straßengenaue Adressen auf einem Punkt; die Karte zeigt sie als ein Zeichen\. <button type="button" class="eiglink" data-stapel="1">Alle 526 als Liste ›<\/button><\/div>/);
+  assert.doesNotMatch(popupHtml(eig, [], false), /data-stapel/);
+  assert.equal(stapelHtml({ ...eig, stufe: "haus" }, 3), "");                 // hausgenaue Punkte haben eigene Koordinaten
+  assert.equal(stapelHtml(eig, 1), "");                                        // allein auf dem Punkt: kein Hinweis
+  assert.match(stapelHtml({ ...eig, stufe: "stadtplan" }, 74), /Hier liegen 74 Adressen vom Stadtplan 1935 auf einem Punkt/);
+});
+
+test("Lader.stapel liefert die Liste des Punktes einer Adresse, null ohne Stapel oder ohne Datei (B16)", async () => {
+  const { Lader } = await import("../js/daten.js");
+  const D = { "daten/stapel.json": [[["a1", 5], ["a2", 1]], [["b1", 2], ["b2", 3], ["b3", 1]]] };
+  let n = 0;
+  const l = new Lader("daten/", async (u) => { n++; return { ok: u in D, status: u in D ? 200 : 404, json: async () => D[u] }; });
+  assert.deepEqual(await l.stapel("b2"), [["b1", 2], ["b2", 3], ["b3", 1]]);
+  assert.equal(await l.stapel("zz"), null);
+  assert.equal(n, 1);                                                          // einmal geladen
+  const ohne = new Lader("daten/", async () => ({ ok: false, status: 404 }));
+  assert.equal(await ohne.stapel("a1"), null);
+});
