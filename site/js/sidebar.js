@@ -210,6 +210,18 @@ export class Sidebar {
   }
   _ansage(text, opt) { if (this.a.onAnsage) this.a.onAnsage(text, opt); }
 
+  // Fortschritt des CSV-Exports unter der Kopfzeile der Liste (Nachtrag B45); text null nimmt ihn weg. Die CSV-Knöpfe sind solange
+  // aria-disabled (nicht disabled: ein fokussierter Knopf behielte sonst den Fokus nicht). Nach einem Neuzeichnen legt der nächste
+  // Schritt die Zeile wieder an.
+  zeigeExportFortschritt(text) {
+    this.inhalt.querySelectorAll("[data-export]").forEach((b) => { if (text) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled"); });
+    let el = this.inhalt.querySelector(".export-fortschritt");
+    if (!text) { if (el) el.remove(); return; }
+    const kopf = this.inhalt.querySelector(".kopf");
+    if (!el && kopf) { el = Object.assign(document.createElement("div"), { className: "export-fortschritt laden" }); kopf.after(el); }
+    if (el) el.textContent = text;
+  }
+
   // Filterstand für den Themenbaum (B30): dessen Zahlen sind stadtweit, bei aktivem Filter sagt er das.
   _setzeFilterStand(z) {
     const text = filterText(z);

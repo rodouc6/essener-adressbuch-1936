@@ -136,3 +136,37 @@ test("zusammengeführtes Haus (B37): adresse_1936 je Eintrag in seiner eigenen S
   const kurz = (await csvAusTreffern({ adressIds: ["b1"], zaehler: new Map([["b1", 2]]), personen: null }, lb, eig, { ...OPT, maxEintraege: 1 })).split("\r\n");
   assert.equal(zellen(kurz[1])[2], "Alfredstr. 48 / Alfredstraße 48");
 });
+
+test("Fortschritt des CSV-Exports (Nachtrag B45): je Haus gemeldet, Text mit Tausenderpunkt", async () => {
+  const { fortschrittText } = await import("../js/exportcsv.js");
+  const schritte = [];
+  await csvAusTreffern({ adressIds: ["a1"], zaehler: new Map([["a1", 4]]), personen: null }, l, EIG, { ...OPT, fortschritt: (f, g) => schritte.push([f, g]) });
+  assert.deepEqual(schritte, [[0, 1], [1, 1]]);
+  assert.equal(fortschrittText(180, 3112), "CSV wird zusammengestellt … 180 von 3.112 Häusern");
+  assert.equal(fortschrittText(0, 1), "CSV wird zusammengestellt … 0 von 1 Haus");
+  assert.equal(fortschrittText(0, 0), "CSV wird zusammengestellt …");
+});
+
+test("Fortschrittsanzeige erst nach 300 ms (kleine Exporte flackern nicht), danach jeder Schritt, am Ende weg", async () => {
+  const { exportFortschritt } = await import("../js/exportcsv.js");
+  let ausloesen = null; let geloescht = false;
+  const uhr = { setTimeout: (fn, ms) => { assert.equal(ms, 300); ausloesen = fn; return 1; }, clearTimeout: () => { geloescht = true; } };
+  // schnell fertig: nichts gezeigt
+  const gezeigt = [];
+  let a = exportFortschritt((t) => gezeigt.push(t), { uhr });
+  a.schritt(1, 2); a.schritt(2, 2);
+  assert.equal(a.ende(), false); assert.ok(geloescht); assert.deepEqual(gezeigt, []);
+  // langsam: nach 300 ms der letzte Stand, dann jeder Schritt, am Ende null
+  a = exportFortschritt((t) => gezeigt.push(t), { uhr });
+  a.schritt(5, 3112); ausloesen(); a.schritt(6, 3112);
+  assert.equal(a.ende(), true);
+  assert.deepEqual(gezeigt, ["CSV wird zusammengestellt … 5 von 3.112 Häusern", "CSV wird zusammengestellt … 6 von 3.112 Häusern", null]);
+});
+
+test("Fortschrittsanzeige mit der echten Uhr: setTimeout nicht als Methode eines fremden Objekts (Illegal invocation im Browser)", async () => {
+  const { exportFortschritt } = await import("../js/exportcsv.js");
+  const echt = globalThis.setTimeout;
+  globalThis.setTimeout = function (fn, ms) { if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation"); return echt(fn, ms); };
+  try { const a = exportFortschritt(() => {}, { nach: 5 }); assert.equal(a.ende(), false); }
+  finally { globalThis.setTimeout = echt; }
+});

@@ -61,11 +61,30 @@ export function dateiname(name, { vergleich = false, filter = [], art = "komma" 
   return `essen1936-${teile.join("-")}_CC-BY-SA.csv`;
 }
 
-// opt (B46, B47): { maxEintraege, trenner, faksimile (Seite → Bildnummer), karte (URL von karte.html) }; eine Zahl gilt als maxEintraege.
+// Fortschritt eines großen Exports (Nachtrag B45): „Fried. Krupp AG“ lädt alle 256 Hausscherben und 256 Adressscherben, mehrere
+// Sekunden lang. Gezählt werden Häuser (die Zahl steht vorher fest; wie viele Datenteile noch kommen, nicht). Die Anzeige erscheint
+// erst nach `nach` ms, damit kleine Exporte nicht flackern. zeige(text) setzt sie, zeige(null) nimmt sie weg; ende() sagt, ob sie
+// zu sehen war. uhr: setTimeout/clearTimeout (für Tests austauschbar).
+const zahl = (n) => Number(n).toLocaleString("de-DE");
+export const fortschrittText = (fertig, gesamt) =>
+  gesamt ? `CSV wird zusammengestellt … ${zahl(fertig)} von ${zahl(gesamt)} ${gesamt === 1 ? "Haus" : "Häusern"}` : "CSV wird zusammengestellt …";
+// Eigene Pfeilfunktionen: window.setTimeout als Methode eines anderen Objekts wirft im Browser „Illegal invocation“.
+const UHR = { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (t) => clearTimeout(t) };
+export function exportFortschritt(zeige, { nach = 300, uhr = UHR } = {}) {
+  let sichtbar = false, text = fortschrittText(0, 0);
+  const zeit = uhr.setTimeout(() => { sichtbar = true; zeige(text); }, nach);
+  return {
+    schritt(fertig, gesamt) { text = fortschrittText(fertig, gesamt); if (sichtbar) zeige(text); },
+    ende() { uhr.clearTimeout(zeit); const war = sichtbar; if (sichtbar) zeige(null); sichtbar = false; return war; },
+  };
+}
+
+// opt (B46, B47): { maxEintraege, trenner, faksimile (Seite → Bildnummer), karte (URL von karte.html),
+// fortschritt(fertig, gesamt) — nach jedem Haus, Nachtrag B45 }; eine Zahl gilt als maxEintraege.
 // Welche Einträge eines Hauses in die Datei kommen (B45): bei der Namenssuche die gefundenen Personen, beim Beruf (Rohtext) die
 // Einträge mit genau dieser Schreibung, im Vergleich die Einträge, deren Schlüssel zur Gruppe passt — nicht mehr alle Bewohner.
 export async function csvAusTreffern(ergebnis, lader, eig, opt = {}) {
-  const { maxEintraege = 5000, trenner = ",", faksimile = null, karte = "karte.html" } = typeof opt === "number" ? { maxEintraege: opt } : opt;
+  const { maxEintraege = 5000, trenner = ",", faksimile = null, karte = "karte.html", fortschritt = null } = typeof opt === "number" ? { maxEintraege: opt } : opt;
   const zeile = (felder) => csvZeile(felder, trenner);
   const gesamt = [...ergebnis.zaehler.values()].reduce((a, b) => a + b, 0);
   const zeilen = [];
@@ -80,8 +99,11 @@ export async function csvAusTreffern(ergebnis, lader, eig, opt = {}) {
     : [{ ids: ergebnis.adressIds, zaehler: ergebnis.zaehler, gruppe: null,
          passt: nurIds ? (e) => nurIds.has(e.id) : ergebnis.beruf ? (e) => e.beruf === ergebnis.beruf && !e.ohdab : () => true }];
   const kopfZusatz = ergebnis.gruppen ? ["gruppe", "hinweis"] : [];
+  const haeuser = bloecke.reduce((s, b) => s + b.ids.length, 0);
+  let fertig = 0;
   if (gesamt <= maxEintraege) {
     zeilen.push(zeile([...KOPF_E, ...kopfZusatz]));
+    if (fortschritt) fortschritt(0, haeuser);
     for (const b of bloecke) for (const id of b.ids) {
       const eintraege = ((await lader.scherbe(id)) || []).filter(b.passt);
       for (const e of eintraege) {
@@ -93,6 +115,7 @@ export async function csvAusTreffern(ergebnis, lader, eig, opt = {}) {
         const hinweis = b.eig ? ohneZeileHinweis(await lader.adresse(id).catch(() => null)) : "kein Eintrag dieser Gruppe im Haus";
         zeilen.push(zeile(["", "", "", "", "", "", "", "", "", "", "", ...adr(id), "", idText(id), "", kartenUrl(id), b.gruppe, hinweis]));
       }
+      if (fortschritt) fortschritt(++fertig, haeuser);
     }
   } else {
     zeilen.push(zeile([...KOPF_A, ...(ergebnis.gruppen ? ["gruppe"] : [])]));

@@ -13,7 +13,7 @@ import { ladeEbenen, werteJeEinheit } from "./daten_ebenen.js";
 import { ansichtTitel, werteFarben, legendeFuer } from "./ansicht_farben.js";
 import { FARBEN, PLAN_FREIGEGEBEN, STILE, BLATT_MEDIA, ADRESSEN_VOLL_AB } from "./konfig.js";
 import { ladeThema, themenListe, themaQuelleFuer } from "./themen.js";
-import { csvAusTreffern, herunterladen, dateiname, TRENNER, ID_PRAEFIX } from "./exportcsv.js";
+import { csvAusTreffern, herunterladen, dateiname, exportFortschritt, TRENNER, ID_PRAEFIX } from "./exportcsv.js";
 import { gefiltert, PRAEZ_TEXT } from "./trefferfilter.js";
 import { sortiereNachHausnummer, zerlegeAdresse, strassenKandidaten, strassenPool, findeHausnummer } from "./strassenwahl.js";
 import { stufenHoehen } from "./blatt.js";
@@ -634,15 +634,34 @@ function zeichneLegende() {
 }
 
 // art: komma | semikolon (B47). Exportiert wird, was die Liste zeigt: gefiltert nach Stadtteil und Präzision (B30).
+// Große Exporte zeigen nach 300 ms ihren Fortschritt unter der Kopfzeile (Nachtrag B45); die Statusregion sagt nur Beginn und
+// Ende an, nicht jeden Schritt. Ein zweiter Klick während des Ladens startet keinen zweiten Export.
+let exportLaeuft = false;
 async function exportiere(art = "komma") {
-  if (!ergebnis) return;
-  const eig = await eigMap(ergebnis.adressIds);
-  const menge = gefiltert(ergebnis, eig, zustand);
-  const faksimile = await lader.faksimile().catch(() => null);   // ohne Tabelle bleibt faksimile_url leer
-  const csv = await csvAusTreffern(menge, lader, eig, { trenner: TRENNER[art] || ",", faksimile, karte: new URL("karte.html", location.href).href });
-  const name = zustand.q || zustand.beruf || (ergebnis.gruppen && ergebnis.gruppen[0] && ergebnis.gruppen[0].name) || "treffer";
-  const filter = [zustand.stadtteil, ...(menge.filter && zustand.praez.length < 3 ? zustand.praez.map((p) => PRAEZ_TEXT[p]) : [])].filter(Boolean);
-  herunterladen(csv, dateiname(name, { vergleich: zustand.vergleich.length > 1, filter, art }));
+  if (!ergebnis || exportLaeuft) return;
+  exportLaeuft = true;
+  let angesagt = false, anzeige = null;
+  try {
+    anzeige = exportFortschritt((text) => {
+      sidebar.zeigeExportFortschritt(text);
+      if (text && !angesagt) { angesagt = true; ansage.sage("CSV wird zusammengestellt …", { art: "export" }); }
+    });
+    const eig = await eigMap(ergebnis.adressIds);
+    const menge = gefiltert(ergebnis, eig, zustand);
+    const faksimile = await lader.faksimile().catch(() => null);   // ohne Tabelle bleibt faksimile_url leer
+    const csv = await csvAusTreffern(menge, lader, eig, { trenner: TRENNER[art] || ",", faksimile, karte: new URL("karte.html", location.href).href, fortschritt: anzeige.schritt });
+    const name = zustand.q || zustand.beruf || (ergebnis.gruppen && ergebnis.gruppen[0] && ergebnis.gruppen[0].name) || "treffer";
+    const filter = [zustand.stadtteil, ...(menge.filter && zustand.praez.length < 3 ? zustand.praez.map((p) => PRAEZ_TEXT[p]) : [])].filter(Boolean);
+    herunterladen(csv, dateiname(name, { vergleich: zustand.vergleich.length > 1, filter, art }));
+    if (anzeige.ende()) ansage.sage("CSV ist fertig und wird heruntergeladen.", { art: "export" });
+  } catch (fehler) {
+    if (anzeige) anzeige.ende();
+    console.error("CSV-Export fehlgeschlagen", fehler);
+    sidebar.zeigeHinweis("CSV konnte nicht zusammengestellt werden: Daten nicht geladen. Bitte erneut versuchen.", 8000);
+    ansage.sage("CSV konnte nicht zusammengestellt werden.", { art: "export" });
+  } finally {
+    exportLaeuft = false;
+  }
 }
 
 // Suchfeld

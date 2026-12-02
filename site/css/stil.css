@@ -127,6 +127,8 @@ a { color: var(--blau); }
 .kopf { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--rand); }
 .kopf .export { margin-left: auto; display: flex; gap: 4px; flex: none; }
 .kopf .export button { font-size: 12px; }   /* zwei Fassungen (B47): Komma und Semikolon */
+.kopf .export button[aria-disabled="true"] { opacity: .55; cursor: progress; }
+.export-fortschritt { margin: 4px 0 2px; font-size: 12px; color: var(--text); font-variant-numeric: tabular-nums; }   /* großer CSV-Export (Nachtrag B45) */
 .verteilung { font-size: 12px; color: var(--grau); padding: 4px 0 8px; }
 /* Trefferzeilen sind Links (Liste) bzw. Knöpfe (Auswahl) seit B59 — Aussehen wie vorher als schlichte Zeile. */
 .treffer { display: block; width: 100%; padding: 8px 4px; border: 0; border-bottom: 1px solid #f0f0f0; cursor: pointer; min-height: 44px; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; }
