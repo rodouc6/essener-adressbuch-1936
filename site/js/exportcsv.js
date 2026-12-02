@@ -1,4 +1,5 @@
 import { heutigeAdresse } from "./popup.js";
+import { schluessel } from "./zustand.js";
 
 export function csvZeile(felder) {
   return felder.map((f) => { const s = ohneFormel(String(f ?? "")); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(",");
@@ -6,7 +7,8 @@ export function csvZeile(felder) {
 
 // stellung/stellung_quelle (B35): Stellung des geprüften Berufs (Schlüssel wie im Thema Berufe) und ob sie von Hand geprüft
 // („hand“) oder ein Vorschlag der Automatik („vorschlag“) ist; leer ohne geprüften Beruf und in Teil II/III.
-const KOPF_E = ["eintrag_id", "teil", "seite", "name", "vorname", "beruf", "stellung", "stellung_quelle", "etage", "stand", "adresse_heute", "adresse_1936", "stadtteil", "praezision", "flags", "adress_id"];
+// firma (B45): Firmenzeile des Buchs — bei Eigentümerzeilen (Teil II) und Gewerbe (Teil III) steht der Name oft nur dort.
+const KOPF_E = ["eintrag_id", "teil", "seite", "name", "vorname", "firma", "beruf", "stellung", "stellung_quelle", "etage", "stand", "adresse_heute", "adresse_1936", "stadtteil", "praezision", "flags", "adress_id"];
 const KOPF_A = ["adress_id", "adresse_heute", "adresse_1936", "stadtteil", "praezision", "eintraege"];
 
 // CSV-Formel-Injektion: ein Feld, das mit =, +, - oder @ beginnt, würde manche Tabellenprogramme
@@ -16,28 +18,56 @@ function ohneFormel(s) {
   return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
 
+// Gehört ein Eintrag zur Gruppe eines Vergleichs (B45)? Dieselben Regeln wie die Scherben des Exports
+// (pipeline/lib/karte_export.py): Beruf = Teil-I-Eintrag mit diesem OhdAB-Schlüssel, Eigentümer = Teil-II-Zeile mit diesem
+// kanonischen Namen, Rubrik = Teil-III-Eintrag dieser Rubrik. Andere Schlüssel: kein Eintrag.
+export function eintragPasst(e, s) {
+  const { typ, wert } = schluessel(s || "");
+  if (typ === "norm") return e.teil === "I" && e.ohdab === wert;
+  if (typ === "eig") return e.teil === "II" && e.eigentuemer_kanon === wert;
+  if (typ === "rub") return e.teil === "III" && e.rubrik === wert;
+  return false;
+}
+
+// Erklärung für ein Haus einer Eigentümergruppe ohne eigene Zeile dieses Eigentümers (B45): der Besitz kommt dann aus einer
+// Sammelzeile des Adressbuchs („2–84 E. …“) oder von der Teil-II-Zeile derselben Hausnummer in anderer Schreibung — Wortlaut
+// wie in Popup und Hausansicht. p: Punkteigenschaften aus den Adressscherben (besitz_quelle, besitz_spanne).
+const BESITZ_HERKUNFT = { spanne: "Hausnummernspanne", nummer: "gleiche Hausnummer, andere Schreibung" };
+export function ohneZeileHinweis(p) {
+  const h = p && BESITZ_HERKUNFT[p.besitz_quelle];
+  return h ? `kein eigener Eintrag im Haus; Eigentümer laut Adressbuch (${h}): ${p.besitz_spanne}` : "kein eigener Eintrag dieser Gruppe im Haus";
+}
+
+// Welche Einträge eines Hauses in die Datei kommen (B45): bei der Namenssuche die gefundenen Personen, beim Beruf (Rohtext) die
+// Einträge mit genau dieser Schreibung, im Vergleich die Einträge, deren Schlüssel zur Gruppe passt — nicht mehr alle Bewohner.
 export async function csvAusTreffern(ergebnis, lader, eig, maxEintraege = 5000) {
   const gesamt = [...ergebnis.zaehler.values()].reduce((a, b) => a + b, 0);
   const zeilen = [];
   const adr = (id) => { const e = eig.get(id) || {}; return [e.historisch ? heutigeAdresse(e) : "", e.historisch || "", e.stadtteil || "", e.stufe || ""]; };
-  // Vergleich (Spec Themenbaum §3): eine Spalte gruppe mit dem Gruppennamen; ohne Gruppen ein Block ohne Zusatzspalte.
+  // Vergleich (Spec Themenbaum §3): Spalten gruppe und hinweis; ohne Gruppen ein Block ohne Zusatzspalten.
+  const nurIds = ergebnis.personen ? new Set(ergebnis.personen.map((p) => p.eintragId)) : null;
   const bloecke = ergebnis.gruppen
-    ? ergebnis.gruppen.map((g) => ({ ids: g.adressIds, zaehler: g.zaehler, zusatz: [g.name] }))
-    : [{ ids: ergebnis.adressIds, zaehler: ergebnis.zaehler, zusatz: [] }];
-  const kopfZusatz = ergebnis.gruppen ? ["gruppe"] : [];
+    ? ergebnis.gruppen.map((g) => ({ ids: g.adressIds, zaehler: g.zaehler, gruppe: g.name, passt: (e) => eintragPasst(e, g.schluessel), eig: schluessel(g.schluessel || "").typ === "eig" }))
+    : [{ ids: ergebnis.adressIds, zaehler: ergebnis.zaehler, gruppe: null,
+         passt: nurIds ? (e) => nurIds.has(e.id) : ergebnis.beruf ? (e) => e.beruf === ergebnis.beruf && !e.ohdab : () => true }];
+  const kopfZusatz = ergebnis.gruppen ? ["gruppe", "hinweis"] : [];
   if (gesamt <= maxEintraege) {
     zeilen.push(csvZeile([...KOPF_E, ...kopfZusatz]));
-    const nurIds = ergebnis.personen ? new Set(ergebnis.personen.map((p) => p.eintragId)) : null;
     for (const b of bloecke) for (const id of b.ids) {
-      const eintraege = (await lader.scherbe(id)) || [];
+      const eintraege = ((await lader.scherbe(id)) || []).filter(b.passt);
       for (const e of eintraege) {
-        if (nurIds && !nurIds.has(e.id)) continue;
-        zeilen.push(csvZeile([e.id, e.teil, e.seite, e.name, e.vorname, e.beruf, e.stellung, e.stellung_quelle, e.etage, e.stand, ...adr(id), (e.flags || []).join(";"), id, ...b.zusatz]));
+        zeilen.push(csvZeile([e.id, e.teil, e.seite, e.name, e.vorname, e.firma, e.beruf, e.stellung, e.stellung_quelle, e.etage, e.stand, ...adr(id), (e.flags || []).join(";"),
+          id, ...(b.gruppe != null ? [b.gruppe, ""] : [])]));
+      }
+      // Haus einer Eigentümergruppe ohne eigene Zeile: eine Zeile für das Haus mit der Herkunft des Besitzes statt nichts.
+      if (b.gruppe != null && !eintraege.length) {
+        const hinweis = b.eig ? ohneZeileHinweis(await lader.adresse(id).catch(() => null)) : "kein Eintrag dieser Gruppe im Haus";
+        zeilen.push(csvZeile(["", "", "", "", "", "", "", "", "", "", "", ...adr(id), "", id, b.gruppe, hinweis]));
       }
     }
   } else {
-    zeilen.push(csvZeile([...KOPF_A, ...kopfZusatz]));
-    for (const b of bloecke) for (const id of b.ids) zeilen.push(csvZeile([id, ...adr(id), b.zaehler.get(id), ...b.zusatz]));
+    zeilen.push(csvZeile([...KOPF_A, ...(ergebnis.gruppen ? ["gruppe"] : [])]));
+    for (const b of bloecke) for (const id of b.ids) zeilen.push(csvZeile([id, ...adr(id), b.zaehler.get(id), ...(b.gruppe != null ? [b.gruppe] : [])]));
   }
   return "\ufeff" + zeilen.join("\r\n") + "\r\n";
 }

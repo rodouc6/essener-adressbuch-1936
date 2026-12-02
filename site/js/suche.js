@@ -277,5 +277,7 @@ export async function treffer(auswahl, lader) {
       gruppen.push({ schluessel: s, name, farbe: FARBEN.gruppen[i % FARBEN.gruppen.length], adressIds: [...z.keys()], zaehler: z });
     }
   }
-  return { adressIds: [...zaehler.keys()], zaehler, personen, hinweisHJ: hinweis, gruppen, strasse, suchnotiz, praefixe, vorab: auswahl.vorab || null };
+  // beruf: Schreibung der Berufssuche — der CSV-Export nimmt nur Einträge mit genau dieser Schreibung (B45).
+  return { adressIds: [...zaehler.keys()], zaehler, personen, hinweisHJ: hinweis, gruppen, strasse, suchnotiz, praefixe, vorab: auswahl.vorab || null,
+           beruf: auswahl.art === "beruf" ? auswahl.beruf : null };
 }
