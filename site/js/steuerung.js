@@ -16,7 +16,7 @@ export function steuerungHtml(z, o) {
   return `<button class="ebenenknopf${abweichend(z) ? " aktiv" : ""}" data-feld="1" aria-expanded="${o.offen}" aria-label="Kartenebenen" title="Kartenebenen">${STAPEL_SVG}</button>` +
     // Beschrifteter Schnellschalter „1935“ (B28): Stadtplan aus bzw. auf die zuletzt gewählte Deckkraft, ohne das Feld zu öffnen.
     (o.plan ? `<button class="ebenenknopf planknopf" data-plan-schalter="1" aria-pressed="${z.plan > 0}" aria-label="Stadtplan 1935 ein- oder ausblenden" title="Stadtplan 1935 ein- oder ausblenden">1935</button>` : "") +
-    `<button class="ebenenknopf" data-legende="1" aria-label="Legende" title="Legende">≡</button>` +
+    `<button class="ebenenknopf" data-legende="1" aria-expanded="false" aria-controls="legende" aria-label="Legende" title="Legende">≡</button>` +
     `<div class="ebenenfeld"${o.offen ? "" : " hidden"}>` +
       `<div class="zeile"><span>Grundkarte</span><span class="gruppe">` +
         `<button data-karte="positron" aria-pressed="${z.karte === "positron"}">dezent</button>` +

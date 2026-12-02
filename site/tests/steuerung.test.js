@@ -13,6 +13,7 @@ test("abweichend: nur bei Liberty, Zechen oder sichtbarem Plan", () => {
 
 test("steuerungHtml: Knopf, Feld verborgen, Umschalter und Schalter mit Zustand, ohne Planregler", () => {
   const h = steuerungHtml({ ...STANDARD, zechen: 1 }, { offen: false, plan: false });
+  assert.match(h, /data-legende="1" aria-expanded="false" aria-controls="legende"/);   // Handy: „≡“ meldet auf/zu (Nachtrag B29)
   assert.match(h, /<button class="ebenenknopf aktiv" data-feld="1" aria-expanded="false" aria-label="Kartenebenen"/);
   assert.match(h, /<div class="ebenenfeld" hidden>/);
   assert.match(h, /data-karte="positron" aria-pressed="true"/); assert.match(h, /data-karte="liberty" aria-pressed="false"/);

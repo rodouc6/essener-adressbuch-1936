@@ -55,3 +55,17 @@ export function punktLegende({ thema = null, klassen = "", vorschlaege = "", erg
     : thema ? "Größe = Zahl der Einträge ab Zoom 14, darunter gleich groß" : "Größe = Zahl der Einträge" });
   return z;
 }
+
+// Legende einklappen (Nachtrag B29): am Laptop die Kopfzeile „Legende“ (anfangs offen; zu = Klasse „zu“), am Handy der Knopf
+// „≡“ in der Knopfspalte (anfangs zu; offen = Klasse „offen“). Beide setzen Klasse und aria-expanded in einem Schritt. Der
+// Zustand gilt bis zum Neuladen, steht also weder in der URL noch in localStorage. kasten: #legende, knopf: der Knopf.
+export const LEGENDE_KLAPPE = { laptop: { klasse: "zu", beiOffen: false }, handy: { klasse: "offen", beiOffen: true } };
+export function legendeKlappen(kasten, knopf, art, offen) {
+  const k = LEGENDE_KLAPPE[art];
+  kasten.classList.toggle(k.klasse, offen === k.beiOffen);
+  knopf.setAttribute("aria-expanded", String(offen));
+  return offen;
+}
+// Gerüst der Legende: Kopfzeile (nur am Laptop sichtbar, stil.css) und der Inhalt, den app.js zeichnet.
+export const LEGENDE_GERUEST = `<button type="button" class="legende-kopf" data-legende-kopf="1" aria-expanded="true" aria-controls="legende-inhalt">` +
+  `Legende <span class="zeichen" aria-hidden="true"></span></button><div id="legende-inhalt" class="legende-inhalt"></div>`;

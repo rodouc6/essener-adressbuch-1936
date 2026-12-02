@@ -52,3 +52,19 @@ test("punktLegende: Zeile zur Ausdünnung zuerst, nur mit auswahl; mit Treffern 
   const treffer = punktLegende({ auswahl: { ab: 15, jetzt: 12 }, ergebnis: { adressIds: ["a"] } });
   assert.equal(treffer[0].text, "Treffer vollständig; übrige Adressen nur als Auswahl, alle ab Zoom 15 (jetzt 12)");
 });
+
+test("Legende einklappen (Nachtrag B29): Laptop-Kopfzeile und Handy-Knopf setzen Klasse und aria-expanded", async () => {
+  const { legendeKlappen, LEGENDE_GERUEST } = await import("../js/legende.js");
+  const kasten = { k: new Set(), classList: { toggle(c, an) { if (an) kasten.k.add(c); else kasten.k.delete(c); } } };
+  const knopf = { a: {}, setAttribute(n, v) { this.a[n] = v; } };
+  assert.equal(legendeKlappen(kasten, knopf, "laptop", false), false);
+  assert.ok(kasten.k.has("zu")); assert.equal(knopf.a["aria-expanded"], "false");
+  legendeKlappen(kasten, knopf, "laptop", true);
+  assert.ok(!kasten.k.has("zu")); assert.equal(knopf.a["aria-expanded"], "true");
+  legendeKlappen(kasten, knopf, "handy", true);
+  assert.ok(kasten.k.has("offen")); assert.equal(knopf.a["aria-expanded"], "true");
+  legendeKlappen(kasten, knopf, "handy", false);
+  assert.ok(!kasten.k.has("offen"));
+  // Kopfzeile ist ein echter Knopf, anfangs offen, steuert den Inhalt; das Auf-/Zu-Zeichen liest kein Screenreader vor.
+  assert.match(LEGENDE_GERUEST, /^<button type="button" class="legende-kopf" data-legende-kopf="1" aria-expanded="true" aria-controls="legende-inhalt">Legende <span class="zeichen" aria-hidden="true"><\/span><\/button><div id="legende-inhalt"/);
+});

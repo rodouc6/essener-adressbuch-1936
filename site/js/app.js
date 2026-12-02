@@ -5,7 +5,7 @@ import { vorschlaege, treffer, leerHilfe, strasse as strassenVorschlag, strassen
 import { liesZustand, schreibeZustand, MAX_VERGLEICH, schluesselliste, startStufe } from "./zustand.js";
 import { mehrfachZahl, trefferGeoJson } from "./vergleich.js";
 import { popupHtml, esc, heutigeAdresse, gruppenMarke } from "./popup.js";
-import { punktLegende } from "./legende.js";
+import { punktLegende, legendeKlappen, LEGENDE_GERUEST } from "./legende.js";
 import { hell } from "./kontur.js";
 import { steuerungHtml, abweichend } from "./steuerung.js";
 import { dekodiereOderNull } from "./ansicht.js";
@@ -83,6 +83,15 @@ const ansage = new Ansage(document.getElementById("ansage") || (() => {
   el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); el.setAttribute("aria-atomic", "true");
   return document.body.appendChild(el);
 })());
+
+// Legende mit Kopfzeile „Legende“ zum Einklappen am Laptop (Nachtrag B29); am Handy öffnet der Knopf „≡“ sie (zeichneSteuerung).
+// Offen bzw. zu gilt bis zum Neuladen. Fehlt das Gerüst (altes karte.html aus dem Browser-Cache), wird es hier gebaut.
+const legendeEl = document.getElementById("legende");
+if (!legendeEl.querySelector("#legende-inhalt")) legendeEl.innerHTML = LEGENDE_GERUEST;
+const legendeOffen = { laptop: true, handy: false };
+legendeEl.querySelector("[data-legende-kopf]").addEventListener("click", (ev) => {
+  legendeOffen.laptop = legendeKlappen(legendeEl, ev.currentTarget, "laptop", !legendeOffen.laptop);
+});
 
 // Kurzer Hinweis über der Karte (B22), verschwindet nach 6 s; vorgelesen über die Statusregion (B61).
 function zeigeKartenhinweis(text) {
@@ -560,7 +569,7 @@ function zeichneSteuerung() {
     }
     const ps = s.querySelector("[data-plan-schalter]");
     if (ps) ps.onclick = () => { if (zustand.plan > 0) { letztePlanDeckkraft = zustand.plan; setzeZustand({ plan: 0 }, false); } else setzeZustand({ plan: letztePlanDeckkraft }, false); };
-    const l = s.querySelector("[data-legende]"); if (l) l.onclick = () => document.getElementById("legende").classList.toggle("offen");
+    const l = s.querySelector("[data-legende]"); if (l) l.onclick = () => { legendeOffen.handy = legendeKlappen(legendeEl, l, "handy", !legendeOffen.handy); };
   }
   const knopf = s.querySelector("[data-feld]");
   knopf.classList.toggle("aktiv", abweichend(zustand));
@@ -621,7 +630,7 @@ function zeichneLegende() {
     else if (z.art === "form") html += `<div class="zeile form"><span class="vorsatz">${esc(z.text)}</span> <span class="paar"><span class="punkt" style="background:${esc(z.farbe)}"></span> ${esc(z.voll)}</span> <span class="paar"><span class="punkt ungenau" style="color:${esc(z.farbe)}"></span> ${esc(z.ungenau)}</span></div>`;
     else html += `<div class="zeile"><span class="punkt${hell(z.farbe) ? " hell" : ""}" style="background:${esc(z.farbe)}"></span> ${esc(z.text)}</div>`;
   }
-  document.getElementById("legende").innerHTML = html;
+  document.getElementById("legende-inhalt").innerHTML = html;
 }
 
 // art: komma | semikolon (B47). Exportiert wird, was die Liste zeigt: gefiltert nach Stadtteil und Präzision (B30).

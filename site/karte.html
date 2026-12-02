@@ -34,7 +34,7 @@
   if (p.get("id")) s.querySelector("#inhalt .laden").textContent = "Haus wird geladen …"; })();</script>
 <div id="karte" class="karte" role="region" aria-label="Karte"></div>
 <div id="steuerung" class="steuerung"></div>
-<div id="legende" class="legende" role="region" aria-label="Legende"></div>
+<div id="legende" class="legende" role="region" aria-label="Legende"><button type="button" class="legende-kopf" data-legende-kopf="1" aria-expanded="true" aria-controls="legende-inhalt">Legende <span class="zeichen" aria-hidden="true"></span></button><div id="legende-inhalt" class="legende-inhalt"></div></div>
 <div class="vermerk" id="vermerk" role="contentinfo"></div>
 <div id="kartenmeldungen" class="kartenmeldungen" role="status" aria-live="polite" hidden></div>
 <script src="vendor/maplibre-gl.js"></script>
