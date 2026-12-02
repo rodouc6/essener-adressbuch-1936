@@ -1,0 +1,399 @@
+:root { --blau: #1d4ed8; --gold: #ca8a04; --rot: #c2410c; --neutral: #1f2937; --rand: #d8d4cc; --papier: #faf8f3; --text: #1f2328; --grau: #6b7280; --breite-sidebar: 360px; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--papier); }
+a { color: var(--blau); }
+.kartenseite { overflow: hidden; }
+.karte { position: fixed; inset: 0; }
+.logo { position: fixed; top: 10px; left: 10px; z-index: 5; background: #fff; padding: 6px 10px; border-radius: 8px; text-decoration: none; font-weight: 700; color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+/* Kopf der Kartenseite (B66): Logo und Links auf Über-Seite und Schlaglichter nebeneinander. */
+.kartenkopf { position: fixed; top: 10px; left: 10px; z-index: 5; display: flex; align-items: center; gap: 6px; }
+.kartenkopf .logo { position: static; }
+.kartennav { display: flex; background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.2); font-size: 13px; }
+.kartennav a { padding: 7px 9px; text-decoration: none; color: var(--blau); white-space: nowrap; }
+.kartennav a + a { border-left: 1px solid var(--rand); }
+.kartennav a:hover, .kartennav a:focus-visible { text-decoration: underline; }
+.sidebar { position: fixed; z-index: 4; background: #fff; display: flex; flex-direction: column; box-shadow: 0 0 12px rgba(0,0,0,.2); }
+.griff { display: none; }
+.suchfeld { position: relative; padding: 10px 12px 6px; }
+.suchfeld input { width: 100%; padding: 10px 36px 10px 12px; border: 1px solid var(--rand); border-radius: 8px; font-size: 16px; }
+.suchfeld button { position: absolute; right: 18px; top: 16px; border: 0; background: none; font-size: 16px; cursor: pointer; min-width: 32px; min-height: 32px; }
+/* Nur das eigene Kreuz „Suche leeren“ (Nebenbefund Paket 2): das browsereigene von type=search (Chromium, WebKit) stand
+   daneben. Die Startseite hat kein eigenes Kreuz und behält das des Browsers. */
+.kartenseite .suchfeld input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.vorschlaege { position: absolute; left: 12px; right: 12px; top: 52px; background: #fff; border: 1px solid var(--rand); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,.15); z-index: 6; max-height: 60vh; overflow: auto; }
+.vorschlaege .gruppe { padding: 6px 10px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); }
+.vorschlaege .eintrag { padding: 6px 10px; cursor: pointer; border-top: 1px solid #f1f1f1; min-height: 44px; }
+.vorschlaege .eintrag:hover, .vorschlaege .eintrag.aktiv { background: #eef2ff; }
+/* Per Pfeiltaste markierter Vorschlag (B59): zusätzlich ein Rahmen, damit die Markierung nicht nur an der zarten Fläche hängt. */
+.vorschlaege .eintrag.aktiv { outline: 2px solid var(--blau); outline-offset: -2px; }
+.vorschlaege .eintrag:hover small, .vorschlaege .eintrag.aktiv small { color: #4b5563; }   /* Grau auf Hellblau sonst unter 4,5:1 (axe) */
+.vorschlaege small { display: block; color: var(--grau); }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 4px 12px 8px; }
+.pills .gruppe { flex-basis: 100%; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); }   /* Überschrift „Buchteile“ (B79) */
+.pill { border: 1px solid #999; background: #fff; border-radius: 16px; padding: 6px 12px; font-size: 13px; cursor: pointer; min-height: 32px; }
+.pill[aria-pressed="true"] { color: #fff; border-color: transparent; }
+.pill.I[aria-pressed="true"] { background: var(--blau); } .pill.II[aria-pressed="true"] { background: var(--gold); color: var(--text); } .pill.III[aria-pressed="true"] { background: var(--rot); }   /* Gold: dunkle Schrift 5,4:1 statt weiß 2,9:1 (B62) */
+.inhalt { flex: 1; overflow: auto; padding: 0 12px 12px; }
+.steuerung { position: fixed; z-index: 4; right: 10px; top: 110px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.ebenenknopf { position: relative; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; background: #fff; border: 0; border-radius: 6px; box-shadow: 0 0 0 2px rgba(0,0,0,.1); cursor: pointer; color: var(--text); font-size: 16px; }
+.ebenenknopf[aria-expanded="true"] { background: #eef2ff; }
+.ebenenknopf.aktiv::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--blau); }
+.ebenenfeld { position: absolute; right: 40px; top: 0; width: 240px; background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.2); padding: 8px 10px; font-size: 12px; display: flex; flex-direction: column; gap: 8px; }
+.ebenenfeld[hidden] { display: none; }
+.ebenenfeld .zeile { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ebenenfeld .gruppe { display: inline-flex; }
+.ebenenfeld .gruppe button, .ebenenfeld .schalter { background: #fff; border: 1px solid var(--rand); padding: 4px 8px; font-size: 12px; cursor: pointer; min-height: 28px; color: var(--text); }
+.ebenenfeld .gruppe button:first-child { border-radius: 6px 0 0 6px; } .ebenenfeld .gruppe button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
+.ebenenfeld .schalter { border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; }
+.ebenenfeld .gruppe button[aria-pressed="true"], .ebenenfeld .schalter[aria-pressed="true"] { background: var(--text); color: #fff; border-color: var(--text); }
+.ebenenfeld .planzeile { flex-wrap: wrap; row-gap: 2px; }
+.ebenenfeld .planzeile input[type=range] { flex-basis: 100%; width: 100%; margin: 0; }   /* ganze Feldbreite (B28) */
+.ebenenfeld .planfehler { flex-basis: 100%; font-size: 12px; color: #8a5a00; }
+.ebenenfeld .planfehler[hidden] { display: none; }
+.planknopf { width: auto; min-width: 32px; padding: 0 6px; font-size: 12px; font-weight: 700; }
+.planknopf[aria-pressed="true"] { background: var(--text); color: #fff; }
+.ebenenfeld .prozent { min-width: 36px; text-align: right; color: var(--grau); }
+.legende { position: fixed; z-index: 4; right: 10px; bottom: 28px; background: #fff; border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.2); max-width: 220px; }
+.legende .zeile { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+/* Kopfzeile zum Einklappen am Laptop (Nachtrag B29): bleibt beim Scrollen der Legende oben; ▾ offen, ▸ zu. Am Handy und
+   Handy quer ausgeblendet, dort öffnet und schließt der Knopf „≡“ die ganze Legende. */
+.legende-kopf { position: sticky; top: -8px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 24px; margin: -4px 0 2px; padding: 2px 0; border: 0; background: #fff; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.legende-kopf .zeichen::before { content: "▾"; font-size: 13px; }
+.legende-kopf[aria-expanded="false"] .zeichen::before { content: "▸"; }
+.legende-kopf:focus-visible { outline-offset: 0; }
+.legende.zu .legende-inhalt { display: none; }
+.legende.zu .legende-kopf { margin: -4px 0; }
+.legende .punkt { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+.legende .zeile.form { flex-wrap: wrap; column-gap: 4px; color: var(--grau); }   /* Präzision als Form in Grau (B29) */
+.legende .zeile.form .paar { display: inline-flex; align-items: center; gap: 6px; }
+.legende .punkt.ungenau { background: none !important; border: 2px dashed currentColor; }
+.legende .punkt.ring { background: none !important; border: 2px solid #111827; }
+.legende label.schalter { cursor: pointer; } .legende label.schalter input { margin: 0 2px 0 0; }
+/* Flächenansichten (Spec §8): Farbstufen als Quadrate, Grundlage-/Herkunftszeilen kleiner. */
+.legende .flaeche { width: 14px; height: 10px; border: 1px solid rgba(0,0,0,.15); display: inline-block; flex: none; }
+.legende .klein { display: block; font-size: 11px; color: var(--grau); margin: 2px 0; }
+.legende .klein.auswahl { color: var(--text); background: #fff7e0; border-left: 3px solid #d4a017; padding: 2px 6px; margin: 0 0 4px; }   /* Ausdünnung (B24) */
+.vermerk { position: fixed; z-index: 4; left: 10px; bottom: 6px; font-size: 11px; color: var(--grau); background: rgba(255,255,255,.8); padding: 2px 6px; border-radius: 4px; }
+.kartenhinweis { position: fixed; z-index: 6; top: 56px; left: 16px; right: 16px; margin: 0 auto; width: fit-content; max-width: 420px; background: #fff7e0; border-left: 3px solid #d4a017; border-radius: 6px; padding: 8px 12px; font-size: 13px; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
+.kartenhinweis[hidden] { display: none; }
+/* Rückmeldungen über der Karte (B17, B26, B32): Ladezeilen ohne, Ausfallhinweise mit Schließen-Knopf; unter einem Kartenhinweis (B22). */
+.kartenmeldungen { position: fixed; z-index: 5; top: 56px; left: 16px; right: 16px; margin: 0 auto; width: fit-content; max-width: 460px; display: flex; flex-direction: column; gap: 6px; }
+.kartenmeldungen[hidden] { display: none; }
+.kartenmeldungen .meldung { display: flex; align-items: flex-start; gap: 8px; background: #fff; border-radius: 6px; padding: 8px 10px 8px 12px; font-size: 13px; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
+.kartenmeldungen .meldung.fehler { background: #fff7e0; border-left: 3px solid #d4a017; }
+.kartenmeldungen .meldung.laden { color: var(--text); }
+.kartenmeldungen .text { flex: 1; }
+.kartenmeldungen .aktion { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--rand); border-radius: 6px; background: #fff; cursor: pointer; min-height: 32px; white-space: nowrap; }
+.kartenmeldungen .zu { border: 0; background: none; font-size: 15px; cursor: pointer; color: var(--grau); min-width: 32px; min-height: 32px; margin: -6px -6px -6px 0; }
+@media (min-width: 700px), (orientation: landscape) and (min-width: 560px) { .kartenhinweis, .kartenmeldungen { left: calc(var(--breite-sidebar) + 16px); } }
+/* Am Handy (Blatt) die Knopfspalte rechts frei lassen: Hinweise bleiben stehen, bis man sie schließt (B17, B26). */
+@media (max-width: 699px) and (orientation: portrait), (max-width: 559px) { .kartenmeldungen { left: 10px; right: 62px; margin: 0; } }
+.maplibregl-popup-content { font-size: 13px; line-height: 1.35; padding: 10px 12px; }
+/* Popup (B55, B57): der Inhalt scrollt innerhalb der sichtbaren Kartenfläche (max-height setzt karte.js), „Haus im Detail ›“
+   bleibt unten stehen; das Schließen-Kreuz steht außerhalb des Scrollbereichs und ist 28 px, mit Finger 44 px groß. */
+.popup-rumpf { overflow-y: auto; overscroll-behavior: contain; }
+.popup-rumpf .pmehr { position: sticky; bottom: 0; background: #fff; }
+.maplibregl-popup-close-button { width: 28px; height: 28px; font-size: 20px; line-height: 1; padding: 0; }
+.popup-kopf { padding-right: 20px; }
+.popup-rumpf > b:first-child { display: inline-block; padding-right: 20px; }   /* Zechen-Popup */
+@media (pointer: coarse) {
+  .maplibregl-popup-close-button { width: 44px; height: 44px; font-size: 24px; }
+  .popup-kopf { padding-right: 34px; }
+  .popup-rumpf > b:first-child { padding-right: 34px; }
+}
+
+/* Seitliche Sidebar ab 700 px Breite und im Querformat ab 560 px (B52, B53): Tablet hochkant (768 px) und Handy quer
+   behalten neben der 320 px breiten Sidebar 408–543 px Karte, statt ein Blatt über die volle Breite zu bekommen, das
+   in „voll“ 27–82 px Karte ließ. Gleiche Bedingung wie BLATT_MEDIA in js/konfig.js (dort das Gegenstück). */
+@media (min-width: 560px) and (max-width: 899px) { :root { --breite-sidebar: 320px; } }
+@media (min-width: 700px), (orientation: landscape) and (min-width: 560px) {
+  .sidebar { top: 0; bottom: 0; left: 0; width: var(--breite-sidebar); }
+  [data-legende] { display: none; }
+  .logo, .kartenkopf { left: calc(var(--breite-sidebar) + 10px); }
+  .kartenseite .maplibregl-ctrl-bottom-left { left: var(--breite-sidebar); }   /* Maßstab nicht hinter der Sidebar (B51) */
+  /* Attribution mit dem Quellenvermerk „Stadtplan 1935: Stadt Essen …“ bricht innerhalb der Kartenfläche um, statt unter
+     die Sidebar zu laufen; links bleibt Platz für den Maßstab, die Legende steht darüber (B27, --attribution-oben aus karte.js). */
+  .kartenseite .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { max-width: calc(100vw - var(--breite-sidebar) - 140px); }
+  .legende { bottom: calc(var(--attribution-oben, 34px) + 6px); max-height: calc(100vh - var(--attribution-oben, 34px) - 270px); overflow: auto; }
+  .suchfeld { padding-top: 14px; }
+}
+.filter { border: 1px solid var(--rand); border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 13px; }
+.filter summary { cursor: pointer; font-weight: 600; }
+.filter label { display: block; margin: 6px 0; }
+.filter select, .filter input[type=text] { width: 100%; padding: 6px; border: 1px solid var(--rand); border-radius: 6px; font-size: 14px; }
+.praez-filter label { display: inline-block; margin-right: 8px; }
+.hinweis { font-size: 13px; color: var(--grau); margin: 8px 0; }
+.hinweis.warn { background: #fff7e0; border-left: 3px solid #d4a017; padding: 6px 10px; color: var(--text); }
+.kopf { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--rand); }
+.kopf .export { margin-left: auto; display: flex; gap: 4px; flex: none; }
+.kopf .export button { font-size: 12px; }   /* zwei Fassungen (B47): Komma und Semikolon */
+.kopf .export button[aria-disabled="true"] { opacity: .55; cursor: progress; }
+.export-fortschritt { margin: 4px 0 2px; font-size: 12px; color: var(--text); font-variant-numeric: tabular-nums; }   /* großer CSV-Export (Nachtrag B45) */
+.verteilung { font-size: 12px; color: var(--grau); padding: 4px 0 8px; }
+/* Trefferzeilen sind Links (Liste) bzw. Knöpfe (Auswahl) seit B59 — Aussehen wie vorher als schlichte Zeile. */
+.treffer { display: block; width: 100%; padding: 8px 4px; border: 0; border-bottom: 1px solid #f0f0f0; cursor: pointer; min-height: 44px; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; }
+.liste, .wahlliste { list-style: none; margin: 0; padding: 0; }
+.treffer:hover { background: #f5f7ff; }
+.treffer b { display: block; } .treffer small { color: var(--grau); }
+.treffer .punkt { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: middle; }
+.treffer.mehrfach .punkt { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111827; }
+.vergleich { padding: 6px 0 2px; border-bottom: 1px solid var(--rand); }
+.vergleich .zeile { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 13px; flex-wrap: wrap; }
+.vergleich .zeile .punkt { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+/* Gruppennummer im Farbpunkt (B42): in Leiste, Trefferliste, Popup, Themenbaum und Legende gleich. */
+.gnr { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; border-radius: 50%; font-size: 11px; font-weight: 700; line-height: 1; vertical-align: -3px; }
+.gnr.hell, .pill-s.hell { box-shadow: 0 0 0 1px rgba(17,24,39,.6); }
+.pill-s .nr { font-weight: 700; }
+.vergleich .zeile small { color: var(--grau); }
+.vergleich .zeile .orte { flex-basis: 100%; padding-left: 18px; order: 9; }   /* Stadtteile in die zweite Zeile, × bleibt oben rechts */
+.vergleich .weg { margin-left: auto; border: 0; background: none; font-size: 16px; cursor: pointer; color: var(--grau); }
+.vergleich .zeile.klein { font-size: 12px; color: var(--grau); }
+.eiglink { border: 0; background: none; padding: 0; font: inherit; color: var(--blau); cursor: pointer; text-decoration: underline dotted; }
+.vorschlaege .plus { margin-left: 6px; color: var(--blau); font-weight: bold; }
+.hinweis.fluechtig { margin: 4px 0; }
+/* Ladehinweis (B32, B63): kleiner drehender Ring vor dem Text; ohne Bewegung, wenn das System weniger Bewegung wünscht. */
+.laden::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; vertical-align: -1px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: drehen .9s linear infinite; }
+@keyframes drehen { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .laden::before { animation: none; border-right-color: currentColor; opacity: .5; } }
+.stadtteilzeile { background: #eef2ff; border-left: 3px solid var(--blau, #1d4ed8); padding: 8px 10px; margin: 8px 0; font-size: 14px; }
+.stadtteilzeile p { margin: 4px 0 6px; font-size: 13px; color: var(--text); }
+.stadtteilzeile button { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--rand); border-radius: 6px; background: #fff; cursor: pointer; min-height: 36px; }
+/* Filter über einer Trefferliste (B30): kompakter als die Stadtteilzeile, Knopf neben der Überschrift. */
+.filterzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; font-size: 13px; }
+.filterzeile p { flex-basis: 100%; margin: 0; font-size: 12px; }
+.filterzeile button { margin-left: auto; font-size: 12px; padding: 3px 8px; min-height: 28px; }
+.leer p { margin: 8px 0; font-size: 14px; }
+.leer .tipps { font-size: 13px; color: var(--grau); }
+.wahlknopf { font: inherit; font-size: 14px; padding: 6px 10px; margin: 2px 4px 2px 0; border: 1px solid var(--rand); border-radius: 6px; background: #fff; cursor: pointer; min-height: 36px; }
+.wahlknopf:hover { background: #eef2ff; }
+.wahlknopf small { color: var(--grau); }
+.buchteil { font-size: 11px; border-radius: 3px; padding: 0 5px 0 4px; margin-right: 6px; color: #374151; background: #f3f4f6; white-space: nowrap; }
+.buchteil::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; background: var(--f, #6b7280); vertical-align: 1px; }
+.kenn { font-size: 10px; border: 1px dashed #777; border-radius: 3px; padding: 0 4px; margin-left: 6px; color: #555; }
+.treffer .buchteil { margin-right: 2px; } .treffer .kenn { margin-left: 2px; }   /* Abstand kommt seit B59 auch aus einem Leerzeichen */
+.mehr, .zurueck, .themaknopf, .thema button { display: block; margin: 8px 0; padding: 8px 12px; border: 1px solid var(--rand); border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; }
+.mehr[hidden] { display: none; }   /* display:block oben überschriebe sonst hidden (B06) */
+.haus-kopf h2 { font-size: 17px; margin: 6px 0 2px; }
+.hist { color: var(--grau); font-size: 13px; }
+.praez { font-size: 12px; margin-top: 2px; } .praez-strasse, .praez-stadtplan { color: #92400e; }
+.flag { font-size: 12px; color: #92400e; }
+h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); margin: 14px 0 4px; }
+.reiter { display: flex; gap: 2px; border-bottom: 1px solid var(--rand); margin: 10px 0 4px; overflow-x: auto; }
+.reiter button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 8px; font-size: 12px; color: var(--grau); cursor: pointer; white-space: nowrap; min-height: 32px; }
+.reiter button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--text); font-weight: 600; }
+.eintrag { padding: 8px 6px; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+.eintrag.hervor { background: #eef2ff; border-left: 3px solid var(--f, var(--blau)); }
+.eintrag .etikett { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; font-size: 11px; color: #fff; vertical-align: middle; }
+.eintrag .k { color: var(--grau); }
+.quelle { font-size: 12px; color: var(--grau); margin-top: 4px; }
+/* „Zitat kopieren“ (B46): wie ein Link neben „Faksimile in der DigiBib“; ohne Zwischenablage der Text zum Markieren. */
+.quelle .zitat { border: 0; background: none; padding: 0; font: inherit; color: var(--blau); cursor: pointer; text-decoration: underline; }
+.quelle .zitat-text { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 12px; }
+.kein-bild { color: #92400e; }
+.etage { font-size: 11px; background: #eee; border-radius: 3px; padding: 0 4px; }
+.popup-kopf b { font-size: 14px; }
+.popup-kopf .kennzeile { color: var(--grau); font-size: 12px; margin: 2px 0 4px; }
+.popup-kopf .kennzeile .praez-strasse, .popup-kopf .kennzeile .praez-stadtplan, .popup-kopf .kennzeile .praez-unbekannt { color: #92400e; }
+/* Themenklasse des Hauses mit Farbpunkt in Popup und Hausansicht (B39); Hinweis auf gestapelte Adressen ohne Hausnummer (B16). */
+.themaklasse { display: flex; align-items: baseline; gap: 6px; font-size: 12px; margin: 2px 0 4px; color: var(--text); }
+.haus-kopf .themaklasse { font-size: 13px; margin: 4px 0; }
+.themaklasse .punkt { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; transform: translateY(1px); }
+.themaklasse .punkt.hell { box-shadow: 0 0 0 1px rgba(17,24,39,.6); }
+.popup-kopf .stapel, .haus-kopf .stapel { font-size: 12px; margin: 4px 0; padding: 4px 8px; background: #fff7e0; border-left: 3px solid #d4a017; }
+.teil { margin-top: 6px; }
+.teil h4 { margin: 4px 0 1px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); font-weight: 600; }
+.teil .z { padding: 2px 0; cursor: pointer; } .teil .z:hover b, .teil .z:hover .zname { text-decoration: underline; }
+/* Name im Popup als Knopf (B59), aussehend wie Text */
+.teil .z .zname { font: inherit; font-weight: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left; }
+.teil .z .n { color: var(--grau); } .teil .z i { color: var(--grau); }
+.teil .weitere { color: var(--grau); font-size: 12px; padding: 2px 0; }
+.teil.hervor { border-left: 3px solid var(--f); margin-left: -12px; padding-left: 9px; }
+.teil.hervor h4 { color: var(--f); }
+.pmehr { display: block; width: 100%; text-align: left; font: inherit; background: none; border: 0; border-top: 1px solid #eee; color: var(--blau); cursor: pointer; margin-top: 8px; padding: 6px 0 0; }   /* Knopf seit B59 */
+.thema { background: #eef2ff; border-radius: 8px; padding: 8px 12px; margin: 10px 12px 0; font-size: 13px; }
+/* Themenkopf kompakt (B34): Titel und „Thema verlassen“ in einer Zeile, Erklärtext zwei Zeilen mit „mehr“. */
+.thema .titelzeile { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.thema .titelzeile button { margin: 0; padding: 4px 10px; font-size: 12px; min-height: 28px; }
+.thema .thementext { margin: 4px 0 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.thema .thementext.offen { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+.thema .text-auf { display: inline-block; margin: 2px 0 0; padding: 2px 0; border: 0; background: none; color: var(--blau); font-size: 12px; text-decoration: underline; min-height: 24px; }
+.thema .grundlage { display: block; margin-top: 6px; font-size: 11px; color: var(--grau); }
+/* Themenkopf darf die Trefferliste (.inhalt) nicht verdrängen: feste Höhe, Eigentümerliste scrollt für sich. */
+#themenkopf { flex: none; }
+/* Kopf einer aktiven Ansicht (Spec §8) — eigener Kasten, damit er den Themenkopf nicht verdrängt. */
+#ansichtkopf { flex: none; }
+.thema.ansicht { background: #f1f5f9; }
+.thema.ansicht a { display: inline-block; margin-top: 6px; color: var(--blau); font-size: 12px; }
+#themenkopf .gruppe { padding: 8px 12px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); }
+.themenliste { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 2px 12px 6px; }
+.themenliste .gruppe { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); margin-right: 4px; }
+.themenliste .themaknopf { display: inline-block; margin: 0; padding: 3px 9px; font-size: 12px; border-radius: 12px; }
+.baum { padding: 4px 12px 6px; }
+.baum .klein { font-size: 11px; color: var(--grau); margin: 2px 0 4px; }
+.baum .vorschlag-schalter { display: flex; align-items: center; gap: 6px; cursor: pointer; min-height: 24px; }
+.baum .ober { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 13px; }
+.baum .ober label.schalter { display: flex; align-items: center; gap: 6px; flex: 1; cursor: pointer; min-height: 24px; }   /* 24 px statt 26 (B34), mit Finger 32 px */
+.baum .ober input { margin: 0; } .baum .ober small { color: var(--grau); }
+.baum .ober .punkt { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex: none; border: 0; padding: 0; cursor: pointer; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+.baum .ober .punkt:hover { box-shadow: 0 0 0 2px var(--text); }
+/* Helle Klassenfarben (Gelb, Weiß, Hellgrau …) mit dunklem Rand wie die Punkte auf der Karte (B18, js/kontur.js). */
+.baum .ober .punkt.hell, .legende .punkt.hell { box-shadow: 0 0 0 1px rgba(17,24,39,.6); }
+.baum .ober label.schalter:first-child { flex: none; }
+.baum .alle-klassen { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 12px; }
+.baum .alle-klassen button { border: 1px solid var(--rand); background: #fff; border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
+.baum .alle-klassen button:disabled { color: var(--grau); cursor: default; opacity: .6; }
+.baum .alle-klassen small { color: var(--text); margin-left: auto; }   /* Hinweis für Farbfehlsichtige gut lesbar (B31) */
+.baum .auf { border: 0; background: none; cursor: pointer; font-size: 14px; padding: 2px 6px; color: var(--grau); min-width: 28px; min-height: 24px; }
+.pills-s { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 8px 22px; max-height: 28vh; overflow: auto; }
+.pill-s, .pills-s .alle { display: inline-block; margin: 0; padding: 3px 9px; font-size: 12px; border-radius: 12px; border: 1px solid var(--rand); background: #fff; cursor: pointer; }
+.pill-s small { color: var(--grau); } .pill-s[aria-pressed="true"] small { color: inherit; }   /* Zahl in der Schriftfarbe der Pill (B62) */
+.pills-s .alle { color: var(--blau); border-style: dashed; }
+#themenkopf { max-height: 55vh; overflow: auto; }
+.themaknopf[aria-pressed="true"] { background: var(--text); color: #fff; border-color: var(--text); }
+
+/* Blatt (Bottom-Sheet) nur noch am Handy hochkant und unter 560 px Breite; Bedingung = BLATT_MEDIA in js/konfig.js. */
+@media (max-width: 699px) and (orientation: portrait), (max-width: 559px) {
+  /* z-index 5: das Blatt liegt über Kartensteuerung und Legende (beide 4), die sonst in Stufe „voll“ über Suchfeld und Pills schwebten (B54) */
+  .sidebar { left: 0; right: 0; bottom: 0; border-radius: 14px 14px 0 0; transition: height .2s; z-index: 5; }
+  .sidebar[data-stufe="griff"] { height: 120px; }
+  .sidebar[data-stufe="halb"] { height: 45vh; }
+  .sidebar[data-stufe="voll"] { height: 92vh; }
+  /* Griff als Knopf über die ganze Blattbreite, 44 px hoch; der sichtbare Balken ist ::before (B49). */
+  .griff { display: block; flex-shrink: 0; position: relative; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 14px 14px 0 0; background: none; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  .griff::before { content: ""; position: absolute; left: 50%; top: 12px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: #9ca3af; }
+  .griff:focus-visible { outline: 2px solid var(--blau); outline-offset: -3px; }
+  .suchfeld { padding-top: 0; }
+  /* Suchfeld, Buchteile und Themen stehen oben im Blatt, Ansichts- und Themenkopf darunter und schrumpfen mit eigenem
+     Scrollbalken (B48): vorher lagen Suchfeld und Themenknöpfe bei aktivem Thema in „halb“ unter dem Bildschirmrand. */
+  .suchfeld { order: 1; } .pills { order: 2; } .themenliste { order: 3; } #ansichtkopf { order: 4; } #themenkopf { order: 5; } .inhalt { order: 6; }
+  #themenkopf, #ansichtkopf { flex: 0 1 auto; min-height: 0; overflow: auto; }
+  .legende { display: none; }
+  .legende.offen { display: block; bottom: auto; top: 60px; right: 64px; max-height: calc(55vh - 68px); overflow: auto; }
+  .legende-kopf { display: none; } .legende.zu .legende-inhalt { display: block; }   /* hier klappt „≡“ (Nachtrag B29) */   /* über dem Blatt in „halb“ (45vh): mit Themenklassen (B29) wird die Legende länger */
+  .vermerk { display: none; }
+  .kartenseite .maplibregl-ctrl-top-left { top: 44px; }
+  .kartenseite .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib { max-width: calc(100vw - 110px); }   /* nicht unter die Zoomknöpfe: 36 px Innenrand + 54 px Knopfspalte + Abstände (B27) */
+  .kartennav { font-size: 12px; } .kartennav a { padding: 7px 7px; }   /* Attribution und Maßstab unter dem Logo, über dem Blatt (B51) */
+}
+
+/* Touch-Ziele (B56, WCAG 2.5.8): überall mindestens 24 px; mit Finger (pointer: coarse — Handy, Tablet) die wichtigen
+   Ziele 44 px (Kartenknöpfe, Suchfeld und Kreuz, Griff, Popup-Kreuz, „Haus im Detail ›“), die übrigen Knöpfe 32 px. */
+.baum .ober .punkt { position: relative; }
+.baum .ober .punkt::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }   /* Trefferfläche 24×24 um den 14-px-Punkt */
+.baum .ober label.schalter:first-child { min-width: 24px; justify-content: center; }
+.themenliste .themaknopf, .pill-s, .pills-s .alle, .baum .alle-klassen button, .kopf .export button, .quelle .zitat { min-height: 24px; }
+.vergleich .weg { min-width: 24px; min-height: 24px; }
+.filter summary { padding: 3px 0; }
+.teil .z { padding: 3px 0; }   /* Popup-Zeilen 24 px statt 22 px ohne Abstand (2.5.8 gilt auch mit Maus) */
+.maplibregl-popup .eiglink { padding: 3px 0; }
+@media (pointer: coarse) {
+  .kartenseite .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+  .ebenenknopf { width: 44px; height: 44px; }
+  .steuerung { top: 162px; }   /* unter Zoom (10–98) und Standort (108–152) */
+  .ebenenfeld { right: 50px; width: min(280px, calc(100vw - 80px)); }   /* links neben der Knopfspalte (B28) */
+  .ebenenfeld .gruppe button, .ebenenfeld .schalter { min-height: 36px; }
+  .ebenenfeld .planzeile input[type=range] { height: 44px; }
+  .planknopf { min-width: 44px; }
+  .suchfeld input { min-height: 44px; padding-right: 48px; }
+  .suchfeld button { top: auto; bottom: 6px; right: 12px; min-width: 44px; min-height: 44px; }
+  .themenliste .themaknopf, .pill-s, .pills-s .alle, .baum .alle-klassen button, .kopf .export button, .quelle .zitat, .filterzeile button, .reiter button, .vergleich .weg { min-height: 32px; }
+  .vergleich .weg { min-width: 32px; }
+  .baum .ober label.schalter { min-height: 32px; }
+  .thema .titelzeile button, .thema .text-auf, .baum .vorschlag-schalter { min-height: 32px; }
+  .filter summary { padding: 6px 0; }
+  .praez-filter label { padding: 5px 0; }
+  .teil .z { padding: 5px 0; }
+  .maplibregl-popup .eiglink, .eintrag .eiglink { padding: 4px 0; }
+  .pmehr { display: flex; align-items: center; min-height: 44px; padding: 4px 0; }
+}
+
+/* Handy quer (seitliche Sidebar, wenig Höhe, B52): die Sidebar scrollt als Ganzes, statt Suchfeld, Buchteile und Themen
+   fest stehen zu lassen und der Liste darunter kaum Platz zu geben. Legende wie am Handy hinter dem Knopf „≡“, sonst
+   deckte sie ein Drittel der Karte ab; offen links neben der Knopfspalte. Der Vermerk „Work in progress“ entfällt wie am
+   Handy (er lag über dem unteren Rand der Sidebar). */
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 500px) {
+  .sidebar { overflow-y: auto; }
+  .inhalt, #themenkopf { flex: none; overflow: visible; max-height: none; }
+  .suchfeld { order: 1; } .pills { order: 2; } .themenliste { order: 3; } #ansichtkopf { order: 4; } #themenkopf { order: 5; } .inhalt { order: 6; }   /* wie am Handy (B48) */
+  .vermerk { display: none; }
+  [data-legende] { display: grid; }
+  .ebenenfeld { top: auto; bottom: 0; }   /* nach oben aufklappen, sonst ragte es unter den Bildschirmrand */
+  .legende { display: none; }
+  .legende.offen { display: block; bottom: auto; top: 10px; right: 64px; max-height: calc(100vh - 20px); overflow: auto; }
+  .legende-kopf { display: none; } .legende.zu .legende-inhalt { display: block; }
+}
+
+/* Startseite: der Stadtplan 1935 liegt abgedunkelt und entsättigt als feststehender Hintergrund über der
+   ganzen Seite (eigenes Element hinter dem Inhalt, damit der Filter nur das Bild trifft); Text weiß. */
+.startseite { background: #2b2620; color: #fff; min-height: 100vh; }
+.startseite .hintergrund { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: url(../bilder/startplan-1935-1600.jpg) 30% center / cover no-repeat;
+  background-image: image-set(url(../bilder/startplan-1935-1600.webp) type("image/webp"), url(../bilder/startplan-1935-1600.jpg) type("image/jpeg"));
+  filter: sepia(.6) saturate(.5) brightness(.42) contrast(1.05); }
+.startseite main, .startseite footer { position: relative; z-index: 1; }
+.startseite main { z-index: 2; }   /* über der Fußzeile, sonst zeichnet sie sich über die Vorschlagsliste (B05) */
+.startseite main { max-width: 760px; margin: 0 auto; padding: 12vh 16px 24px; }
+.startkopf h1 { margin: 0; font-size: 48px; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+.startkopf p { margin: 4px 0 18px; color: #e8e2d4; font-size: 18px; }
+/* Schwebende Elemente: Kennzahlen, Kacheln und Hinweis als Glas (halbtransparent, Hintergrund weichgezeichnet,
+   helle Kante, weicher Schatten); die Suche bleibt opak weiß als einziger Akzent. Einheitlich: Radius 14 px,
+   eine Schattenstufe. Beim Laden blenden die Blöcke gestaffelt ein (bei „Bewegung reduzieren“ aus). */
+.startseite .suchkasten .suchfeld input { border: 1px solid rgba(255,255,255,.6); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.startseite .zahlen { margin: 18px 0 12px; padding: 12px 18px; border-radius: 14px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.2);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.startseite .zahlen small { color: #d9d3c5; }
+.startseite .kachel { color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); border-radius: 14px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0,0,0,.25); transition: transform .2s, background .2s; }
+.startseite .kachel small { color: #e0dacc; }
+.startseite .kachel:hover, .startseite .kachel:focus-visible { transform: translateY(-2px); background: rgba(255,255,255,.22); }
+.startseite .kachel select { color: var(--text); }
+.kachel[hidden] { display: none; }
+.startseite .luecke { color: #fbe9b8; background: rgba(212,160,23,.18); border: 1px solid rgba(212,160,23,.45); border-left-width: 3px; border-radius: 10px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.startseite .luecke a { color: #fff; }
+.startseite footer { color: #cfc9bb; } .startseite footer a { color: #fff; }
+.startseite .vorschlaege { color: var(--text); }
+.startseite main > * { animation: aufblenden .6s ease-out both; }
+.startseite main > :nth-child(2) { animation-delay: .08s; } .startseite main > :nth-child(3) { animation-delay: .16s; }
+.startseite main > :nth-child(4) { animation-delay: .24s; } .startseite main > :nth-child(5) { animation-delay: .32s; }
+@keyframes aufblenden { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .startseite main > * { animation: none; } .startseite .kachel { transition: none; } }
+@media (max-width: 900px) {
+  .startseite .hintergrund { background-image: image-set(url(../bilder/startplan-1935-1000.webp) type("image/webp"), url(../bilder/startplan-1935-1000.jpg) type("image/jpeg")); }
+  .startseite main { padding-top: 7vh; }
+  .startkopf h1 { font-size: 34px; }
+}
+.suchkasten { position: relative; z-index: 2; }
+.suchkasten .suchfeld { padding: 0; } .suchkasten .suchfeld input { font-size: 18px; padding: 13px 16px; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+.suchkasten .vorschlaege .eintrag { display: block; text-decoration: none; color: var(--text); }
+.zahlen { display: flex; gap: 20px; justify-content: center; margin: 22px 0 14px; flex-wrap: wrap; }
+.zahlen div { text-align: center; } .zahlen b { font-size: 22px; display: block; } .zahlen small { color: var(--grau); }
+.kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kachel { display: block; background: #fff; border: 1px solid var(--rand); border-radius: 10px; padding: 12px 14px; text-decoration: none; color: var(--text); min-height: 64px; }
+.kachel b { display: block; } .kachel small { color: var(--grau); }
+.kachel select { width: 100%; margin-top: 4px; font-size: 14px; }
+.luecke { background: #fff7e0; border-left: 3px solid #d4a017; padding: 8px 12px; font-size: 14px; margin-top: 18px; }
+footer { text-align: center; font-size: 12px; color: var(--grau); padding: 16px; }
+@media (max-width: 520px) { .kacheln { grid-template-columns: 1fr; } }
+@media (max-width: 379px) { .kartennav .nav-schlaglichter { display: none; } }   /* sehr schmal: nur „Über das Projekt“, Platz für die Kartenknöpfe (B66) */
+
+.textseite main { max-width: 720px; margin: 0 auto; padding: 16px; line-height: 1.5; }
+.textseite h1 { font-size: 28px; } .textseite h2 { font-size: 18px; margin-top: 24px; }
+
+/* Startseite: Hinweis „im Aufbau“ an einer Kachel */
+.kachel .bau { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: normal; vertical-align: middle; background: rgba(255,255,255,.18); color: #f5f5f5; }
+
+/* Nur für Screenreader (B61): unsichtbar, aber vorgelesen — Überschrift der Kartenseite, Statusregion #ansage. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* Sichtbarer Tastaturfokus (B59, B60): blauer Ring, 6,7:1 gegen Weiß; nur bei Tastaturbedienung (:focus-visible). Zeilen über die
+   volle Breite und Reiter mit innenliegendem Ring, damit ihn der scrollende Inhalt nicht abschneidet. Die MapLibre-Knöpfe behalten
+   ihren eigenen Fokusschein. Auf der dunklen Startseite weiß. */
+:focus-visible { outline: 2px solid var(--blau); outline-offset: 2px; }
+.treffer:focus-visible, .reiter button:focus-visible, .maplibregl-canvas:focus-visible, .eintrag:focus-visible { outline-offset: -2px; }
+.startseite :focus-visible { outline-color: #fff; }
+/* Sprunglink „Zur Trefferliste“ (B59): unsichtbar, bis er per Tab den Fokus bekommt. */
+.sprunglink { display: inline-block; margin: 6px 0 0; padding: 4px 6px; font-size: 13px; }
+.sprunglink[hidden] { display: none; }
+.sprunglink:not(:focus) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }

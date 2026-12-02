@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essen 1936 – Karte</title>
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=53463b4">
+<link rel="stylesheet" href="css/stil.css?v=53463b4">
+</head>
+<body class="kartenseite">
+<header class="kartenkopf"><a class="logo" href="index.html">Essen 1936</a><nav class="kartennav" aria-label="Seiten"><a href="ueber.html">Über das Projekt</a><a href="schlaglichter.html" class="nav-schlaglichter">Schlaglichter</a></nav></header>
+<!-- Seitenleiste als Hauptbereich mit unsichtbarer Überschrift (B61): Suche und Ergebnisse sind der Inhalt, die Karte ihre Darstellung. -->
+<main id="sidebar" class="sidebar" data-stufe="halb" aria-label="Suche und Ergebnisse">
+  <h1 class="sr-only">Essen 1936 – Karte</h1>
+  <button type="button" class="griff" id="griff" aria-expanded="true" aria-label="Ergebnisblatt halb offen – antippen zum ganzen Öffnen"></button>
+  <div id="themenkopf" hidden></div>
+  <div id="ansichtkopf" hidden></div>
+  <div class="suchfeld">
+    <input id="suche" type="search" placeholder="Name, Straße, Firma, Beruf …" autocomplete="off" aria-label="Suche">
+    <button id="suche-leeren" type="button" aria-label="Suche leeren" hidden>✕</button>
+    <a href="#liste" id="zur-liste" class="sprunglink" hidden>Zur Trefferliste</a>
+    <div id="vorschlaege" class="vorschlaege" hidden></div>
+  </div>
+  <div class="pills" id="pills" role="group" aria-labelledby="buchteile-titel"></div>
+  <div class="themenliste" id="themenliste" hidden></div>
+  <!-- Ladehinweis bis zum ersten Zeichnen der Seitenleiste (B63); bei geteiltem Haus-Link (id=) setzt das Skript unten den Text. -->
+  <div id="inhalt" class="inhalt"><div class="hinweis laden">Karte und Adressbuch werden geladen …</div></div>
+  <!-- Statusmeldungen für Screenreader (B61): Trefferzahl, Laden, Themenwechsel, Hinweise und Fehler der Seitenleiste; js/meldungen.js (Ansage). -->
+  <div id="ansage" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+</main>
+<script>/* Startstufe des Blatts vor dem ersten Zeichnen (B58); gleiche Regel wie startStufe() in js/zustand.js, Bedingung = BLATT_MEDIA in js/konfig.js. */
+(function () { var p = new URLSearchParams(location.search), s = document.getElementById("sidebar");
+  if (matchMedia("(max-width: 699px) and (orientation: portrait), (max-width: 559px)").matches) s.dataset.stufe = ["q", "thema", "beruf", "vergleich", "eigentuemer", "ohdab", "id", "stadtteil", "ansicht", "stapel"].some(function (k) { return p.get(k); }) ? "halb" : "griff";
+  if (p.get("id")) s.querySelector("#inhalt .laden").textContent = "Haus wird geladen …"; })();</script>
+<div id="karte" class="karte" role="region" aria-label="Karte"></div>
+<div id="steuerung" class="steuerung"></div>
+<div id="legende" class="legende" role="region" aria-label="Legende"><button type="button" class="legende-kopf" data-legende-kopf="1" aria-expanded="true" aria-controls="legende-inhalt">Legende <span class="zeichen" aria-hidden="true"></span></button><div id="legende-inhalt" class="legende-inhalt"></div></div>
+<div class="vermerk" id="vermerk" role="contentinfo"></div>
+<div id="kartenmeldungen" class="kartenmeldungen" role="status" aria-live="polite" hidden></div>
+<script src="vendor/maplibre-gl.js?v=53463b4"></script>
+<script src="vendor/pmtiles.js?v=53463b4"></script>
+<script type="importmap">{"imports": {"./js/ansicht.js": "./js/ansicht.js?v=53463b4", "./js/ansicht_farben.js": "./js/ansicht_farben.js?v=53463b4", "./js/app.js": "./js/app.js?v=53463b4", "./js/blatt.js": "./js/blatt.js?v=53463b4", "./js/combobox.js": "./js/combobox.js?v=53463b4", "./js/daten.js": "./js/daten.js?v=53463b4", "./js/daten_ebenen.js": "./js/daten_ebenen.js?v=53463b4", "./js/exportcsv.js": "./js/exportcsv.js?v=53463b4", "./js/fokus.js": "./js/fokus.js?v=53463b4", "./js/formen/balken.js": "./js/formen/balken.js?v=53463b4", "./js/formen/bubbles.js": "./js/formen/bubbles.js?v=53463b4", "./js/formen/punktkarte.js": "./js/formen/punktkarte.js?v=53463b4", "./js/formen/rangliste.js": "./js/formen/rangliste.js?v=53463b4", "./js/formen/skalen.js": "./js/formen/skalen.js?v=53463b4", "./js/formen/stadtteilkarte.js": "./js/formen/stadtteilkarte.js?v=53463b4", "./js/formen/trichter.js": "./js/formen/trichter.js?v=53463b4", "./js/karte.js": "./js/karte.js?v=53463b4", "./js/kategorien.js": "./js/kategorien.js?v=53463b4", "./js/konfig.js": "./js/konfig.js?v=53463b4", "./js/kontur.js": "./js/kontur.js?v=53463b4", "./js/legende.js": "./js/legende.js?v=53463b4", "./js/luecke.js": "./js/luecke.js?v=53463b4", "./js/meldungen.js": "./js/meldungen.js?v=53463b4", "./js/perspektiven.js": "./js/perspektiven.js?v=53463b4", "./js/perspektiven_modell.js": "./js/perspektiven_modell.js?v=53463b4", "./js/popup.js": "./js/popup.js?v=53463b4", "./js/popuplage.js": "./js/popuplage.js?v=53463b4", "./js/schluessel.js": "./js/schluessel.js?v=53463b4", "./js/sidebar.js": "./js/sidebar.js?v=53463b4", "./js/start.js": "./js/start.js?v=53463b4", "./js/steuerung.js": "./js/steuerung.js?v=53463b4", "./js/strassenwahl.js": "./js/strassenwahl.js?v=53463b4", "./js/suche.js": "./js/suche.js?v=53463b4", "./js/themaklasse.js": "./js/themaklasse.js?v=53463b4", "./js/themen.js": "./js/themen.js?v=53463b4", "./js/themenbaum.js": "./js/themenbaum.js?v=53463b4", "./js/trefferfilter.js": "./js/trefferfilter.js?v=53463b4", "./js/vergleich.js": "./js/vergleich.js?v=53463b4", "./js/zitat.js": "./js/zitat.js?v=53463b4", "./js/zustand.js": "./js/zustand.js?v=53463b4"}}</script>
+<script type="module" src="js/app.js?v=53463b4"></script>
+</body>
+</html>
