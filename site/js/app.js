@@ -18,6 +18,7 @@ import { gefiltert, PRAEZ_TEXT } from "./trefferfilter.js";
 import { sortiereNachHausnummer, zerlegeAdresse, strassenKandidaten, strassenPool, findeHausnummer } from "./strassenwahl.js";
 import { stufenHoehen } from "./blatt.js";
 import { ladeText, fehlerText, Kartenmeldungen, Ansage } from "./meldungen.js";
+import { vorschlagAnsage } from "./combobox.js";
 import { themaKlasse } from "./themaklasse.js";
 
 const lader = new Lader();
@@ -131,6 +132,7 @@ const sidebar = new Sidebar(document.getElementById("sidebar"), lader, {
   onKlassen: (klassen) => setzeZustand({ klassen }, false),
   onStufeVomNutzer: () => { stufeVomNutzer = true; },   // Griff getippt, gezogen oder per Taste (B49, B58)
   onAnsage: (text, opt) => ansage.sage(text, opt),     // Statusregion (B61)
+  onVorschlaegeZu: () => verwirfVorschlaege(),          // Tab aus dem Suchfeld (Combobox, B59)
 });
 // Debughilfe für Sichtprüfungen (Playwright): ?debug=1 legt die Karte auf window.
 const karte = new Karte("karte", zustand, {
@@ -623,7 +625,7 @@ let timer = null;
 // Jeder Vorschlagsabruf trägt eine Laufnummer; Enter, Vorschlagswahl und Escape erhöhen sie, damit ein noch laufender
 // Abruf die Liste nicht nachträglich über den Treffern wieder aufklappt (B15).
 let vorschlagLauf = 0;
-function verwirfVorschlaege() { clearTimeout(timer); vorschlagLauf++; sidebar.setzeVorschlaege(null); }
+function verwirfVorschlaege() { clearTimeout(timer); vorschlagLauf++; sidebar.setzeVorschlaege(null); ansage.vergiss("vorschlaege"); }
 // Hat die Nutzerin das Blatt schon selbst bewegt oder ins Suchfeld getippt, setzt start() die Stufe nicht mehr (B58).
 let stufeVomNutzer = false;
 // Nur mit q aus dem Link überschreiben (B14): wer tippt, bevor dieses Modul geladen ist (langsames Netz), behält seinen Text.
@@ -648,13 +650,15 @@ sidebar.suche.addEventListener("input", () => {
     try {
       const g = await vorschlaege(sidebar.suche.value, lader);
       if (lauf !== vorschlagLauf) return;   // inzwischen gesucht oder neu getippt: veraltetes Ergebnis verwerfen
-      sidebar.setzeVorschlaege(g, zustand.vergleich.length > 0);
+      const n = sidebar.setzeVorschlaege(g, zustand.vergleich.length > 0);
+      if (n) ansage.sage(vorschlagAnsage(n), { art: "vorschlaege", nurNeu: true }); else ansage.vergiss("vorschlaege");   // B61
     } catch (fehler) {
       fehlerHinweis(fehler, "Vorschläge fehlgeschlagen");
     }
   }, 120);
 });
-sidebar.suche.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { verwirfVorschlaege(); sucheAusText(sidebar.suche.value.trim()); } });
+// Enter ohne markierten Vorschlag sucht frei; mit markiertem wählt die Combobox (B59) und setzt defaultPrevented.
+sidebar.suche.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.defaultPrevented) { verwirfVorschlaege(); sucheAusText(sidebar.suche.value.trim()); } });
 // Früh Getipptes (B14): einmal die Vorschläge holen, als wäre der Text gerade eingegeben worden.
 if (!zustand.q && sidebar.suche.value.trim()) sidebar.suche.dispatchEvent(new Event("input"));
 // Escape (B38) schließt der Reihe nach: offene Vorschläge (Suchbegriff bleibt stehen), sonst das Popup (Fokus zurück auf

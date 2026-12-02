@@ -24,6 +24,8 @@ a { color: var(--blau); }
 .vorschlaege .gruppe { padding: 6px 10px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); }
 .vorschlaege .eintrag { padding: 6px 10px; cursor: pointer; border-top: 1px solid #f1f1f1; min-height: 44px; }
 .vorschlaege .eintrag:hover, .vorschlaege .eintrag.aktiv { background: #eef2ff; }
+/* Per Pfeiltaste markierter Vorschlag (B59): zusätzlich ein Rahmen, damit die Markierung nicht nur an der zarten Fläche hängt. */
+.vorschlaege .eintrag.aktiv { outline: 2px solid var(--blau); outline-offset: -2px; }
 .vorschlaege small { display: block; color: var(--grau); }
 .pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 4px 12px 8px; }
 .pills .gruppe { flex-basis: 100%; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); }   /* Überschrift „Buchteile“ (B79) */

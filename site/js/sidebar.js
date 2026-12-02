@@ -1,5 +1,5 @@
 import { EBENEN, WERKSTATT_FREIGEGEBEN } from "./konfig.js";
-import { esc, hausHtml, trefferzeileHtml, heutigeAdresse, anzahl, teilUntertitel, faksimileUrl } from "./popup.js";
+import { esc, hausHtml, trefferzeileHtml, heutigeAdresse, anzahl, faksimileUrl } from "./popup.js";
 import { zitatText } from "./zitat.js";
 import { ansichtTitel } from "./ansicht_farben.js";
 import { nennerText } from "./formen/skalen.js";
@@ -10,6 +10,7 @@ import { baumHtml, kopfHtml } from "./themenbaum.js";
 import { LUECKE_KURZ, lueckeHinweisHtml } from "./luecke.js";
 import { naechsteStufe, stufeFuerTaste, stufeNachZug, stufenHoehen, griffBeschriftung } from "./blatt.js";
 import { trefferSatz, wahlSatz } from "./meldungen.js";
+import { Combobox, vorschlaegeHtml } from "./combobox.js";
 const BUCHTEIL_TITEL = {
   I: "Teil I des Adressbuchs (Einwohner) auf der Karte ein- oder ausblenden; ein Teil bleibt immer an",
   II: "Teil II des Adressbuchs (Häuser und Eigentümer) auf der Karte ein- oder ausblenden; ein Teil bleibt immer an",
@@ -41,6 +42,12 @@ export class Sidebar {
     this.themenliste.addEventListener("click", (ev) => { const th = ev.target.closest("[data-thema]"); if (th) this.a.onZustand({ thema: th.dataset.thema === this._themaAktiv ? "" : th.dataset.thema }); });
     this.ansichtkopf = el.querySelector("#ansichtkopf");
     this.suche = el.querySelector("#suche");
+    // Vorschläge als Combobox (B59): Pfeiltasten, Enter, aria-activedescendant. Tab aus dem Feld schließt die Liste wie Escape
+    // (app.js verwirft dabei auch einen noch laufenden Abruf); der Knopf „Suche leeren“ und der Griff des Blatts (B50) nicht.
+    this.combobox = new Combobox(this.suche, this.vorschlaegeEl, {
+      schliesse: () => (this.a.onVorschlaegeZu ? this.a.onVorschlaegeZu() : this.setzeVorschlaege(null)),
+      bleibtOffen: (z) => !!z.closest(".suchfeld, .griff"),
+    });
     this.stadtteile = []; this.berufe = [];
     this.baumZustand = { offen: null, alle: null };   // Klappzustand des Themenbaums — nicht in der URL (Spec Themenbaum §2)
     this._griffBedienen(el.querySelector("#griff"));
@@ -115,21 +122,13 @@ export class Sidebar {
   setzeFilteroptionen(stadtteile, berufe) { this.stadtteile = stadtteile || []; this.berufe = berufe || []; }
 
   // plus: mindestens ein Eigentümer ist gewählt — Eigentümer-Vorschläge fügen dann hinzu statt zu ersetzen (Spec 2026-09-29 §6).
+  // Gibt die Zahl der Vorschläge zurück (für die Ansage, B61).
   setzeVorschlaege(g, plus = false) {
-    if (!g || g.gesamt === 0) { this.vorschlaegeEl.hidden = true; this._vorschlagListe = []; return; }
-    const liste = []; let html = "";
-    for (const [k, titel] of [["personen", "Personen"], ["strassen", "Straßen"], ["firmen", "Firmen"], ["berufe", "Berufe"], ["eigentuemer", "Eigentümer"], ["rubriken", "Rubriken"]]) {
-      if (!g[k].length) continue;
-      html += `<div class="gruppe">${titel}</div>`;
-      for (const v of g[k]) {
-        const zusatz = plus && (k === "eigentuemer" || k === "rubriken" || v.art === "ohdab") ? `<span class="plus" title="zum Vergleich hinzufügen">+</span>` : "";
-        html += `<div class="eintrag" data-index="${liste.length}">${esc(v.text)}${zusatz}<small>${esc(teilUntertitel(v))}</small></div>`;
-        liste.push(v);
-      }
-      const gesamt = g[`gesamt_${k}`] ?? g[k].length;
-      if (gesamt > g[k].length) html += `<div class="eintrag alle" data-alle="${k}">alle ${gesamt} anzeigen</div>`;
-    }
+    if (!g || g.gesamt === 0) { this.vorschlaegeEl.hidden = true; this._vorschlagListe = []; this.combobox.aktualisiere(); return 0; }
+    const { html, liste } = vorschlaegeHtml(g, { plus: (k, v) => plus && (k === "eigentuemer" || k === "rubriken" || v.art === "ohdab") });
     this._vorschlagListe = liste; this.vorschlaegeEl.innerHTML = html; this.vorschlaegeEl.hidden = false;
+    this.combobox.aktualisiere();
+    return liste.length;
   }
 
   // Buchteil-Schalter mit Überschrift wie die Themenzeile und Erklärung je Knopf (B79); Bezeichnungen wie auf der Über-Seite.

@@ -68,6 +68,8 @@ export class Ansage {
     clearTimeout(this._zeit);
     this._zeit = setTimeout(() => { this.el.textContent = t; }, this.warte);
   }
+  // Letzten Satz einer Sorte vergessen (z. B. Vorschläge geschlossen): der nächste gleiche Satz wird wieder angesagt.
+  vergiss(art = "") { delete this.letzte[art]; }
 }
 
 // Zeilen über der Karte: je Schlüssel höchstens eine. art "laden" verschwindet von selbst (entferne), art "fehler" bleibt, bis

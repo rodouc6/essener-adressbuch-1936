@@ -1,8 +1,10 @@
 import { Lader } from "./daten.js";
 import { vorschlaege } from "./suche.js";
-import { esc, teilUntertitel } from "./popup.js";
+import { esc } from "./popup.js";
 import { schreibeZustand, STANDARD, vorschlagZustand } from "./zustand.js";
 import { setzeFaksimileLinks } from "./luecke.js";
+import { Combobox, vorschlaegeHtml, vorschlagAnsage } from "./combobox.js";
+import { Ansage } from "./meldungen.js";
 
 const lader = new Lader();
 const suche = document.getElementById("suche");
@@ -12,26 +14,22 @@ let letzterQuery = "";
 // Links „im Faksimile ansehen“ (Lücke H–J, B73) bekommen ihr Ziel aus der Faksimile-Tabelle; ohne sie bleiben sie Text.
 lader.faksimile().then((f) => setzeFaksimileLinks(document, f)).catch((fehler) => console.error("Startseite: Faksimile-Tabelle fehlt", fehler));
 
-// Personen führen "alle n anzeigen" auf die Karte (volle Personensuche dort); Straßen/Firmen/Berufe
-// laden stattdessen die eigene Gruppe hier auf der Startseite ungekürzt nach (Spec §6).
-function alleZeile(art, gesamt) {
-  if (art === "personen") return `<a class="eintrag alle" href="karte.html?q=${encodeURIComponent(letzterQuery)}">alle ${gesamt} anzeigen</a>`;
-  return `<div class="eintrag alle" data-alle="${art}">alle ${gesamt} anzeigen</div>`;
-}
+// Statusregion (B61) für die Zahl der Vorschläge; fehlt sie (alte index.html aus dem Cache), bleibt es still.
+const ansage = new Ansage(document.getElementById("ansage"));
+// Combobox wie auf der Karte (B59): Pfeiltasten markieren, Enter folgt dem Link des Vorschlags, Escape schließt die Liste.
+function schliesse() { box.hidden = true; cb.aktualisiere(); ansage.vergiss("vorschlaege"); }
+const cb = new Combobox(suche, box, { escape: true, schliesse });
 
+// Dieselben Gruppen wie auf der Karte (combobox.js, sonst bliebe bei „Baugeschäft“ eine leere Liste offen, B08); jeder Vorschlag
+// ist ein Link auf die Karte. Personen führen „alle n anzeigen“ auf die Karte (volle Personensuche dort); Straßen/Firmen/Berufe
+// laden stattdessen die eigene Gruppe hier auf der Startseite ungekürzt nach (Spec §6).
 function zeige(g) {
-  liste = [];
-  if (!g || g.gesamt === 0) { box.hidden = true; return; }
-  let html = "";
-  // dieselben Gruppen wie auf der Karte (sidebar.js setzeVorschlaege), sonst bliebe bei „Baugeschäft“ eine leere Liste offen (B08)
-  for (const [k, titel] of [["personen", "Personen"], ["strassen", "Straßen"], ["firmen", "Firmen"], ["berufe", "Berufe"], ["eigentuemer", "Eigentümer"], ["rubriken", "Rubriken"]]) {
-    if (!g[k].length) continue;
-    html += `<div class="gruppe">${titel}</div>`;
-    for (const v of g[k]) { html += `<a class="eintrag" href="karte.html?${vorschlagZustand(v)}">${esc(v.text)}<small>${esc(teilUntertitel(v))}</small></a>`; liste.push(v); }
-    const gesamt = g[`gesamt_${k}`] ?? g[k].length;
-    if (gesamt > g[k].length) html += alleZeile(k, gesamt);
-  }
-  box.innerHTML = html; box.hidden = false;
+  const r = vorschlaegeHtml(g, { ziel: (v) => `karte.html?${vorschlagZustand(v)}`,
+    alleZiel: (k) => (k === "personen" ? `karte.html?q=${encodeURIComponent(letzterQuery)}` : null) });
+  liste = r.liste;
+  box.innerHTML = r.html; box.hidden = !r.html;
+  cb.aktualisiere();
+  if (r.liste.length) ansage.sage(vorschlagAnsage(r.liste.length), { art: "vorschlaege", nurNeu: true }); else ansage.vergiss("vorschlaege");
 }
 
 box.addEventListener("click", async (ev) => {
@@ -53,10 +51,10 @@ suche.addEventListener("input", () => {
   }, 120);
 });
 suche.addEventListener("keydown", (ev) => {
-  if (ev.key === "Enter" && suche.value.trim()) location.href = "karte.html?" + schreibeZustand({ ...STANDARD, q: suche.value.trim() });
+  if (ev.key === "Enter" && !ev.defaultPrevented && suche.value.trim()) location.href = "karte.html?" + schreibeZustand({ ...STANDARD, q: suche.value.trim() });
 });
 // composedPath (B04): das Klickziel kann beim Nachladen einer Gruppe schon aus der Liste entfernt sein.
-document.addEventListener("click", (ev) => { if (!ev.composedPath().some((n) => n.classList && n.classList.contains("suchfeld"))) box.hidden = true; });
+document.addEventListener("click", (ev) => { if (!ev.composedPath().some((n) => n.classList && n.classList.contains("suchfeld"))) schliesse(); });
 
 // Top-level await: ein Ladefehler (z. B. Netz weg) darf die Seite nicht leer/kaputt lassen — die
 // Suchleiste und die statischen Kacheln bleiben auch dann nutzbar.
