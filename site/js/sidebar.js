@@ -351,10 +351,11 @@ export class Sidebar {
   // klasse: Themenklasse des Hauses (B39) für die Kennzeile.
   // fokus: vom Nutzer geöffnet (Zeile, Popup, Vorschlag) — der Fokus geht auf die Überschrift des Hauses (B60); nicht beim
   // Laden eines geteilten Links. Stand er auf einer Trefferzeile, merkt sich die Ansicht sie für „‹ zurück“.
-  zeigeHaus(eig, eintraege, hervorgehoben, faksimile = null, ebenen = [], gruppen = null, klasse = null, fokus = false) {
+  // stapel: Zahl der Adressen auf demselben Kartenpunkt (B16), sonst 0.
+  zeigeHaus(eig, eintraege, hervorgehoben, faksimile = null, ebenen = [], gruppen = null, klasse = null, fokus = false, stapel = 0) {
     const hv = hervorgehoben ? eintraege.find((e) => e.id === hervorgehoben) : null;
     const reiter = hv ? hv.teil : ebenen.length === 1 ? ebenen[0] : "auto";
-    this._haus = { eig, eintraege, faksimile, gruppen, klasse };
+    this._haus = { eig, eintraege, faksimile, gruppen, klasse, stapel };
     this._zeigeSprung(false);
     const zeile = document.activeElement && document.activeElement.closest && this.inhalt.contains(document.activeElement) ? document.activeElement.closest(".treffer[data-adresse]") : null;
     this._zurueckZiel = zeile ? { adresse: zeile.dataset.adresse, eintrag: zeile.dataset.eintrag || "" } : null;
@@ -392,8 +393,8 @@ export class Sidebar {
   }
 
   _hausZeichnen(reiter, hervorgehoben = null) {
-    const { eig, eintraege, faksimile, gruppen, klasse } = this._haus;
-    this.inhalt.innerHTML = `<button class="zurueck" data-zurueck="1">‹ zurück</button>` + hausHtml(eig, eintraege, faksimile, reiter, gruppen, klasse);
+    const { eig, eintraege, faksimile, gruppen, klasse, stapel } = this._haus;
+    this.inhalt.innerHTML = `<button class="zurueck" data-zurueck="1">‹ zurück</button>` + hausHtml(eig, eintraege, faksimile, reiter, gruppen, klasse, stapel);
     // Reiter: neu zeichnen und den Fokus auf dem gewählten Reiter lassen (B60).
     this.inhalt.querySelectorAll("[data-teil]").forEach((b) => b.addEventListener("click", () => {
       const k = b.dataset.teil, hatte = document.activeElement === b;
@@ -529,6 +530,7 @@ export class Sidebar {
       return;
     }
     const ex = t.closest("[data-export]"); if (ex) return this.a.onExport(ex.dataset.export);
+    if (t.closest("[data-stapel]") && this._haus) return this.a.onStapel(this._haus.eig.id);   // „Alle als Liste ›“ (B16)
     const zt = t.closest("[data-zitat]"); if (zt) return this._zitatKopieren(zt);
     const neu = t.closest("[data-q]"); if (neu) return this.a.onSuche(neu.dataset.q);
     const wahl = t.closest("[data-wahl]"); if (wahl) return this.a.onVorschlag(this._wahlListe[+wahl.dataset.wahl]);

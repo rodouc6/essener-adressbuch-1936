@@ -189,7 +189,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
 .haus-kopf .themaklasse { font-size: 13px; margin: 4px 0; }
 .themaklasse .punkt { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; transform: translateY(1px); }
 .themaklasse .punkt.hell { box-shadow: 0 0 0 1px rgba(17,24,39,.6); }
-.popup-kopf .stapel { font-size: 12px; margin: 4px 0; padding: 4px 8px; background: #fff7e0; border-left: 3px solid #d4a017; }
+.popup-kopf .stapel, .haus-kopf .stapel { font-size: 12px; margin: 4px 0; padding: 4px 8px; background: #fff7e0; border-left: 3px solid #d4a017; }
 .teil { margin-top: 6px; }
 .teil h4 { margin: 4px 0 1px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); font-weight: 600; }
 .teil .z { padding: 2px 0; cursor: pointer; } .teil .z:hover b, .teil .z:hover .zname { text-decoration: underline; }

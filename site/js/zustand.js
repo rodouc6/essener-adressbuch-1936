@@ -4,6 +4,8 @@ export const STANDARD = Object.freeze({
   thema: "", klassen: "", vorschlaege: "", id: "", karte: "positron", plan: 0, zechen: 0, z: null, c: null,
   // Roh-String der Ansicht (Spec §8); dekodiert wird erst in app.js über ansicht.js.
   ansicht: "",
+  // Liste der Adressen eines Kartenpunkts ohne verortbare Hausnummer (B16): eine Adress-ID auf dem Punkt.
+  stapel: "",
 });
 const EBENEN = ["I", "II", "III"];
 const PRAEZ = ["haus", "strasse", "stadtplan"];
@@ -48,6 +50,11 @@ function vergleichAus(p) {
   return schluesselliste(alt);
 }
 
+function stapelId(wert) {
+  const s = String(wert || "").trim().replace(/^a:/, "");
+  return /^[0-9a-f]{6,40}$/i.test(s) ? s : "";
+}
+
 export function liesZustand(search) {
   const p = new URLSearchParams((search || "").replace(/^\?/, ""));
   const c = p.get("c") ? p.get("c").split(",").map(Number) : null;
@@ -63,6 +70,8 @@ export function liesZustand(search) {
     // B35: "aus" blendet im Thema Berufe Häuser aus, deren Farbe zum Teil auf Vorschlägen der Automatik beruht
     vorschlaege: p.get("vorschlaege") === "aus" ? "aus" : "",
     ansicht: p.get("ansicht") || "",
+    // Nur eine Adress-ID (Hexziffern, „a:“ aus der CSV wird übergangen); alles andere wäre kein Kartenpunkt.
+    stapel: stapelId(p.get("stapel")),
     id: p.get("id") || "",
     karte: KARTEN.includes(p.get("karte")) ? p.get("karte") : STANDARD.karte,
     plan: zahl(p.get("plan"), 0, 1, 0),
@@ -115,5 +124,5 @@ export function startStufe(z, mobil) {
   if (!mobil) return "halb";
   // stadtteil (B68): die Zeile mit Stadtteilname und Hinweis steht im Blatt und soll gleich sichtbar sein; ebenso der Kopf
   // einer Ansicht (B48), der sagt, was die Karte einfärbt.
-  return z.q || z.thema || z.beruf || (z.vergleich && z.vergleich.length) || z.id || z.stadtteil || z.ansicht ? "halb" : "griff";
+  return z.q || z.thema || z.beruf || (z.vergleich && z.vergleich.length) || z.id || z.stadtteil || z.ansicht || z.stapel ? "halb" : "griff";
 }

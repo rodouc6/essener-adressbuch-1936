@@ -133,6 +133,7 @@ const sidebar = new Sidebar(document.getElementById("sidebar"), lader, {
   onStufeVomNutzer: () => { stufeVomNutzer = true; },   // Griff getippt, gezogen oder per Taste (B49, B58)
   onAnsage: (text, opt) => ansage.sage(text, opt),     // Statusregion (B61)
   onVorschlaegeZu: () => verwirfVorschlaege(),          // Tab aus dem Suchfeld (Combobox, B59)
+  onStapel: (id) => zeigeStapel(id),                    // „Alle als Liste ›“ in der Hausansicht (B16)
 });
 // Debughilfe für Sichtprüfungen (Playwright): ?debug=1 legt die Karte auf window.
 const karte = new Karte("karte", zustand, {
@@ -202,6 +203,8 @@ let eigenesZurueck = false;    // history.back() nach dem Schließen des Popups:
 async function setzeZustand(patch, push, nurKarte = false) {
   const alt = zustand;
   zustand = { ...zustand, ...patch, vergleich: schluesselliste(patch.vergleich === undefined ? zustand.vergleich : patch.vergleich) };   // kein Aufrufer kann einen String einschleusen
+  // Eine neue Suche (q, Beruf, Vergleich) ersetzt die Liste eines Kartenpunkts (B16); die Hausansicht (nur id) behält sie.
+  if (patch.stapel === undefined && (patch.q !== undefined || patch.beruf !== undefined || patch.vergleich !== undefined)) zustand = { ...zustand, stapel: "" };
   // Themenwechsel nimmt klassen= nicht mit (Review 2026-09-29): die Klassen des alten Themas passen nicht zum neuen.
   if (patch.thema !== undefined && patch.thema !== alt.thema && patch.klassen === undefined) zustand = { ...zustand, klassen: "", vorschlaege: "" };
   schreibeUrl(push);
@@ -443,7 +446,10 @@ async function sucheAusText(q) {
 async function oeffneHaus(id, eintragId, push = true) {
   try {
     id = await lader.hausId(id);   // alte Adress-ID eines zusammengeführten Hauses → Haus (B37)
-    const [eig, eintraege] = await Promise.all([eigVon(id), lader.scherbe(id)]);
+    const eigP = eigVon(id);
+    // Adresse ohne verortbare Hausnummer (B16): wie viele Adressen auf demselben Punkt liegen; ein Ladefehler lässt den Satz weg.
+    const stapelP = eigP.then((x) => (x && x.stufe && x.stufe !== "haus" ? lader.stapel(id) : null)).catch(() => null);
+    const [eig, eintraege, stapel] = await Promise.all([eigP, lader.scherbe(id), stapelP]);
     if (!eintraege) return;
     const e = eig || { id, stufe: "unbekannt", historisch: "", strasse_heute: "", hausnr: "", stadtteil: "", n_I: 0, n_II: 0, n_III: 0 };
     // id in der URL: Adress-ID, bei hervorgehobenem Eintrag "adressId.eintragId"
@@ -455,24 +461,32 @@ async function oeffneHaus(id, eintragId, push = true) {
     if (pos) karte.fliegeZu(pos, 16, kartenRand("halb"));   // Hausansicht öffnet in „halb“ (B40)
     if (mobil()) karte.schliessePopup();   // am Handy läge das Popup sonst halb hinter dem Blatt über dem Haus
     // push = vom Nutzer geöffnet (nicht geteilter Link, nicht Zurück/Vor): Fokus auf die Überschrift des Hauses (B60).
-    sidebar.zeigeHaus(e, eintraege, eintragId, await lader.faksimile(), zustand.ebene, ergebnis && ergebnis.gruppen, eig ? klasseFuer(eig, eintraege) : null, push);
+    sidebar.zeigeHaus(e, eintraege, eintragId, await lader.faksimile(), zustand.ebene, ergebnis && ergebnis.gruppen, eig ? klasseFuer(eig, eintraege) : null, push, stapel ? stapel.length : 0);
     sidebar.inhalt.querySelectorAll("[data-schluessel]").forEach((n) => { n.title = knopfTitel(n.dataset.schluessel); });
   } catch (fehler) {
     fehlerHinweis(fehler, "Hausansicht fehlgeschlagen");
   }
 }
 
-// Alle Adressen eines Kartenpunkts ohne verortbare Hausnummer als Liste (B16), gebaut wie eine Straßenliste. Die Karte bleibt im
-// Ausschnitt (alle liegen auf einem Punkt). Nicht in der URL: ein Neuladen zeigt die Liste nicht wieder.
-async function zeigeStapel(eig, punkt) {
-  if (!punkt) return;
-  karte.schliessePopup();
+// Alle Adressen eines Kartenpunkts ohne verortbare Hausnummer als Liste (B16), gebaut wie eine Straßenliste. In der URL als
+// stapel=<Adress-ID>: Teilen, Neuladen und Zurück/Vor zeigen dieselbe Liste. null, wenn die Adresse auf keinem Stapel liegt.
+async function stapelAuswahl(id) {
+  const hid = await lader.hausId(id).catch(() => id);
+  const [eig, punkt] = await Promise.all([eigVon(hid).catch(() => null), lader.stapel(hid).catch(() => null)]);
+  if (!eig || !punkt) return null;
   const ort = eig.strasse_heute ? `${eig.strasse_heute}${eig.stadtteil ? `, ${eig.stadtteil}` : ""}` : eig.historisch;
   const grund = eig.stufe === "stadtplan" ? "verortet nach dem Stadtplan 1935, die Straße gibt es heute nicht mehr" : "die Straße ist bekannt, die Hausnummer ließ sich nicht verorten";
   const text = `Auf diesem Kartenpunkt (${ort}) liegen ${punkt.length} ${eig.stufe === "stadtplan" ? "Adressen vom Stadtplan 1935" : "straßengenaue Adressen"}: ${grund}. Die Liste zeigt alle.`;
+  return { art: "haeuser", q: "", haeuser: punkt, vorab: { text }, stapel: hid };
+}
+// Die Karte bleibt im Ausschnitt (alle liegen auf einem Punkt).
+async function zeigeStapel(id) {
+  const a = await stapelAuswahl(id);
+  if (!a) return;
+  karte.schliessePopup();
   sidebar.suche.value = "";
-  auswahl = { art: "haeuser", q: "", haeuser: punkt, vorab: { text } };
-  setzeZustand({ q: "", id: "", beruf: "", vergleich: [] }, true, true);
+  auswahl = a;
+  setzeZustand({ q: "", id: "", beruf: "", vergleich: [], stapel: a.stapel }, true, true);
   await sucheAusfuehren(false);
   document.getElementById("suche-leeren").hidden = false;   // ✕ hebt die Liste wieder auf
 }
@@ -508,7 +522,7 @@ async function klickPunkt(id, lngLat) {
     const el = karte.popup.getElement();
     el.querySelectorAll("[data-eintrag]").forEach((n) => n.addEventListener("click", () => oeffneHaus(id, n.dataset.eintrag)));
     el.querySelectorAll("[data-mehr]").forEach((n) => n.addEventListener("click", () => oeffneHaus(id, null)));
-    el.querySelectorAll("[data-stapel]").forEach((n) => n.addEventListener("click", () => zeigeStapel(eig, stapel)));
+    el.querySelectorAll("[data-stapel]").forEach((n) => n.addEventListener("click", () => zeigeStapel(id)));
     // stopPropagation: der Knopf liegt in der Eintragszeile, deren Klick die Hausansicht öffnet (Sichtprüfung 2026-09-29).
     el.querySelectorAll("[data-schluessel]").forEach((n) => { n.title = knopfTitel(n.dataset.schluessel); n.addEventListener("click", (ev) => { ev.stopPropagation(); vergleichWaehlen(n.dataset.schluessel, false); }); });
   } catch (fehler) {
@@ -731,8 +745,14 @@ async function start() {
   karte.setzeFilter(zustand); karte.setzePlan(zustand.plan); karte.setzeZechen(zustand.zechen);
   zeichneSteuerung(); zeichneLegende();
   let hausAusText = null;   // q mit Hausnummer, die genau ein Haus trifft (B03, z. B. Enter auf der Startseite)
+  let stapelFehlt = false;   // stapel= nennt keine Adresse auf einem Kartenpunkt mit mehreren Adressen (B16)
   if (zustand.beruf) auswahl = { art: "beruf", beruf: zustand.beruf };
   else if (zustand.vergleich.length) auswahl = { art: "vergleich", schluessel: zustand.vergleich };
+  else if (zustand.stapel) {
+    auswahl = await stapelAuswahl(zustand.stapel);
+    if (auswahl) { sidebar.suche.value = ""; document.getElementById("suche-leeren").hidden = false; }
+    else { stapelFehlt = true; zustand = { ...zustand, stapel: "" }; schreibeUrl(false); }
+  }
   else if (zustand.q) {
     const r = await loeseText(zustand.q);
     auswahl = r.auswahl;
@@ -751,6 +771,7 @@ async function start() {
   // und nie gegen eine Stufe, die die Nutzerin inzwischen gewählt hat (B58).
   if (!stufeVomNutzer) sidebar.setzeStufe(startStufe(zustand, mobil()));
   if (unbekannterStadtteil) sidebar.zeigeHinweis(`Stadtteil „${unbekannterStadtteil}“ ist unbekannt – die Karte zeigt alle Stadtteile.`, 8000);
+  if (stapelFehlt) sidebar.zeigeHinweis("Die Liste dieses Kartenpunkts gibt es nicht mehr – die Adresse liegt auf keinem Punkt mit mehreren Adressen.", 8000);
 }
 // Kein Zurücksetzen des eigCache bei "sourcedata" mehr: Punkteigenschaften sind pro Build
 // unveränderlich, egal ob sie aus der Kachel oder der Adressscherbe stammen (Task 13-Review).

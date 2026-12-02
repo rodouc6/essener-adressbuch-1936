@@ -336,3 +336,15 @@ test("hausHtml: zusammengeführtes Haus mit Vermerk oben und Schreibung je Eintr
   const einfach = hausHtml({ ...EIG, stufe: "haus" }, E);
   assert.doesNotMatch(einfach, /Adresse laut Adressbuch|Schreibung/);
 });
+
+test("Hausansicht nennt die weiteren Adressen auf demselben Kartenpunkt mit Link auf die Liste (B16)", async () => {
+  const { stapelHausHtml } = await import("../js/popup.js");
+  const eig = { id: "s1", stufe: "strasse", historisch: "Mintropstr. 49", strasse_heute: "Rüscherie", hausnr: "49", stadtteil: "Holsterhausen", n_I: 1, n_II: 0, n_III: 0 };
+  assert.equal(stapelHausHtml(eig, 7), '<div class="stapel">Diese Adresse ist nur straßengenau verortet; am selben Kartenpunkt liegen 6 weitere Adressen. ' +
+    '<button type="button" class="eiglink" data-stapel="1">Alle als Liste ›</button></div>');
+  assert.match(stapelHausHtml(eig, 2), /liegt 1 weitere Adresse\. /);
+  assert.match(stapelHausHtml({ ...eig, stufe: "stadtplan" }, 3), /^<div class="stapel">Diese Adresse ist nur nach dem Stadtplan 1935 verortet; am selben Kartenpunkt liegen 2 weitere Adressen/);
+  assert.equal(stapelHausHtml(eig, 1), ""); assert.equal(stapelHausHtml(eig, 0), ""); assert.equal(stapelHausHtml({ ...eig, stufe: "haus" }, 5), "");
+  assert.match(hausHtml(eig, [], null, "alle", null, null, 7), /nicht verortbar<\/div><div class="stapel">Diese Adresse/);
+  assert.doesNotMatch(hausHtml(eig, []), /class="stapel"/);
+});

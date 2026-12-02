@@ -125,3 +125,14 @@ test("vorschlaege (B35): nur „aus“ wird gelesen und geschrieben", () => {
   assert.equal(liesZustand("?vorschlaege=x").vorschlaege, "");
   assert.equal(schreibeZustand({ ...STANDARD, thema: "berufe", vorschlaege: "aus" }), "thema=berufe&vorschlaege=aus");
 });
+
+test("stapel= (B16): Liste eines Kartenpunkts in der URL; nur Adress-IDs, „a:“ übergangen; Handy startet halb", async () => {
+  const { startStufe } = await import("../js/zustand.js");
+  assert.equal(STANDARD.stapel, "");
+  assert.equal(liesZustand("?stapel=3c7d08e468d6").stapel, "3c7d08e468d6");
+  assert.equal(liesZustand("?stapel=a:3c7d08e468d6").stapel, "3c7d08e468d6");
+  for (const kaputt of ["<script>", "3c7d 08", "", "xyz"]) assert.equal(liesZustand("?stapel=" + encodeURIComponent(kaputt)).stapel, "", kaputt);
+  assert.equal(schreibeZustand({ ...STANDARD, stapel: "3c7d08e468d6" }), "stapel=3c7d08e468d6");
+  assert.equal(schreibeZustand({ ...STANDARD, stapel: "3c7d08e468d6", id: "abc123" }), "id=abc123&stapel=3c7d08e468d6");   // Haus aus der Liste
+  assert.equal(startStufe(liesZustand("?stapel=3c7d08e468d6"), true), "halb");
+});

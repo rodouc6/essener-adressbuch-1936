@@ -364,6 +364,7 @@ geschrieben und an `schreibe_paket` übergeben wird. Die Datei gibt es noch nich
 | `z` | Zoomstufe | 11 |
 | `c` | Kartenmitte `lon,lat` | Essen gesamt |
 | `ansicht` | Ansicht-Definition (base64url-JSON, Spec §4/`site/js/ansicht.js`) — färbt Stadtteile, Straßen und Hexfelder statt der Punkte; ersetzt kein Thema | keine |
+| `stapel` | Liste aller Adressen eines Kartenpunkts ohne verortbare Hausnummer (B16): eine Adress-ID auf dem Punkt (`stapel.json`); eine neue Suche hebt sie auf, ein Haus aus der Liste behält sie (`id=…&stapel=…`). Liegt die Adresse auf keinem solchen Punkt, entfällt der Parameter mit Hinweis | keiner |
 
 Fehlende Parameter fallen auf den Standardwert zurück. Änderungen an Filtern/Ansicht schreiben
 `history.replaceState`; Navigationsschritte (Suche, Haus öffnen) `pushState`. Die Grundkartenwahl

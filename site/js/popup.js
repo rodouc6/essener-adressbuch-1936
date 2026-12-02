@@ -155,6 +155,16 @@ export function stapelHtml(eig, n) {
     `<button type="button" class="eiglink" data-stapel="1">Alle ${n} als Liste ›</button></div>`;
 }
 
+// Hausansicht einer solchen Adresse: wie viele weitere Adressen auf demselben Punkt liegen, mit Link auf ihre Liste.
+// n: Zahl aller Adressen des Punktes (stapel.json), also n − 1 weitere.
+const STAPEL_VERORTET = { strasse: "nur straßengenau", stadtplan: "nur nach dem Stadtplan 1935" };
+export function stapelHausHtml(eig, n) {
+  if (!n || n < 2 || !STAPEL_VERORTET[eig.stufe]) return "";
+  const weitere = n - 1;
+  return `<div class="stapel">Diese Adresse ist ${STAPEL_VERORTET[eig.stufe]} verortet; am selben Kartenpunkt ${weitere === 1 ? "liegt 1 weitere Adresse" : `liegen ${weitere} weitere Adressen`}. ` +
+    `<button type="button" class="eiglink" data-stapel="1">Alle als Liste ›</button></div>`;
+}
+
 // ebenen: aktive Ebenen der Karte; bei genau 1 oder 2 werden deren Teile hervorgehoben (§3).
 // gruppen: Gruppen des laufenden Vergleichs — deren Einträge tragen die Gruppennummer (B42).
 // mitStellung: Thema Berufe aktiv — Teil-I-Zeilen nennen die Stellung, Vorschläge der Automatik gekennzeichnet (B35).
@@ -209,7 +219,8 @@ function eintragHtml(e, faksimile, gruppen = null) {
 // "alle" zurück; "auto" = Teil des ersten Vergleichstreffers, sonst "alle". Die Reiterzeile erscheint nur,
 // wenn das Haus Einträge in mehr als einem Teil hat.
 // klasse: Themenklasse des Hauses (B39), { farbe, text } oder null.
-export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", gruppen = null, klasse = null) {
+// stapel: Zahl der Adressen auf demselben Kartenpunkt (B16, nur straßengenau/Stadtplan), sonst 0.
+export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", gruppen = null, klasse = null, stapel = 0) {
   const je = new Map(TEILE.map((t) => [t, eintraege.filter((e) => e.teil === t)]));
   const vorhanden = TEILE.filter((t) => je.get(t).length);
   if (reiter === "auto") { const erster = eintraege.find((e) => gruppeFuerEintrag(e, gruppen)); reiter = erster ? erster.teil : "alle"; }
@@ -225,7 +236,7 @@ export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", grup
     // Zusammengeführtes Haus (B37): die Schreibungen stehen oben, jeder Eintrag nennt seine eigene.
     (schreibungen(eintraege).length > 1 ? `<div class="hist">Das Adressbuch schreibt die Straße dieses Hauses auf ${schreibungen(eintraege).length} Arten; ` +
       `die Karte führt die Einträge als ein Haus. Jeder Eintrag nennt seine Schreibung.</div>` : "") +
-    `<div class="praez praez-${esc(eig.stufe)}">${esc(praezisionText(eig.stufe))}</div>` + klasseHtml(klasse) +
+    `<div class="praez praez-${esc(eig.stufe)}">${esc(praezisionText(eig.stufe))}</div>` + stapelHausHtml(eig, stapel) + klasseHtml(klasse) +
     (eig.nummer_unsicher === "ja" ? `<div class="flag">${FLAGTEXT.nummer_unsicher}</div>` : "") +
     // Besitzklasse aus einer Hausnummernspanne des Adressbuchs (Teil II) („2—84 E. …“) oder von der Teil-II-Zeile
     // eines anderen Adressobjekts derselben Nummer: die Adresse hat keine eigene Teil-II-Zeile, die
