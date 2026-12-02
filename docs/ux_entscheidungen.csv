@@ -57,9 +57,9 @@ B55,P2-10,Schließen-Kreuz des Popups am Handy teilweise vom Legendenknopf über
 B56,P2-11 BF-10,"Mehrere Touch-Ziele unter 24 px ohne Abstandsausnahme (WCAG 2.5.8), viele unter 44 px",Mobil,2,umsetzen,,christos,2026-12-01,f5ab8b8 a37e79b
 B57,P5-04 MOB-04,Popup ragt unter das Blatt; „Haus im Detail ›“ ist verdeckt und nicht antippbar,Mobil,2,umsetzen,,christos,2026-12-01,4e8c1e4
 B58,P5-16,Blatt springt während des Ladens von „halb“ auf „griff“ (beim Haus-Link weiter auf „voll“),Mobil,2,umsetzen,,christos,2026-12-01,a6bcbae
-B59,BF-01,"Treffer, Suchvorschläge und „Haus im Detail“ sind ohne Maus nicht erreichbar",Barrierefreiheit,4,umsetzen,,christos,2026-12-01,
-B60,BF-02,"Fokus geht nach Bedienung von Themenbaum, Pills und Hausansicht verloren",Barrierefreiheit,3,umsetzen,,christos,2026-12-01,
-B61,BF-03,Keine Statusmeldungen für Screenreader; Kartenseite ohne H1 und main,Barrierefreiheit,2,umsetzen,,christos,2026-12-01,
+B59,BF-01,"Treffer, Suchvorschläge und „Haus im Detail“ sind ohne Maus nicht erreichbar",Barrierefreiheit,4,umsetzen,,christos,2026-12-01,dedbed3 c71ef2f 1ac3c1e 0832f97 06ad706
+B60,BF-02,"Fokus geht nach Bedienung von Themenbaum, Pills und Hausansicht verloren",Barrierefreiheit,3,umsetzen,,christos,2026-12-01,6b3ac93
+B61,BF-03,Keine Statusmeldungen für Screenreader; Kartenseite ohne H1 und main,Barrierefreiheit,2,umsetzen,,christos,2026-12-01,ddb1e46
 B62,BF-08,"Weiße Schrift auf der aktiven Pill „Eigentümer“ (2,93:1) und auf orangen/grünen Vergleichs-Pills",Barrierefreiheit,2,umsetzen,,christos,2026-12-01,8473a0e
 B63,P5-02 PERF-04,"Kein Ladehinweis: bei langsamem Netz mehrere Sekunden graue Karte und leere Seitenleiste, geteilter Haus-Link ohne Hinweis aufs Ziel",Performance,2,umsetzen,,christos,2026-12-01,37258cf
 B64,PERF-03,"Personensuche mit vielen Häusern überträgt rund 2,1 MB",Performance,2,umsetzen,,christos,2026-12-01,b58c52c
