@@ -275,12 +275,52 @@ python3 -m pytest tests/e2e -q -m e2e    # Playwright-Rauchtests (Server + Chrom
 `-m e2e` auf der Kommandozeile überschreibt das und schaltet sie gezielt ein. Playwright-Browser
 einmalig installieren: `python3 -m playwright install chromium` (Paket über `pip install -e .[e2e]`).
 
+### Häuser und Hauskennung (`pipeline/lib/haeuser.py`, UX-Befund B37)
+
+Die Adress-ID (`adress_id` in `pipeline/lib/karte_export.py`, SHA-1 über `ADRESSSCHLUESSEL`) enthält die
+Buchschreibung der Straße (`strasse_roh`). Dasselbe Haus zerfiel deshalb in mehrere Adressen, wenn das Adressbuch
+die Straße verschieden schreibt („Alfredstr. 48“ in Teil I, „Alfredstraße 48“ in Teil II) — in Teil I ist das
+Satztechnik (beim Zeilenumbruch ausgeschrieben, sonst „str.“), in Teil II Transkriptionsgewohnheit. Stufe 06
+bildet darum je Adresse eine **Hauskennung** (`haus_id`) und schreibt die Zuordnung nach
+`build/haus_zuordnung.csv` (`adress_id, haus_id, regel`). Einträge, `data/` und `kuratierung/` bleiben
+unverändert; jeder Eintrag behält `strasse_roh` und seine `adress_id`.
+
+Regel (`haus_zuordnung`): Betrachtet werden hausgenau verortete Einträge. Gruppe = gleiche (`strasse_heute`,
+`hausnr`, `hausnr_zusatz`, `lat`, `lon`). Eine Gruppe mit mehreren Adress-IDs wird nur dann **ein** Haus, wenn
+alle ihre IDs sich ausschließlich unterscheiden in `strasse_roh` mit gleicher Normalform (klein, ß→ss,
+„str“/„str.“ vor Wortende, Leerzeichen oder Bindestrich → „strasse“, dann Leerzeichen, Punkte, Bindestriche
+entfernt) und/oder in den internen Vermerken `vorort_angenommen`, `teilstrecke_abgetrennt`, `schreibvariante`,
+`strasse_angeglichen`. Ein anderer `Vorort`, eine andere `herkunft`, `nummer_unsicher` usw. oder ein anderer Name
+(„Distelbeckhof“/„Distelbeckshof“) trennen. Passt nur ein Teil der IDs einer Gruppe zusammen, bleibt die ganze
+Gruppe unverändert. `haus_id` eines zusammengeführten Hauses ist die Mitglieds-ID mit den meisten Einträgen (bei
+Gleichstand die lexikografisch kleinste); sonst `haus_id = adress_id`.
+
+Werte von `regel`: `zusammengefuehrt` (nach der Regel ein Haus), `getrennt_teilgruppe` (gleiche Hausadresse und
+Lage, nur ein Teil der IDs passt zusammen), `getrennt_abweichung` (gleiche Hausadresse und Lage, keine zwei IDs
+passen zusammen), `einzeln` (einzige ID an Hausadresse und Lage, oder nicht hausgenau). Stand 2026-12-02: 9.345
+Häuser aus 19.214 Adress-IDs zusammengeführt (9.869 Aliase); von 11.304 Gruppen mit mehreren IDs bleiben 1.959
+getrennt (707 Teilgruppen mit 2.227 IDs, 1.252 Gruppen ohne passendes Paar mit 2.549 IDs).
+
+Im Datenpaket rechnet alles, was Häuser bildet oder zählt, mit `haus_id` (Punkte, Scherben, Kurzindex, Suche,
+Themen, Ebenen, Kennzahlen). Ein Haus mit mehreren Buchschreibungen nennt alle in `historisch`
+(„Alfredstr. 48 / Alfredstraße 48“, häufigste zuerst, ein gemeinsamer Vorort einmal am Ende); jeder seiner Einträge
+trägt in der Hausscherbe seine eigene Schreibung (`schreibung`), die Hausansicht zeigt sie als „Adresse laut
+Adressbuch“. Im Straßenindex (1936) steht das Haus unter jeder seiner Schreibungen. Alte Links bleiben gültig:
+`haus/<xx>.json` der alten ID enthält einen Alias `"<alte adress_id>": "<haus_id>"` (String statt Eintragsliste);
+`Lader.hausId()` (`site/js/daten.js`) löst ihn beim Öffnen eines Hauses auf, `startseite_beispiele` ebenso.
+
+**Spätere Handentscheidungen** (die 1.959 getrennt gebliebenen Gruppen): eine Datei
+`kuratierung/haus_zusammenfuehrung.csv` (vorgeschlagen: `adress_id, haus_id, entscheidung, beleg, bearbeiter,
+datum`; `beleg` = Faksimileseite) würde in `pipeline/06_karte_export.py` direkt nach `haus_zuordnung(...)`
+eingelesen und überschriebe dort die Zeilen der genannten Adress-IDs (Regel `hand`), bevor die Zuordnung
+geschrieben und an `schreibe_paket` übergeben wird. Die Datei gibt es noch nicht.
+
 ### `site/daten/` — Struktur
 
 | Pfad | Inhalt |
 |---|---|
-| `adressen.pmtiles` | Ein Punkt je verorteter Adresse (Stufe `haus`/`strasse`, inkl. `stadtplan`), gekachelt mit tippecanoe |
-| `haus/<xx>.json` | Einträge je Adress-ID, nach den ersten zwei Hex-Zeichen der ID gehasht (256 Dateien) |
+| `adressen.pmtiles` | Ein Punkt je verortetem Haus (`haus_id`, Stufe `haus`/`strasse`, inkl. `stadtplan`), gekachelt mit tippecanoe |
+| `haus/<xx>.json` | Einträge je Haus-ID, nach den ersten zwei Hex-Zeichen der ID gehasht (256 Dateien); Einträge zusammengeführter Häuser mit `schreibung`; dazu Aliase alte Adress-ID → Haus-ID (String, B37) |
 | `adressen/<xx>.json` | Punkteigenschaften je Adress-ID, gleiches Schema wie `haus/<xx>.json`-Schlüssel; unabhängig vom Kachel-Viewport für Export, Liste und Hausansicht |
 | `adressen_kurz/<x>.json` | Kurzindex je erstem Zeichen der Adress-ID: `[lon, lat, stufe, stadtteil, strasse_heute, hausnr, historisch]` — für Trefferlisten und Einpassen ohne Kachelabfrage (Spec 2026-09-29-eigentuemer-vergleich) |
 | `suche/namen/<ab>.json`, `suche/firmen/<ab>.json` | Personen bzw. Firmen nach den ersten zwei Schlüsselzeichen (Schlüsselfaltung: Kleinschreibung, ä/ö/ü/ß transkribiert, Satzzeichen entfernt) |
@@ -317,7 +357,7 @@ einmalig installieren: `python3 -m playwright install chromium` (Paket über `pi
 | `thema` | Aktives Thema (`site/daten/themen/<id>.json`) | keins |
 | `eigentuemer` | Filter auf einen kanonischen Eigentümer (Suche im Thema Besitz) | keiner |
 | `ohdab` | Filter auf eine OhdAB-Normbezeichnung (Suche im Thema Berufe); schließt sich mit `beruf` und `eigentuemer` aus | keiner |
-| `id` | Adress-ID (öffnet die Hausansicht) oder Eintrags-ID (öffnet die Hausansicht und hebt den Eintrag hervor) | keine |
+| `id` | Haus-ID (öffnet die Hausansicht) oder `Haus-ID.Eintrags-ID` (hebt den Eintrag hervor); auch die alte Adress-ID einer Schreibung führt per Alias zum Haus (B37) | keine |
 | `karte` | Grundkartenstil: `positron` oder `liberty` | `positron` |
 | `plan` | Stadtplan-1935-Ebene ein-/ausblenden: `0` oder `1` — nur nach Freigabe wirksam (siehe unten) | `0` |
 | `zechen` | Zechen-Ebene ein-/ausblenden: `0` oder `1` | `0` |
@@ -596,7 +636,8 @@ seit 2026-09-27 ohne die handgeprüft-unbestimmten, damit die drei Stellung-Ante
 `strassen_mit_linie` (Zahl) und `stadtteil_polygon` (Prozentanteil der verorteten Adressen mit Polygontreffer,
 s. o.). Stand 2026-09-25 (Lauf nach der ersten Handprüfungsrunde): `stellung_geprueft: 73.0` (nach der Korrektur 71,2),
 `stellung_vorschlag: 6.2`, `stellung_unbestimmt: 22.6`, `gewerbe_geprueft: 68.1`, `gewerbe_entschieden: 20.2`,
-`gewerbe_vorschlag: 11.7`, `besitz_geprueft: 7546` (nach den Hausnummernspannen und der Regel vom 26.9. 64439), `stadtteil_polygon: 100.0`, `adressen: 70316`. Diese Werte
+`gewerbe_vorschlag: 11.7`, `besitz_geprueft: 7546` (nach den Hausnummernspannen und der Regel vom 26.9. 64439), `stadtteil_polygon: 100.0`, `adressen: 70316`
+(seit der Hauskennung, B37, 2026-12-02: `adressen` = Häuser, 60447; `besitz_geprueft` 55081). Diese Werte
 ändern sich mit jeder weiteren Handprüfungsrunde beim nächsten Lauf von `pipeline/06_karte_export.py`.
 
 Seit 2026-09-28 Bergbau (Kapitel 4): `bergbau_n` (verortete Teil-I-Einträge mit Bergbau-Norm), `bergbau_belegschaft_n`,
