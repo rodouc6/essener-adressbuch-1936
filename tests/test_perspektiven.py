@@ -1,6 +1,6 @@
 import json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from pipeline.lib.perspektiven import kapitel_index, lade_kapitel, pruefe_kapitel
+from pipeline.lib.perspektiven import fuelle_themenfarben, kapitel_index, lade_kapitel, pruefe_kapitel, pruefe_themenfarben, themen_farben
 
 GUT = {"id": "wohneigentum", "reihenfolge": 1, "titel": "Wohneigentum 1936", "untertitel": "privat, industriell, genossenschaftlich, städtisch, kirchlich",
        "freigegeben": False, "einleitung": "Lorem ipsum.", "quellen": ["Teil II"], "grenzen": "Geprüft sind {besitz_geprueft} Adressen.",
@@ -34,8 +34,58 @@ def test_lade_und_index(tmp_path):
 
 def test_echte_kapitel_sind_gueltig():
     W = pathlib.Path(__file__).resolve().parents[1]
+    farben = themen_farben(W / "kuratierung" / "themen")
     for k in lade_kapitel(W / "kuratierung" / "perspektiven"):
         assert pruefe_kapitel(k) == [], k["id"]
+        assert pruefe_themenfarben(k, farben) == [], k["id"]
+
+
+def test_themenfarben_kommen_aus_den_kartenthemen():
+    """Dieselbe Klasse hat auf Karte und Schlaglichtern dieselbe Farbe: Gruppen aus Themenklassen tragen die
+    Farbe der Themendatei (Nachtrag zu B18/B31)."""
+    W = pathlib.Path(__file__).resolve().parents[1]
+    farben = themen_farben(W / "kuratierung" / "themen")
+    assert set(farben) == {"stellung", "besitz", "bergbau"}
+    gesehen = 0
+    for k in lade_kapitel(W / "kuratierung" / "perspektiven"):
+        for s in k["schritte"]:
+            a = s["ansicht"]
+            for g in a.get("gruppen") if isinstance(a.get("gruppen"), list) else []:
+                if a["daten"] in farben and len(g["aus"]) == 1 and g["aus"][0] in farben[a["daten"]]:
+                    assert g["farbe"] == farben[a["daten"]][g["aus"][0]], (k["id"], s["id"], g["name"])
+                    gesehen += 1
+    assert gesehen >= 20
+    kaufleute = next(g for k in lade_kapitel(W / "kuratierung" / "perspektiven") if k["id"] == "stellung"
+                     for g in k["schritte"][0]["ansicht"]["gruppen"] if g["aus"] == ["kaufleute"])
+    assert kaufleute["farbe"] == farben["stellung"]["kaufleute"] == "#111827"
+
+
+def test_fuelle_und_pruefe_themenfarben():
+    farben = {"besitz": {"privatperson": "#d97706", "sonstige": "#6b7280", "gemischt": "#ffffff"}}
+    k = json.loads(json.dumps(GUT))
+    a = k["schritte"][0]["ansicht"]
+    a["gruppen"] = [{"name": "Privat", "aus": ["privatperson"]}, {"name": "Sonstige", "aus": ["sonstige", "gemischt"]},
+                    {"name": "übrige", "aus": ["privatperson", "sonstige"], "farbe": "#c8c8c8"}, {"name": "Firma X", "aus": ["firma_x"]}]
+    fuelle_themenfarben(k, farben)
+    assert [g.get("farbe") for g in a["gruppen"]] == ["#d97706", "#6b7280", "#c8c8c8", None]   # Leitklasse; Zusammenfassung bleibt
+    assert any("unvollständig" in x for x in pruefe_kapitel(k))       # Gruppe ohne Themenklasse braucht eigene Farbe
+    assert pruefe_themenfarben(k, farben) == []
+    a["gruppen"][0]["farbe"] = "#E69F00"
+    f = pruefe_themenfarben(k, farben)
+    assert len(f) == 1 and "Privat" in f[0] and "#d97706" in f[0]
+    a["gruppen"][0]["farbe"] = "#D97706"                               # Groß-/Kleinschreibung zählt nicht
+    assert pruefe_themenfarben(k, farben) == []
+
+
+def test_lade_kapitel_setzt_farben_auch_in_wie(tmp_path):
+    (tmp_path / "themen").mkdir(); (tmp_path / "perspektiven").mkdir()
+    (tmp_path / "themen" / "besitz.json").write_text(json.dumps({"id": "besitz", "farbe": {"art": "kategorien", "feld": "besitz", "werte": {"privatperson": "#D97706"}}}), encoding="utf-8")
+    k = json.loads(json.dumps(GUT))
+    k["schritte"][0]["ansicht"]["gruppen"] = [{"name": "Privat", "aus": ["privatperson"]}]
+    k["schritte"].append({"id": "b", "text": "", "beschreibung": "", "hervorheben": [], "ansicht": dict(k["schritte"][0]["ansicht"], gruppen="wie:anteile")})
+    (tmp_path / "perspektiven" / "k.json").write_text(json.dumps(k), encoding="utf-8")
+    geladen = lade_kapitel(tmp_path / "perspektiven")[0]                  # Nachbarordner themen/
+    assert [s["ansicht"]["gruppen"][0]["farbe"] for s in geladen["schritte"]] == ["#d97706", "#d97706"]
 
 
 def test_gruppen_wie_wird_aufgeloest(tmp_path):

@@ -155,8 +155,56 @@ def _loese_gruppen_auf(k: dict) -> dict:
     return k
 
 
-def lade_kapitel(ordner: Path | str) -> list[dict]:
-    ks = [_loese_gruppen_auf(json.loads(p.read_text(encoding="utf-8"))) for p in sorted(Path(ordner).glob("*.json"))]
+def themen_farben(ordner: Path | str | None) -> dict[str, dict[str, str]]:
+    """Klassenfarben der Kartenthemen (kuratierung/themen/*.json), je Datenkern der Perspektiven: Ein Thema mit
+    `farbe.art == "kategorien"` liefert seine Farben für den Datenkern, der wie sein Farbfeld heißt
+    (berufe → stellung, besitz → besitz, bergbau → bergbau). Eine Quelle für Karte und Schlaglichter."""
+    if ordner is None or not Path(ordner).is_dir():
+        return {}
+    out: dict[str, dict[str, str]] = {}
+    for p in sorted(Path(ordner).glob("*.json")):
+        f = json.loads(p.read_text(encoding="utf-8")).get("farbe") or {}
+        if f.get("art") == "kategorien" and f.get("feld") in DATEN:
+            out[f["feld"]] = {k: str(v).lower() for k, v in (f.get("werte") or {}).items()}
+    return out
+
+
+def fuelle_themenfarben(k: dict, farben: dict[str, dict[str, str]]) -> dict:
+    """Gruppen ohne `farbe` in einer Ansicht mit Themen-Datenkern bekommen die Kartenfarbe ihrer ersten Klasse
+    (`aus[0]`). Gruppen mit eigener Farbe (Zusammenfassungen wie „Bürgertum“, „übrige“) bleiben, wie sie sind."""
+    for s in k.get("schritte", []):
+        a = s.get("ansicht") or {}
+        werte = farben.get(a.get("daten")) or {}
+        if not werte or not isinstance(a.get("gruppen"), list):
+            continue
+        for g in a["gruppen"]:
+            aus = g.get("aus") if isinstance(g, dict) else None
+            if isinstance(aus, list) and aus and not g.get("farbe") and aus[0] in werte:
+                g["farbe"] = werte[aus[0]]
+    return k
+
+
+def pruefe_themenfarben(k: dict, farben: dict[str, dict[str, str]]) -> list[str]:
+    """Eine Gruppe aus genau einer Themenklasse muss die Kartenfarbe dieser Klasse tragen — sonst hätte dieselbe
+    Klasse auf Karte und Schlaglichtern zwei Farben. Abhilfe: `farbe` weglassen, die Kartenfarbe wird eingesetzt."""
+    f = []
+    for s in k.get("schritte", []):
+        a = s.get("ansicht") or {}
+        werte = farben.get(a.get("daten")) or {}
+        for g in a.get("gruppen") if isinstance(a.get("gruppen"), list) else []:
+            aus = g.get("aus") if isinstance(g, dict) else None
+            if isinstance(aus, list) and len(aus) == 1 and aus[0] in werte and g.get("farbe") and str(g["farbe"]).lower() != werte[aus[0]]:
+                f.append(f"Kapitel {k.get('id')!r}, Schritt {s.get('id')!r}: Gruppe {g.get('name')!r} hat {g['farbe']}, "
+                         f"die Karte färbt {aus[0]!r} mit {werte[aus[0]]} (farbe weglassen)")
+    return f
+
+
+def lade_kapitel(ordner: Path | str, themen: Path | str | None = None) -> list[dict]:
+    """Lädt die Kapitel, löst `wie:` auf und setzt fehlende Gruppenfarben aus den Kartenthemen ein. `themen`:
+    Ordner der Themendateien; ohne Angabe der Nachbarordner `themen` (kuratierung/themen), falls vorhanden."""
+    farben = themen_farben(themen if themen is not None else Path(ordner).parent / "themen")
+    ks = [fuelle_themenfarben(_loese_gruppen_auf(json.loads(p.read_text(encoding="utf-8"))), farben)
+          for p in sorted(Path(ordner).glob("*.json"))]
     return sorted(ks, key=lambda k: (k.get("reihenfolge", 999), k.get("id", "")))
 
 

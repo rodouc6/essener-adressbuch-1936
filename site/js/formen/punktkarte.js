@@ -4,6 +4,7 @@
 // Haus im Zechenbesitz, Farbe nach Gesellschaft). `zeige` baut das SVG, `aktualisiere` verschiebt die vorhandenen
 // Kreise — die CSS-Transition macht daraus den fließenden Übergang. Rein, ohne DOM (node:test).
 import { esc, formatZahl, GRAU, leer, svgKopf } from "./skalen.js";
+import { hell, KONTUR_DUNKEL } from "../kontur.js";
 
 const COS = Math.cos((51.45 * Math.PI) / 180);
 const K_MAP = 0.62;            // Radius auf der Karte relativ zur Packung
@@ -144,7 +145,9 @@ export function berechne(ansicht, daten, optionen = {}) {
   return { breite, hoehe, kreise, karten, titel, legende, zahlen, zustand };
 }
 
-const kreisHtml = (k) => `<circle class="einheit p${k.gedimmt ? " gedimmt" : ""}" data-id="${esc(k.id)}" data-gruppe="${esc(k.gruppe)}" data-zeile="${esc(k.zeile)}" style="transform: translate(${k.x.toFixed(1)}px, ${k.y.toFixed(1)}px)" r="${k.r.toFixed(2)}" fill="${k.ring ? "none" : esc(k.farbe)}"${k.ring ? ` stroke="${esc(k.farbe)}" stroke-width="1.2"` : ""}><title>${esc(k.zeile)}</title></circle>`;
+// Helle Füllfarben (Aufsicht #60a5fa, Gelb, Grau) bekommen wie auf der Karte einen dünnen dunklen Rand (B18, kontur.js).
+const randHtml = (k) => k.ring ? ` stroke="${esc(k.farbe)}" stroke-width="1.2"` : hell(k.farbe) ? ` stroke="${KONTUR_DUNKEL}" stroke-width="0.5"` : "";
+const kreisHtml = (k) => `<circle class="einheit p${k.gedimmt ? " gedimmt" : ""}" data-id="${esc(k.id)}" data-gruppe="${esc(k.gruppe)}" data-zeile="${esc(k.zeile)}" style="transform: translate(${k.x.toFixed(1)}px, ${k.y.toFixed(1)}px)" r="${k.r.toFixed(2)}" fill="${k.ring ? "none" : esc(k.farbe)}"${randHtml(k)}><title>${esc(k.zeile)}</title></circle>`;
 
 export function zeige(ansicht, daten, optionen = {}) {
   if (!daten || !daten.punkte || !Array.isArray(daten.punkte.gruppen)) return leer("Kapiteldaten des Bergbau-Kapitels fehlen");

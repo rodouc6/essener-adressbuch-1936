@@ -96,7 +96,7 @@ test("bergbau als Datenkern: Präfix, Standardgruppen, punktkarte als Form", () 
   assert.deepEqual(PUNKTE_ZUSTAENDE, ["gesammelt", "karten", "haeuser"]);
   const g = standardGruppen("bergbau");
   assert.deepEqual(g.map((x) => x.aus[0]), ["belegschaft", "aufsicht", "leitung", "invaliden"]);
-  assert.equal(g[2].name, "Leitung und Beamte"); assert.equal(g[3].farbe, "#15803d");
+  assert.equal(g[2].name, "Leitung und Beamte"); assert.equal(g[3].farbe, "#047857");
   assert.equal(BERGBAU.belegschaft[1], "#c2410c");
   const e = { n_I: 10, n_bb_belegschaft: 4, n_bb_aufsicht: 1, n_gr_ungeprueft: 2 };
   const k = kennzahlen(e, normalisiere({ daten: "bergbau", ebene: "hex", gruppen: g, bezug: "Belegschaft", min_n: 0 }));
@@ -111,4 +111,17 @@ test("punkte nur bei punktkarte; hervor auf Gruppennamen gefiltert; unbekannter 
   assert.deepEqual(normalisiere({ daten: "bergbau", form: "punktkarte", gruppen: g }).punkte, { zustand: "gesammelt", hervor: [] });
   assert.equal(normalisiere({ daten: "bergbau", form: "balken", gruppen: g, punkte: { zustand: "karten" } }).punkte, null);
   assert.deepEqual(dekodiere(kodiere(a)), a);      // Rundreise erhält punkte
+});
+
+import { readFileSync } from "node:fs";
+import { BESITZ, STELLUNG } from "../js/ansicht.js";
+
+// Eine Klasse, eine Farbe: die Standardgruppen nehmen dieselben Farben wie die Karte (kuratierung/themen).
+test("Klassenfarben der Standardgruppen = Farben der Kartenthemen", () => {
+  const thema = (id) => JSON.parse(readFileSync(new URL(`../../kuratierung/themen/${id}.json`, import.meta.url), "utf8")).farbe.werte;
+  for (const [tabelle, id] of [[STELLUNG, "berufe"], [BESITZ, "besitz"], [BERGBAU, "bergbau"]]) {
+    const werte = thema(id);
+    for (const [k, [, farbe]] of Object.entries(tabelle)) assert.equal(farbe.toLowerCase(), werte[k].toLowerCase(), `${id}: ${k}`);
+  }
+  assert.equal(STELLUNG.kaufleute[1], "#111827");
 });

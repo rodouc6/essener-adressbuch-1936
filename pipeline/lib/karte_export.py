@@ -19,7 +19,8 @@ from pipeline.lib.gewerbe import gewerbe_quelle, betriebsschluessel, gewerbe_exp
 from pipeline.lib.gruppen import fehlende_bezeichnungen, hauptgruppe, lade_hauptgruppen
 from pipeline.lib.layout import beeswarm, packe_gruppen, packe_kreise, radius
 from pipeline.lib.merkmale import Regel, merkmale_fuer
-from pipeline.lib.perspektiven import kapitel_index, lade_kapitel, pruefe_datenbasis_bezug, pruefe_kapitel, pruefe_kennzahlen_bezug, pruefe_punkte_bezug
+from pipeline.lib.perspektiven import (kapitel_index, lade_kapitel, pruefe_datenbasis_bezug, pruefe_kapitel, pruefe_kennzahlen_bezug,
+                                      pruefe_punkte_bezug, pruefe_themenfarben, themen_farben)
 from pipeline.lib.stadtteile import Stadtteile
 from pipeline.lib.stellung import STELLUNGEN, UNBESTIMMT
 from pipeline.lib.stufen import ADRESSSCHLUESSEL
@@ -1290,9 +1291,12 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
     kennzahlen["strassen_mit_linie"] = len(sf)
     _json(ausgabe / "kennzahlen.json", kennzahlen)
     if perspektiven is not None:
-        ks = lade_kapitel(perspektiven)
+        # Gruppenfarben der Themenklassen kommen aus den Kartenthemen (eine Quelle für Karte und Schlaglichter).
+        farben = themen_farben(themen if themen is not None else Path(perspektiven).parent / "themen")
+        ks = lade_kapitel(perspektiven, themen)
         for k in ks:
-            fehler = pruefe_kapitel(k) + pruefe_kennzahlen_bezug(k, kennzahlen) + pruefe_punkte_bezug(k, punkte)
+            fehler = (pruefe_kapitel(k) + pruefe_kennzahlen_bezug(k, kennzahlen) + pruefe_punkte_bezug(k, punkte)
+                      + pruefe_themenfarben(k, farben))
             if fehler:
                 raise ValueError("kuratierung/perspektiven: " + "; ".join(fehler))
         fehler = pruefe_datenbasis_bezug(ks)

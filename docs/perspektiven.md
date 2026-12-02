@@ -78,6 +78,18 @@ ersetzt damit die Kurzform. Verweist `wie:` auf eine nicht vorhandene Schritt-`i
 einem `KeyError` ab — das ist bewusst laut, statt eine leere Gruppenliste zu erfinden. `pruefe_kapitel` prüft
 erst nach dieser Auflösung, sieht also nur noch echte Gruppenlisten.
 
+## Farben der Themenklassen kommen von der Karte
+
+Bei `daten` `stellung`, `besitz` und `bergbau` gibt es dieselben Klassen auch als Kartenthema
+(`kuratierung/themen/berufe.json`, `besitz.json`, `bergbau.json`, Farbfeld `farbe.feld` = Datenkern). Damit eine
+Klasse auf Karte und Schlaglichtern dieselbe Farbe hat, lässt eine Gruppe aus Themenklassen `farbe` weg:
+`lade_kapitel` setzt die Kartenfarbe ihrer ersten Klasse (`aus[0]`) ein (`fuelle_themenfarben`), z. B.
+`{"name": "Kaufleute (Stellung unbestimmt)", "aus": ["kaufleute"]}` → `#111827`. Eine Palette ändert man
+deshalb nur in der Themendatei. Eigene Farben tragen nur Zusammenfassungen mehrerer Klassen („Bürgertum“,
+„übrige bestimmte“, „Zechen und Werke“) und Gruppen, die keine Themenklasse sind (Bergbaugesellschaften,
+Branchen). Nennt eine Gruppe aus genau einer Themenklasse doch eine abweichende Farbe, bricht der Export ab
+(`pruefe_themenfarben`).
+
 ## Trichter-Ansicht (`daten: "kennzahlen"`, `form: "trichter"`)
 
 Kapitel 0 „Die Datenbasis“ zeichnet keine Ebenen, sondern Kennzahlen aus `site/daten/kennzahlen.json`.

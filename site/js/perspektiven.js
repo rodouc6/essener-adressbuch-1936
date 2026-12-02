@@ -8,6 +8,7 @@ import { normalisiere } from "./ansicht.js";
 import { filterEinheiten, ladeEbenen, werteJeEinheit } from "./daten_ebenen.js";
 import { esc, formatZahl, nennerText } from "./formen/skalen.js";
 import { faksimileUrl } from "./popup.js";
+import { hell } from "./kontur.js";
 import * as balken from "./formen/balken.js";
 import * as rangliste from "./formen/rangliste.js";
 import * as stadtteilkarte from "./formen/stadtteilkarte.js";
@@ -214,7 +215,8 @@ function legendeHtml(legende) {
   return legende.map((l) => {
     const stil = l.muster === "schraffur" ? `background: repeating-linear-gradient(45deg, ${esc(l.farbe)} 0 3px, #fff 3px 6px)` : `background:${esc(l.farbe)}`;
     // Einträge ohne Farbe (Erklärzeilen der Punktkarte) bekommen kein Farbkästchen.
-    return `<span>${l.farbe ? `<i style="${stil}"></i>` : ""}${esc(l.name)}${l.text && l.text !== l.name ? ` <small>${esc(l.text)}</small>` : ""}</span>`;
+    // Helle Farben mit dunklem Rand wie in der Kartenlegende (B18).
+    return `<span>${l.farbe ? `<i${hell(l.farbe) ? ' class="hell"' : ""} style="${stil}"></i>` : ""}${esc(l.name)}${l.text && l.text !== l.name ? ` <small>${esc(l.text)}</small>` : ""}</span>`;
   }).join("");
 }
 

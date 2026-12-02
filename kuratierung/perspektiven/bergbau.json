@@ -29,29 +29,25 @@
       "name": "Belegschaft",
       "aus": [
        "belegschaft"
-      ],
-      "farbe": "#c2410c"
+      ]
      },
      {
       "name": "Aufsicht",
       "aus": [
        "aufsicht"
-      ],
-      "farbe": "#1d4ed8"
+      ]
      },
      {
       "name": "Leitung und Beamte",
       "aus": [
        "leitung"
-      ],
-      "farbe": "#7c3aed"
+      ]
      },
      {
       "name": "Berginvaliden",
       "aus": [
        "invaliden"
-      ],
-      "farbe": "#15803d"
+      ]
      }
     ],
     "kaufleute": "unbestimmt",

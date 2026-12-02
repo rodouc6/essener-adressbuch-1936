@@ -200,3 +200,11 @@ test("uebergang nimmt eine vorgegebene Abbildung (SVG zentriert im Kästchen, pr
   assert.deepEqual(aufrufe.filter((a) => a[0] === "m")[0], ["m", 8, 0, 0, 8, 100, 0]);
   assert.deepEqual(aufrufe.filter((a) => a[0] === "clear")[0].slice(1), [-12.5, 0, 125, 50]);   // ganzes Canvas in Einheiten
 });
+
+test("helle Füllfarben bekommen wie auf der Karte einen dunklen Rand, dunkle keinen (B18)", () => {
+  const a = normalisiere({ daten: "besitz", ebene: "adresse", form: "punktkarte", min_n: 0, bezug: "Hell",
+    gruppen: [{ name: "Hell", aus: ["gewerkschaft_mathias_stinnes"], farbe: "#60a5fa" }], punkte: { zustand: "haeuser" } });
+  assert.match(zeige(a, DATEN, O).svg, /data-id="a1"[^>]*fill="#60a5fa" stroke="rgba\(17,24,39,\.6\)" stroke-width="0\.5"/);
+  const d = normalisiere({ ...a, gruppen: [{ name: "Hell", aus: ["gewerkschaft_mathias_stinnes"], farbe: "#4c1d95" }] });
+  assert.match(zeige(d, DATEN, O).svg, /data-id="a1"[^>]*fill="#4c1d95"><title>/);
+});
