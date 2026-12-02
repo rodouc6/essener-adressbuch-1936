@@ -269,3 +269,14 @@ test("Popup im Thema Berufe (B35): Stellung hinter dem Beruf, Vorschlag der Auto
   assert.match(popupZeile({ ...e, stellung_quelle: "hand" }, null, true), /, Arbeiter<\/span>/);
   assert.doesNotMatch(popupZeile(e), /Arbeiter|Vorschlag/);
 });
+
+test("popupHtml und hausHtml: Themenklasse als Zeile mit Farbpunkt (B39)", async () => {
+  const { popupHtml, hausHtml, klasseHtml } = await import("../js/popup.js");
+  const eig = { id: "a", stufe: "haus", strasse_heute: "Alfredstraße", hausnr: "48", stadtteil: "Rüttenscheid", historisch: "Alfredstr. 48", n_I: 5, n_II: 0, n_III: 0 };
+  const k = { farbe: "#e69f00", text: "Mehrheit: Arbeiter (3 von 5 Bewohnern mit geprüftem Beruf)" };
+  assert.match(popupHtml(eig, [], false, ["I"], null, false, { klasse: k }), /<div class="themaklasse"><span class="punkt( hell)?" style="background:#e69f00"><\/span> Mehrheit: Arbeiter \(3 von 5 Bewohnern mit geprüftem Beruf\)<\/div>/);
+  assert.doesNotMatch(popupHtml(eig, [], false), /themaklasse/);
+  assert.match(klasseHtml({ farbe: "#ffffff", text: "x" }), /class="punkt hell"/);   // weißer Punkt (gemischt) mit Rand
+  assert.match(hausHtml(eig, [], null, "alle", null, k), /<div class="themaklasse">/);
+  assert.doesNotMatch(hausHtml(eig, []), /themaklasse/);
+});

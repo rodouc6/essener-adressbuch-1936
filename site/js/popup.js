@@ -1,5 +1,6 @@
 import { EBENEN, PRAEZISION, DIGIBIB_WERK, FARBEN } from "./konfig.js";
 import { KATEGORIEN, NIVEAUS, STELLUNGEN } from "./kategorien.js";
+import { hell } from "./kontur.js";
 
 // Statustexte der Berufsangabe (mehrere, durch ";" getrennt, einzeln übersetzt und mit ", " verbunden).
 const STATUS_TEXT = { ruhestand: "Ruhestand", invalide: "Invalide", witwe: "Witwe", gewerbe: "Gewerbebetrieb" };
@@ -128,10 +129,17 @@ function teilHtml(teil, liste, max, hervor, gruppen = null, mitStellung = false)
   return `<div${attr}><h4>${kopf}</h4>${zeilen.join("")}</div>`;
 }
 
+// Themenklasse des Hauses (B39) als Zeile mit Farbpunkt in der Themenfarbe; k = { farbe, text } aus themaklasse.js.
+export function klasseHtml(k) {
+  if (!k) return "";
+  return `<div class="themaklasse"><span class="punkt${hell(k.farbe) ? " hell" : ""}" style="background:${esc(k.farbe)}"></span> ${esc(k.text)}</div>`;
+}
+
 // ebenen: aktive Ebenen der Karte; bei genau 1 oder 2 werden deren Teile hervorgehoben (§3).
 // gruppen: Gruppen des laufenden Vergleichs — deren Einträge tragen die Gruppennummer (B42).
 // mitStellung: Thema Berufe aktiv — Teil-I-Zeilen nennen die Stellung, Vorschläge der Automatik gekennzeichnet (B35).
-export function popupHtml(eig, eintraege, kompakt, ebenen = TEILE, gruppen = null, mitStellung = false) {
+// extra.klasse: Themenklasse des Hauses (B39).
+export function popupHtml(eig, eintraege, kompakt, ebenen = TEILE, gruppen = null, mitStellung = false, extra = {}) {
   const max = kompakt ? 2 : 4;
   const hervor = new Set(ebenen.length >= 1 && ebenen.length <= 2 ? ebenen : []);
   const praez = PRAEZ_KURZ[eig.stufe] ? `<span class="praez-${esc(eig.stufe)}">${PRAEZ_KURZ[eig.stufe]}</span>` : "";
@@ -139,7 +147,7 @@ export function popupHtml(eig, eintraege, kompakt, ebenen = TEILE, gruppen = nul
   const teile = TEILE.map((t) => teilHtml(t, eintraege.filter((e) => e.teil === t), max, hervor.has(t), gruppen, mitStellung)).join("");
   return `<div class="popup-kopf"><b>${esc(heutigeAdresse(eig))}</b>` +
     (eig.strasse_heute ? `<div class="hist">${esc(eig.historisch)} im Adressbuch</div>` : "") +
-    `<div class="kennzeile">${kenn}</div></div>${teile}` +
+    `<div class="kennzeile">${kenn}</div>${klasseHtml(extra.klasse)}</div>${teile}` +
     `<div class="pmehr" data-mehr="1">Haus im Detail ›</div>`;
 }
 
@@ -180,7 +188,8 @@ function eintragHtml(e, faksimile, gruppen = null) {
 // reiter: "alle" oder ein Teil (I/II/III) — zeigt nur dessen Einträge; ein Teil ohne Einträge fällt auf
 // "alle" zurück; "auto" = Teil des ersten Vergleichstreffers, sonst "alle". Die Reiterzeile erscheint nur,
 // wenn das Haus Einträge in mehr als einem Teil hat.
-export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", gruppen = null) {
+// klasse: Themenklasse des Hauses (B39), { farbe, text } oder null.
+export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", gruppen = null, klasse = null) {
   const je = new Map(TEILE.map((t) => [t, eintraege.filter((e) => e.teil === t)]));
   const vorhanden = TEILE.filter((t) => je.get(t).length);
   if (reiter === "auto") { const erster = eintraege.find((e) => gruppeFuerEintrag(e, gruppen)); reiter = erster ? erster.teil : "alle"; }
@@ -193,7 +202,7 @@ export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", grup
     `<h3>${EBENEN[t]} (${je.get(t).length})</h3>${je.get(t).map((e) => eintragHtml(e, faksimile, gruppen)).join("")}`).join("");
   return `<div class="haus-kopf"><h2>${esc(heutigeAdresse(eig))}</h2>` +
     (eig.strasse_heute ? `<div class="hist">historische Adresse: ${esc(eig.historisch)}</div>` : "") +
-    `<div class="praez praez-${esc(eig.stufe)}">${esc(praezisionText(eig.stufe))}</div>` +
+    `<div class="praez praez-${esc(eig.stufe)}">${esc(praezisionText(eig.stufe))}</div>` + klasseHtml(klasse) +
     (eig.nummer_unsicher === "ja" ? `<div class="flag">${FLAGTEXT.nummer_unsicher}</div>` : "") +
     // Besitzklasse aus einer Hausnummernspanne des Adressbuchs (Teil II) („2—84 E. …“) oder von der Teil-II-Zeile
     // eines anderen Adressobjekts derselben Nummer: die Adresse hat keine eigene Teil-II-Zeile, die

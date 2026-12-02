@@ -17,6 +17,7 @@ import { csvAusTreffern, herunterladen } from "./exportcsv.js";
 import { sortiereNachHausnummer, zerlegeAdresse, strassenKandidaten, strassenPool, findeHausnummer } from "./strassenwahl.js";
 import { stufenHoehen } from "./blatt.js";
 import { ladeText, fehlerText, Kartenmeldungen } from "./meldungen.js";
+import { themaKlasse } from "./themaklasse.js";
 
 const lader = new Lader();
 // PLAN_FREIGEGEBEN sperrt die Stadtplan-1935-Ebene hart, auch gegen einen ?plan=1-Link (C1); seit der
@@ -153,6 +154,13 @@ function vergleichWaehlen(s, umschalten) {
   else neu = [...alt, s];
   sidebar.setzeVorschlaege(null);
   setzeZustand({ vergleich: neu, q: "", beruf: "", id: "" }, true);
+}
+
+// Themenklasse des Hauses für Popup und Hausansicht (B39) — nur, solange die Karte Themenfarben zeigt: während einer Suche
+// ruhen sie (alle Häuser grau, B43), dann nennt die Zeile keine Farbe, die man nicht sieht.
+function klasseFuer(eig, eintraege) {
+  if (!themaAktiv || (ergebnis && ergebnis.adressIds && ergebnis.adressIds.length)) return null;
+  return themaKlasse(themaAktiv, eig, eintraege, zustand.klassen);
 }
 
 // Titel des Vergleichsknopfs in Popup und Hausansicht.
@@ -427,7 +435,7 @@ async function oeffneHaus(id, eintragId, push = true) {
     const pos = karte.position(id) || (eig && eig.lon != null && eig.lat != null ? [eig.lon, eig.lat] : null);
     if (pos) karte.fliegeZu(pos, 16, kartenRand("halb"));   // Hausansicht öffnet in „halb“ (B40)
     if (mobil()) karte.schliessePopup();   // am Handy läge das Popup sonst halb hinter dem Blatt über dem Haus
-    sidebar.zeigeHaus(e, eintraege, eintragId, await lader.faksimile(), zustand.ebene, ergebnis && ergebnis.gruppen);
+    sidebar.zeigeHaus(e, eintraege, eintragId, await lader.faksimile(), zustand.ebene, ergebnis && ergebnis.gruppen, eig ? klasseFuer(eig, eintraege) : null);
     sidebar.inhalt.querySelectorAll("[data-schluessel]").forEach((n) => { n.title = knopfTitel(n.dataset.schluessel); });
   } catch (fehler) {
     fehlerHinweis(fehler, "Hausansicht fehlgeschlagen");
@@ -455,7 +463,7 @@ async function klickPunkt(id, lngLat) {
     karte.setzeAuswahl(id);
     // Kompakt (zwei Zeilen je Teil) am Handy und bei wenig Höhe, z. B. Handy quer mit Sidebar (B52).
     karte.zeigePopup(lngLat, popupHtml(eig, eintraege, mobil() || innerHeight < 600, zustand.ebene, ergebnis && ergebnis.gruppen,
-      !!(themaAktiv && themaAktiv.farbe && themaAktiv.farbe.feld === "stellung")));
+      !!(themaAktiv && themaAktiv.farbe && themaAktiv.farbe.feld === "stellung"), { klasse: klasseFuer(eig, eintraege) }));
     // B69: eigener Verlaufseintrag (gleiche URL), damit Browser-Zurück das Popup schließt statt die Seite zu verlassen;
     // ein weiteres Popup ersetzt das alte, ohne neuen Eintrag.
     if (!verlauf()._popup) { history.pushState({ _tiefe: (verlauf()._tiefe || 0) + 1, _popup: true }, "", location.href); popupEintrag = true; }

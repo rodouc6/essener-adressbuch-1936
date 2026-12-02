@@ -253,10 +253,11 @@ export class Sidebar {
   // hervorgehobener Eintrag zieht seinen Teil vor, damit er sichtbar ist.
   // gruppen: Gruppen des laufenden Vergleichs — deren Treffer werden farbig hervorgehoben, der Reiter springt auf
   // den Teil des ersten Treffers, und die Ansicht scrollt dorthin (Sichtprüfung Christos 2026-09-29).
-  zeigeHaus(eig, eintraege, hervorgehoben, faksimile = null, ebenen = [], gruppen = null) {
+  // klasse: Themenklasse des Hauses (B39) für die Kennzeile.
+  zeigeHaus(eig, eintraege, hervorgehoben, faksimile = null, ebenen = [], gruppen = null, klasse = null) {
     const hv = hervorgehoben ? eintraege.find((e) => e.id === hervorgehoben) : null;
     const reiter = hv ? hv.teil : ebenen.length === 1 ? ebenen[0] : "auto";
-    this._haus = { eig, eintraege, faksimile, gruppen };
+    this._haus = { eig, eintraege, faksimile, gruppen, klasse };
     const ziel = this._hausZeichnen(reiter, hervorgehoben);
     // Scrollt die Sidebar als Ganzes (Handy quer, B52), beginnt die Hausansicht oben im Bild statt unter Suchfeld und Themen.
     if (!ziel && getComputedStyle(this.el).overflowY === "auto") this.el.scrollTop = this.inhalt.offsetTop;
@@ -265,8 +266,8 @@ export class Sidebar {
   }
 
   _hausZeichnen(reiter, hervorgehoben = null) {
-    const { eig, eintraege, faksimile, gruppen } = this._haus;
-    this.inhalt.innerHTML = `<button class="zurueck" data-zurueck="1">‹ zurück</button>` + hausHtml(eig, eintraege, faksimile, reiter, gruppen);
+    const { eig, eintraege, faksimile, gruppen, klasse } = this._haus;
+    this.inhalt.innerHTML = `<button class="zurueck" data-zurueck="1">‹ zurück</button>` + hausHtml(eig, eintraege, faksimile, reiter, gruppen, klasse);
     this.inhalt.querySelectorAll("[data-teil]").forEach((b) => b.addEventListener("click", () => { this._hausZeichnen(b.dataset.teil); this.inhalt.scrollTop = 0; }));
     const ziel = hervorgehoben ? this.inhalt.querySelector(`#e-${CSS.escape(hervorgehoben)}`) : this.inhalt.querySelector(".eintrag.hervor");
     if (ziel) { ziel.classList.add("hervor"); ziel.scrollIntoView({ block: "center" }); }
