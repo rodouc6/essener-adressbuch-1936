@@ -9,6 +9,7 @@ import { STANDARD } from "./zustand.js";
 import { baumHtml, kopfHtml } from "./themenbaum.js";
 import { LUECKE_KURZ, lueckeHinweisHtml } from "./luecke.js";
 import { naechsteStufe, stufeFuerTaste, stufeNachZug, stufenHoehen, griffBeschriftung } from "./blatt.js";
+import { trefferSatz, wahlSatz } from "./meldungen.js";
 const BUCHTEIL_TITEL = {
   I: "Teil I des Adressbuchs (Einwohner) auf der Karte ein- oder ausblenden; ein Teil bleibt immer an",
   II: "Teil II des Adressbuchs (Häuser und Eigentümer) auf der Karte ein- oder ausblenden; ein Teil bleibt immer an",
@@ -160,11 +161,13 @@ export class Sidebar {
       `<button type="button" data-stadtteil-aus="1">Filter aufheben</button></div>`;
   }
 
-  // Ladehinweis an Stelle des Inhalts (B32, B63): sofort sichtbar und als Status vorgelesen, bis der neue Inhalt steht —
-  // statt den alten Inhalt (etwa den Starttext) während des Ladens stehen zu lassen.
+  // Ladehinweis an Stelle des Inhalts (B32, B63): sofort sichtbar, bis der neue Inhalt steht — statt den alten Inhalt (etwa den
+  // Starttext) während des Ladens stehen zu lassen. Vorgelesen über die eine Statusregion (B61), nicht als eigene Live-Region.
   zeigeLaden(text) {
-    this.inhalt.innerHTML = `<div class="hinweis laden" role="status">${esc(text)}</div>`;
+    this.inhalt.innerHTML = `<div class="hinweis laden">${esc(text)}</div>`;
+    this._ansage(text);
   }
+  _ansage(text, opt) { if (this.a.onAnsage) this.a.onAnsage(text, opt); }
 
   // Filterstand für den Themenbaum (B30): dessen Zahlen sind stadtweit, bei aktivem Filter sagt er das.
   _setzeFilterStand(z) {
@@ -232,6 +235,9 @@ export class Sidebar {
     this._filterEreignisse(z);
     this._mehrZeilen();
     if (!ergebnis.gruppen && !z.stadtteil && ergebnis.adressIds.length >= 500) this._verteilung(ergebnis, eig);
+    // Satz für die Statusregion (B61); app.js sagt ihn an — nach einer Suche immer, nach bloßem Neuzeichnen nur, wenn er neu ist.
+    return trefferSatz({ n, haeuser: ergebnis.adressIds.length, strasse: ergebnis.strasse, personen: !!ergebnis.personen, q: titel,
+      hinweisHJ: !!ergebnis.hinweisHJ, gruppen: ergebnis.gruppen, filter: ergebnis.filter && ergebnis.filter.text });
   }
 
   // Aktiver Filter über einer Trefferliste (B30): woran sich Zahlen, Liste und CSV halten, die stadtweiten Zahlen daneben und
@@ -272,6 +278,7 @@ export class Sidebar {
       wahl.kand.map((v, i) => `<div class="treffer" data-wahl="${i}"><b>${esc(v.text)}</b><small>${esc(v.untertitel)}</small></div>`).join("") + `</div>`;
     this._filterEreignisse(z);
     this.setzeStufe("halb");
+    return wahlSatz(wahl.kand.length);
   }
 
   _mehrZeilen() {
@@ -377,6 +384,7 @@ export class Sidebar {
   zeigeHinweis(text, dauer = 2000) {
     const el = document.createElement("div"); el.className = "hinweis warn fluechtig"; el.textContent = text;
     this.inhalt.prepend(el);
+    this._ansage(text);   // B61: sichtbar nur 2 s, vorgelesen über die Statusregion
     setTimeout(() => el.remove(), dauer);
   }
 

@@ -102,6 +102,19 @@ const LEERER_STIL = { version: 8, sources: {}, layers: [] };
 // Hintergrund des Ersatzstils (B17), wenn die Grundkarte (OpenFreeMap) nicht lädt: hell und neutral wie Positron.
 const ERSATZ_GRUND = "#f2efe9";
 
+// Beschriftungen der MapLibre-Bedienelemente auf Deutsch (B61): Screenreader lasen „Close popup“, „Zoom in“, „Map“.
+export const KARTE_TEXTE = {
+  "Map.Title": "Kartenfläche (Pfeiltasten verschieben, Plus und Minus zoomen)",
+  "Popup.Close": "Popup schließen",
+  "NavigationControl.ZoomIn": "Vergrößern",
+  "NavigationControl.ZoomOut": "Verkleinern",
+  "NavigationControl.ResetBearing": "Karte nach Norden ausrichten",
+  "GeolocateControl.FindMyLocation": "Eigenen Standort zeigen",
+  "GeolocateControl.LocationNotAvailable": "Standort nicht verfügbar",
+  "AttributionControl.ToggleAttribution": "Quellenangaben ein- oder ausblenden",
+  "AttributionControl.MapFeedback": "Rückmeldung zur Karte",
+};
+
 export class Karte {
   constructor(container, zustand, ereignisse) {
     this.ereignisse = ereignisse;
@@ -126,6 +139,7 @@ export class Karte {
       container, style: LEERER_STIL, center: zustand.c || ESSEN_MITTE, zoom: zustand.z ?? 11,
       minZoom: 9, maxZoom: 18,
       attributionControl: false,
+      locale: KARTE_TEXTE,
     });
     this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     // Standort außerhalb Essens (B22): nicht auf eine leere Karte fliegen, sondern melden. maxBounds würde auch Verschieben

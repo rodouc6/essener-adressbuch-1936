@@ -38,7 +38,9 @@ test("steuerungHtml: beschrifteter Schnellschalter „1935“ mit Zustand, nur b
 });
 
 test("steuerungHtml: Hinweis „Stadtplan 1935 lädt nicht“ am Regler, sichtbar nur bei Ausfall (B26)", () => {
-  assert.match(steuerungHtml({ ...STANDARD, plan: 0.7 }, { offen: true, plan: true }), /<span class="planfehler" role="status" hidden>Stadtplan 1935 lädt nicht \(Server der Stadt Essen\)<\/span>/);
-  assert.match(steuerungHtml({ ...STANDARD, plan: 0.7 }, { offen: true, plan: true, planFehler: true }), /<span class="planfehler" role="status">Stadtplan 1935 lädt nicht/);
+  assert.match(steuerungHtml({ ...STANDARD, plan: 0.7 }, { offen: true, plan: true }), /<span class="planfehler" hidden>Stadtplan 1935 lädt nicht \(Server der Stadt Essen\)<\/span>/);
+  assert.match(steuerungHtml({ ...STANDARD, plan: 0.7 }, { offen: true, plan: true, planFehler: true }), /<span class="planfehler">Stadtplan 1935 lädt nicht/);
+  // B61: keine eigene Live-Region — den Ausfall sagt die Zeile über der Karte an, sonst käme er doppelt
+  assert.doesNotMatch(steuerungHtml({ ...STANDARD, plan: 0.7 }, { offen: true, plan: true, planFehler: true }), /role="status"/);
   assert.doesNotMatch(steuerungHtml(STANDARD, { offen: true, plan: false }), /planfehler/);
 });

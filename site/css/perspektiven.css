@@ -130,8 +130,7 @@
   .schritt { transition: none; }
 }
 
-.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
-  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* .sr-only steht in stil.css (seit B61 auch auf der Kartenseite gebraucht). */
 
 /* Schmale Schirme: die Bühne nimmt die oberen 75 % des Bildschirms (lange Ranglisten und die
    Stadtteilkarte brauchen die Höhe), die Karten laufen darunter herein und über den unteren Teil. */

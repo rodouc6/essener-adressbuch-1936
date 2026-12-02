@@ -8,8 +8,10 @@
 <link rel="stylesheet" href="css/stil.css">
 </head>
 <body class="kartenseite">
-<div class="kartenkopf"><a class="logo" href="index.html">Essen 1936</a><nav class="kartennav" aria-label="Seiten"><a href="ueber.html">Über das Projekt</a><a href="schlaglichter.html" class="nav-schlaglichter">Schlaglichter</a></nav></div>
-<aside id="sidebar" class="sidebar" data-stufe="halb" aria-label="Suche und Ergebnisse">
+<header class="kartenkopf"><a class="logo" href="index.html">Essen 1936</a><nav class="kartennav" aria-label="Seiten"><a href="ueber.html">Über das Projekt</a><a href="schlaglichter.html" class="nav-schlaglichter">Schlaglichter</a></nav></header>
+<!-- Seitenleiste als Hauptbereich mit unsichtbarer Überschrift (B61): Suche und Ergebnisse sind der Inhalt, die Karte ihre Darstellung. -->
+<main id="sidebar" class="sidebar" data-stufe="halb" aria-label="Suche und Ergebnisse">
+  <h1 class="sr-only">Essen 1936 – Karte</h1>
   <button type="button" class="griff" id="griff" aria-expanded="true" aria-label="Ergebnisblatt halb offen – antippen zum ganzen Öffnen"></button>
   <div id="themenkopf" hidden></div>
   <div id="ansichtkopf" hidden></div>
@@ -21,16 +23,18 @@
   <div class="pills" id="pills" role="group" aria-labelledby="buchteile-titel"></div>
   <div class="themenliste" id="themenliste" hidden></div>
   <!-- Ladehinweis bis zum ersten Zeichnen der Seitenleiste (B63); bei geteiltem Haus-Link (id=) setzt das Skript unten den Text. -->
-  <div id="inhalt" class="inhalt"><div class="hinweis laden" role="status">Karte und Adressbuch werden geladen …</div></div>
-</aside>
+  <div id="inhalt" class="inhalt"><div class="hinweis laden">Karte und Adressbuch werden geladen …</div></div>
+  <!-- Statusmeldungen für Screenreader (B61): Trefferzahl, Laden, Themenwechsel, Hinweise und Fehler der Seitenleiste; js/meldungen.js (Ansage). -->
+  <div id="ansage" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+</main>
 <script>/* Startstufe des Blatts vor dem ersten Zeichnen (B58); gleiche Regel wie startStufe() in js/zustand.js, Bedingung = BLATT_MEDIA in js/konfig.js. */
 (function () { var p = new URLSearchParams(location.search), s = document.getElementById("sidebar");
   if (matchMedia("(max-width: 699px) and (orientation: portrait), (max-width: 559px)").matches) s.dataset.stufe = ["q", "thema", "beruf", "vergleich", "eigentuemer", "ohdab", "id", "stadtteil", "ansicht"].some(function (k) { return p.get(k); }) ? "halb" : "griff";
   if (p.get("id")) s.querySelector("#inhalt .laden").textContent = "Haus wird geladen …"; })();</script>
-<div id="karte" class="karte"></div>
+<div id="karte" class="karte" role="region" aria-label="Karte"></div>
 <div id="steuerung" class="steuerung"></div>
-<div id="legende" class="legende"></div>
-<div class="vermerk" id="vermerk"></div>
+<div id="legende" class="legende" role="region" aria-label="Legende"></div>
+<div class="vermerk" id="vermerk" role="contentinfo"></div>
 <div id="kartenmeldungen" class="kartenmeldungen" role="status" aria-live="polite" hidden></div>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/pmtiles.js"></script>

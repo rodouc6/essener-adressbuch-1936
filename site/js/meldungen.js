@@ -35,6 +35,41 @@ export function fehlerText(quelle, kontext = {}) {
   return "";
 }
 
+// ---- Statusmeldungen für Screenreader (B61) ----
+// Eine Live-Region (#ansage in karte.html, unsichtbar) für alles, was die Seitenleiste meldet: Laden, Trefferzahl, Themenwechsel,
+// kurze Hinweise und Fehler. Die Zeilen über der Karte (Kartenmeldungen, unten) bleiben eine eigene Region: sie melden
+// Ausfälle der Kartenquellen, die hier nicht noch einmal angesagt werden.
+
+// Satz nach einer Suche. e = { n, haeuser, strasse (null | { zeilen }), personen (bool), q, hinweisHJ, gruppen ([{ name }]), filter }.
+export function trefferSatz(e) {
+  const zahl = (n, eins, viele) => `${n} ${Number(n) === 1 ? eins : viele}`;
+  let satz;
+  if (e.strasse) satz = zahl(e.haeuser, "Haus", "Häuser") + (e.strasse.zeilen != null ? ` mit ${zahl(e.strasse.zeilen, "Eintrag", "Einträgen")}` : "");
+  else if (e.personen && !e.n) satz = e.hinweisHJ ? "Keine Treffer. Einwohner mit H, I und J fehlen in der Transkription" : `Keine Personen zu „${e.q}“ gefunden`;
+  else satz = `${e.n} Treffer in ${zahl(e.haeuser, "Haus", "Häusern")}`;
+  const g = e.gruppen || [];
+  const vorn = g.length === 1 ? `${g[0].name}: ` : g.length > 1 ? `Vergleich von ${g.length} Gruppen: ` : "";
+  return `${vorn}${satz}.${e.filter ? ` Filter: ${String(e.filter).replace(/ · /g, ", ")}.` : ""}`;
+}
+
+// Satz zu einer Auswahl mehrerer Straßen (B10) bzw. Häuser (B03).
+export function wahlSatz(n) { return `${n} ${n === 1 ? "Straße" : "Straßen"} zur Auswahl.`; }
+
+export class Ansage {
+  constructor(el, warte = 60) { this.el = el; this.warte = warte; this.letzte = {}; this._zeit = null; }
+  // art: Sorte des Satzes ("treffer", "thema" …). nurNeu: nichts sagen, wenn zuletzt derselbe Satz dieser Sorte kam — etwa wenn
+  // die Liste nach einem Buchteil-Schalter oder Themenwechsel mit denselben Zahlen neu gezeichnet wird.
+  sage(text, { nurNeu = false, art = "" } = {}) {
+    const t = String(text || "").trim();
+    if (!t || !this.el || (nurNeu && t === this.letzte[art])) return;
+    this.letzte[art] = t;
+    // Erst leeren, dann setzen: derselbe Satz zweimal hintereinander (gleiche Zahl nach neuer Suche) wird sonst nicht angesagt.
+    this.el.textContent = "";
+    clearTimeout(this._zeit);
+    this._zeit = setTimeout(() => { this.el.textContent = t; }, this.warte);
+  }
+}
+
 // Zeilen über der Karte: je Schlüssel höchstens eine. art "laden" verschwindet von selbst (entferne), art "fehler" bleibt, bis
 // sie weggeklickt wird; ein weggeklickter Fehler erscheint auf dieser Seite nicht noch einmal („je Quelle einmal“, B26).
 export class Kartenmeldungen {

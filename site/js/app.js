@@ -17,7 +17,7 @@ import { csvAusTreffern, herunterladen, dateiname, TRENNER, ID_PRAEFIX } from ".
 import { gefiltert, PRAEZ_TEXT } from "./trefferfilter.js";
 import { sortiereNachHausnummer, zerlegeAdresse, strassenKandidaten, strassenPool, findeHausnummer } from "./strassenwahl.js";
 import { stufenHoehen } from "./blatt.js";
-import { ladeText, fehlerText, Kartenmeldungen } from "./meldungen.js";
+import { ladeText, fehlerText, Kartenmeldungen, Ansage } from "./meldungen.js";
 import { themaKlasse } from "./themaklasse.js";
 
 const lader = new Lader();
@@ -76,11 +76,19 @@ function freieFlaeche() {
     unten: sichtbar(".maplibregl-ctrl-bottom-right .maplibregl-ctrl, .maplibregl-ctrl-bottom-left .maplibregl-ctrl, #legende") } };
 }
 
-// Kurzer Hinweis über der Karte (B22), verschwindet nach 6 s; role=status, damit Screenreader ihn vorlesen.
+// Statusregion für Screenreader (B61). Fehlt das Element (altes karte.html aus dem Browser-Cache), wird es angelegt.
+const ansage = new Ansage(document.getElementById("ansage") || (() => {
+  const el = Object.assign(document.createElement("div"), { id: "ansage", className: "sr-only" });
+  el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); el.setAttribute("aria-atomic", "true");
+  return document.body.appendChild(el);
+})());
+
+// Kurzer Hinweis über der Karte (B22), verschwindet nach 6 s; vorgelesen über die Statusregion (B61).
 function zeigeKartenhinweis(text) {
   let el = document.getElementById("kartenhinweis");
-  if (!el) { el = Object.assign(document.createElement("div"), { id: "kartenhinweis", className: "kartenhinweis" }); el.setAttribute("role", "status"); document.body.appendChild(el); }
+  if (!el) { el = Object.assign(document.createElement("div"), { id: "kartenhinweis", className: "kartenhinweis" }); document.body.appendChild(el); }
   el.textContent = text; el.hidden = false;
+  ansage.sage(text);
   clearTimeout(el._zeit); el._zeit = setTimeout(() => { el.hidden = true; }, 6000);
 }
 
@@ -105,7 +113,9 @@ function themaLaden(an) {
 // Zeigt einen kurzen Hinweis statt einer hängenden UI, wenn ein Ladepfad scheitert (Task 9-Review).
 function fehlerHinweis(fehler, kontext) {
   console.error(kontext, fehler);
-  document.getElementById("inhalt").innerHTML = `<div class="hinweis warn">Daten konnten nicht geladen werden. Bitte erneut versuchen.</div>`;
+  const text = "Daten konnten nicht geladen werden. Bitte erneut versuchen.";
+  document.getElementById("inhalt").innerHTML = `<div class="hinweis warn">${text}</div>`;
+  ansage.sage(text);   // B61
 }
 
 const sidebar = new Sidebar(document.getElementById("sidebar"), lader, {
@@ -120,6 +130,7 @@ const sidebar = new Sidebar(document.getElementById("sidebar"), lader, {
   onVergleich: (s, umschalten) => vergleichWaehlen(s, umschalten),
   onKlassen: (klassen) => setzeZustand({ klassen }, false),
   onStufeVomNutzer: () => { stufeVomNutzer = true; },   // Griff getippt, gezogen oder per Taste (B49, B58)
+  onAnsage: (text, opt) => ansage.sage(text, opt),     // Statusregion (B61)
 });
 // Debughilfe für Sichtprüfungen (Playwright): ?debug=1 legt die Karte auf window.
 const karte = new Karte("karte", zustand, {
@@ -198,7 +209,10 @@ async function setzeZustand(patch, push, nurKarte = false) {
   // Die Karte wendet Filter/Plan/Zechen/Treffer/Auswahl in ebenenAufsetzen() selbst wieder an.
   if (alt.karte !== zustand.karte) { karte.setzeStil(zustand.karte); schreibeKarteSpeicher(zustand.karte); }
   if (alt.stadtteil !== zustand.stadtteil) passeStadtteilEin();   // B23: Karte folgt der Stadtteilwahl
-  if (alt.thema !== zustand.thema) await wendeThemaAn();
+  if (alt.thema !== zustand.thema) {
+    await wendeThemaAn();
+    ansage.sage(themaAktiv ? `Thema „${themaAktiv.titel}“ eingeschaltet.` : "Thema verlassen.", { art: "thema" });   // B61
+  }
   else if ((alt.klassen !== zustand.klassen || alt.vorschlaege !== zustand.vorschlaege) && zustand.thema) {
     // Nur die Schalter: Farbregel neu, Kästchen im Baum nachziehen — kein Neuaufbau von Liste und Themenquelle.
     themaAktiv = await ladeThema(lader, zustand.thema, zustand.klassen, zustand.vorschlaege);
@@ -289,9 +303,10 @@ async function wendeAnsichtAn() {
   }
 }
 
+// Neuzeichnen ohne neue Suche (Filter, Buchteile, Thema): der Statussatz nur, wenn sich die Zahlen geändert haben (B61).
 async function zeigeInhalt() {
-  if (auswahl && auswahl.art === "wahl") sidebar.zeigeStrassenwahl(zustand, auswahl);
-  else if (ergebnis) sidebar.zeigeTreffer(zustand, ergebnis, ergebnis.eig || await eigMap(ergebnis.adressIds), zustand.q);
+  if (auswahl && auswahl.art === "wahl") ansage.sage(sidebar.zeigeStrassenwahl(zustand, auswahl), { art: "treffer", nurNeu: true });
+  else if (ergebnis) ansage.sage(sidebar.zeigeTreffer(zustand, ergebnis, ergebnis.eig || await eigMap(ergebnis.adressIds), zustand.q), { art: "treffer", nurNeu: true });
   else sidebar.zeigeSuche(zustand);
 }
 
@@ -326,7 +341,7 @@ async function sucheAusfuehren(einpassen = true) {
     const koordinaten = new Map([...eig.values()].map((e) => [e.id, [e.lon, e.lat]]));
     sidebar.setzeStufe("halb");
     if (einpassen && ergebnis.adressIds.length) karte.passeEin(ergebnis.adressIds, koordinaten, kartenRand("halb"));
-    sidebar.zeigeTreffer(zustand, ergebnis, eig, zustand.q);
+    ansage.sage(sidebar.zeigeTreffer(zustand, ergebnis, eig, zustand.q), { art: "treffer" });   // B61: nach jeder Suche
     zeichneLegende();
   } catch (fehler) {
     fehlerHinweis(fehler, "Suche fehlgeschlagen");

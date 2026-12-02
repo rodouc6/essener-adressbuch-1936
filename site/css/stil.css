@@ -362,3 +362,7 @@ footer { text-align: center; font-size: 12px; color: var(--grau); padding: 16px;
 
 /* Startseite: Hinweis „im Aufbau“ an einer Kachel */
 .kachel .bau { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: normal; vertical-align: middle; background: rgba(255,255,255,.18); color: #f5f5f5; }
+
+/* Nur für Screenreader (B61): unsichtbar, aber vorgelesen — Überschrift der Kartenseite, Statusregion #ansage. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
