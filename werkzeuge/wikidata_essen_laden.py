@@ -6,7 +6,7 @@ Drei Abfragen an query.wikidata.org (nur lesend, allgemeine Kennung als User-Age
 1. alle Orte innerhalb Essens (P131* Q2066) samt Essen selbst;
 2. Menschen (Q5), geboren 1830–1916, mit Geburts-, Sterbe-, Wohn- oder Wirkungsort (P19, P20, P551, P937) dort;
 3. je 150 Personen: Name, Beschreibung, Lebensjahre, Geburts- und Sterbedatum mit Genauigkeit (11 = Tag, 10 = Monat,
-   9 = Jahr), Geburts- und Sterbeort (P19, P20), GND (P227), Artikel der deutschen Wikipedia, Berufe (P106), Vor- und
+   9 = Jahr; nur Aussagen höchsten Rangs, wikibase:BestRank — sonst greift SAMPLE auch ungenaue Nebenaussagen), Geburts- und Sterbeort (P19, P20), GND (P227), Artikel der deutschen Wikipedia, Berufe (P106), Vor- und
    Nachnamen (P735, P734).
 Behalten werden Personen, die 1936 vermutlich lebten (kein Sterbejahr oder Sterbejahr ab 1936). Wikidata ist eine
 offene Datenbank mit Fehlern und Lücken; ein Treffer ist ein Hinweis, kein Beleg — Grundlage des Abgleichs bleibt der
@@ -63,8 +63,8 @@ def main():
               (SAMPLE(?gd) AS ?geburtsdatum) (SAMPLE(?gp) AS ?geburtsgenau) (SAMPLE(?td) AS ?sterbedatum) (SAMPLE(?tp) AS ?sterbegenau)
               (GROUP_CONCAT(DISTINCT ?goL; separator="|") AS ?geburtsort) (GROUP_CONCAT(DISTINCT ?toL; separator="|") AS ?sterbeort)
             WHERE {{ VALUES ?p {{ {werte} }}
-              ?p p:P569/psv:P569 [ wikibase:timeValue ?gd ; wikibase:timePrecision ?gp ] .
-              OPTIONAL {{ ?p p:P570/psv:P570 [ wikibase:timeValue ?td ; wikibase:timePrecision ?tp ] . }}
+              ?p p:P569 ?gs . ?gs a wikibase:BestRank ; psv:P569 [ wikibase:timeValue ?gd ; wikibase:timePrecision ?gp ] .
+              OPTIONAL {{ ?p p:P570 ?ts . ?ts a wikibase:BestRank ; psv:P570 [ wikibase:timeValue ?td ; wikibase:timePrecision ?tp ] . }}
               OPTIONAL {{ ?p wdt:P19 ?go . ?go rdfs:label ?goL . FILTER(LANG(?goL)="de") }}
               OPTIONAL {{ ?p wdt:P20 ?to . ?to rdfs:label ?toL . FILTER(LANG(?toL)="de") }}
               OPTIONAL {{ ?p wdt:P227 ?g . }}

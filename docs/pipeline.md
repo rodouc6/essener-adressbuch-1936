@@ -363,7 +363,10 @@ Stand 2026-12-09: 56 sicher, 33 geprueft (alle Agentenvorschläge von Hand best�
 31 unentscheidbar, 5 verschieden. Wikidata-Personen, die auch ein Lemma in den Köpfen haben (gleicher Name, gleiches
 Geburtsdatum), tragen die Köpfe-Seite und deren Lebensdaten (Beckmann S. 15, Busch S. 39, Schupp S. 213 — bei Schupp
 vertauscht Wikidata Geburts- und Sterbeort). Lebensdaten nur aus Wikidata gelten als hinreichend verlässlich
-(Entscheidung 2026-12-09) und sind nicht einzeln gegengeprüft.
+(Entscheidung 2026-12-09); ein Hilfsagent hat sie trotzdem gegen Wikipedia, Wikidata-Belege und GND geprüft (29 Personen:
+19 bestätigt, 8 ohne Zweitquelle — Architekten nur mit archINFORM-Beleg —, 2 Abweichungen). Bei Widerspruch steht nur,
+worin die Quellen übereinstimmen (Knoblauch: Sterbejahr 1955; Mink: Geburtsdatum leer), beide Werte in `anmerkung`.
+Daten werden nur aus Aussagen höchsten Rangs gelesen (`wikibase:BestRank`).
 
 ### `site/daten/` — Struktur
 
