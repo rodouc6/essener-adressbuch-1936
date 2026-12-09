@@ -13,7 +13,7 @@ HEX_KANTE = 120.0
 ZENTRUM = (51.45, 7.01)
 _M_JE_GRAD = 111_320.0
 _COS = math.cos(math.radians(ZENTRUM[0]))
-EBENEN = ("strasse", "stadtteil", "hex")
+EBENEN = ("strasse", "stadtteil", "hex", "eigentuemer")
 
 
 def _xy(lat: float, lon: float) -> tuple[float, float]:
@@ -99,6 +99,43 @@ def strassenschluessel(a: dict) -> tuple[str, str]:
     return f"1936:{roh}|{vorort}", f"{roh} (1936)"
 
 
+def eigentuemer_von(a: dict) -> set[str]:
+    """Geprüfte, identifizierte Eigentümer eines Hauses: aus den eigenen Teil-II-Zeilen (kanonischer Name mit
+    Identität) und, bei Häusern aus einer Hausnummernspanne ohne eigene Zeile, aus `besitz_eigentuemer`. Dieselbe
+    Regel wie der Eigentümerindex (karte_export.baue_eigentuemerindex): Häuserzahlen stimmen überall überein."""
+    namen = {e["_eigentuemer"] for e in a["eintraege"] if e.get("_eigentuemer") and e.get("_identitaet")}
+    if a.get("besitz_eigentuemer"):
+        namen.add(a["besitz_eigentuemer"])
+    return namen
+
+
+def _aggregiere_eigentuemer(adressen: dict[str, dict]) -> list[dict]:
+    """Ebene „eigentuemer“ (Kapitel Werkswohnungen): je geprüftem Eigentümer die Zählfelder aller seiner Häuser,
+    dazu je Besitzklasse eine Vergleichseinheit „klasse:<kategorie>“ über alle Häuser der Klasse (auch per Regel
+    klassifizierte und solche ohne identifizierten Eigentümer). Ein Haus mit zwei Eigentümern zählt bei beiden:
+    Die Summe über die Eigentümer ist darum keine Summe über Häuser."""
+    from pipeline.lib.eigentuemer import KATEGORIEN
+    einheiten: dict[str, dict] = {}
+    for a in adressen.values():
+        f = zaehlfelder(a)
+        ziele = [(n, n, None) for n in sorted(eigentuemer_von(a))]
+        k = a.get("besitz")
+        if k in KATEGORIEN:
+            ziele.append((f"klasse:{k}", f"Klasse {KATEGORIEN[k]}", k))
+        for uid, name, klasse in ziele:
+            u = einheiten.setdefault(uid, dict(id=uid, name=name, adressen=0, _kl=defaultdict(int)))
+            u["adressen"] += 1
+            u["_kl"][klasse or k or "ungeprueft"] += 1
+            for feld, v in f.items():
+                u[feld] = u.get(feld, 0) + v
+    out = []
+    for u in einheiten.values():
+        u["kategorie"] = max(u.pop("_kl").items(), key=lambda x: (x[1], x[0]))[0]
+        out.append(u)
+    out.sort(key=lambda u: u["id"])
+    return out
+
+
 def aggregiere(adressen: dict[str, dict], ebene: str) -> list[dict]:
     """Summen der Zählfelder je Einheit; Straße: id = Schlüssel, name, stadtteil (häufigster); Stadtteil: id = Name,
     lat/lon (Mittel), rang_nord (1 = nördlichster); Hex: id, lat/lon der Zellmitte. Sortiert nach id.
@@ -110,6 +147,8 @@ def aggregiere(adressen: dict[str, dict], ebene: str) -> list[dict]:
     Nord-Süd-Reihungen sie ignorieren können."""
     if ebene not in EBENEN:
         raise ValueError(f"unbekannte Ebene {ebene!r}")
+    if ebene == "eigentuemer":
+        return _aggregiere_eigentuemer(adressen)
     einheiten: dict[str, dict] = {}
     for a in adressen.values():
         if ebene == "strasse":

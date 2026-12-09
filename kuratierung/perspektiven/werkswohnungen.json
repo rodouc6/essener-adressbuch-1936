@@ -1,0 +1,343 @@
+{
+ "id": "werkswohnungen",
+ "reihenfolge": 5,
+ "titel": "Werkswohnungen 1936",
+ "untertitel": "Wer in den Häusern von Zechen und Werken wohnte",
+ "freigegeben": false,
+ "datenbasis": "Häuser mit geprüftem Eigentümer der Klassen Industrie und Bergbau; Bewohner sind die Einträge des Einwohnerverzeichnisses unter diesen Adressen. {besitz_hand} Adressen haben einen von Hand geprüften Eigentümer.",
+ "datenbasis_schritt": "besitz",
+ "ausschluss": "Beruf ungeprüft oder Stellung bzw. Berufsgruppe unbestimmt",
+ "einleitung": "Entwurf. Zechen und Werke gehörten 1936 zu den größten Hauseigentümern der Stadt: Rund 12.700 Häuser tragen im Häuserverzeichnis eine Industrie- oder Bergbaugesellschaft als Eigentümer, allein die Firma Krupp rund 3.100. Das Adressbuch nennt zu jedem Haus den Eigentümer und im Einwohnerverzeichnis die Menschen, die dort wohnten, mit ihrem Beruf. Beides zusammen zeigt, wer in den Werkswohnungen lebte, und ob sich die Häuser verschiedener Unternehmen darin unterschieden.",
+ "quellen": [
+  "Adreßbuch Essen 1936, Teil I (Einwohner) und Teil II (Straßen- und Häuserverzeichnis)",
+  "Eigentümer: kuratierung/eigentuemer.csv (von Hand geprüft); Stellung: kuratierung/berufe.csv; Berufsgruppen: OhdAB-Hauptgruppen (kuratierung/hauptgruppen.csv)"
+ ],
+ "grenzen": "Grundlage sind die Häuser mit geprüftem Eigentümer; ein Teil davon ist dem Eigentümer nur über eine Hausnummernspanne des Adressbuchs zugeordnet ({besitz_spanne} Adressen insgesamt). Gezählt werden eingetragene Personen, nicht Haushalte und nicht Einwohner: Ehefrauen ohne eigenen Eintrag, Kinder, Untermieter und Kostgänger fehlen. Im Einwohnerverzeichnis fehlen in der Transkription fast alle Nachnamen mit H, I und J (Seiten 186–258). Das Adressbuch sagt nicht, wo jemand arbeitete: Dass der Eigentümer eines Hauses auch der Arbeitgeber seiner Bewohner war, ist naheliegend, aber nicht belegt. Unternehmen mit wenigen Häusern haben wenige Bewohner (die Glashütte Wisthoff 53 Einträge); ihre Anteile schwanken stark, und Unternehmen mit weniger als 30 Einträgen bestimmter Stellung bzw. Berufsgruppe bleiben grau. Ein Haus mit zwei Eigentümern zählt bei beiden.",
+ "schritte": [
+  {
+   "id": "haeuser",
+   "text": "Entwurf. Jeder Punkt ist ein Haus im Besitz einer Industrie- oder Bergbaugesellschaft, die Farbe nennt das Unternehmen. Krupp besaß die meisten Häuser, vor allem in Holsterhausen, Frohnhausen und Altendorf westlich der Stadtmitte, dazu in Altenessen. Es folgen die Vereinigten Stahlwerke mit ihren Kolonien in Katernberg und Kray, Hoesch in Altenessen und Vogelheim, dann die reinen Bergbaugesellschaften. Grau sind die übrigen Werkseigentümer; Ringe markieren Häuser, die nur straßengenau verortet sind.",
+   "beschreibung": "Karte des Stadtgebiets mit einem Punkt je Haus im Besitz einer Industrie- oder Bergbaugesellschaft, gefärbt nach den acht größten Unternehmen; übrige grau; Ring für nur straßengenau verortete Häuser.",
+   "hervorheben": [],
+   "ansicht": {
+    "daten": "besitz",
+    "ebene": "adresse",
+    "form": "punktkarte",
+    "gruppen": [
+     {
+      "name": "Fried. Krupp AG",
+      "aus": [
+       "fried_krupp_ag"
+      ],
+      "farbe": "#b91c1c"
+     },
+     {
+      "name": "Vereinigte Stahlwerke",
+      "aus": [
+       "vereinigte_stahlwerke_ag_vst"
+      ],
+      "farbe": "#0072b2"
+     },
+     {
+      "name": "Hoesch Köln-Neuessen",
+      "aus": [
+       "hoesch_koeln_neuessen_ag"
+      ],
+      "farbe": "#56b4e9"
+     },
+     {
+      "name": "Mannesmannröhren-Werke",
+      "aus": [
+       "mannesmannroehren_werke_ag"
+      ],
+      "farbe": "#cc79a7"
+     },
+     {
+      "name": "Essener Bergwerks-Verein König Wilhelm",
+      "aus": [
+       "essener_bergwerks_verein_koenig_wilhelm"
+      ],
+      "farbe": "#e69f00"
+     },
+     {
+      "name": "Gelsenkirchener Bergwerks-AG",
+      "aus": [
+       "gelsenkirchener_bergwerks_ag_gbag"
+      ],
+      "farbe": "#009e73"
+     },
+     {
+      "name": "Gewerkschaft Mathias Stinnes",
+      "aus": [
+       "gewerkschaft_mathias_stinnes"
+      ],
+      "farbe": "#7c3aed"
+     },
+     {
+      "name": "Gewerkschaft Viktoria Mathias",
+      "aus": [
+       "gewerkschaft_viktoria_mathias"
+      ],
+      "farbe": "#f0e442"
+     }
+    ],
+    "kaufleute": "unbestimmt",
+    "unsicher": false,
+    "mass": "anteil",
+    "bezug": "Fried. Krupp AG",
+    "min_n": 0,
+    "filter": {
+     "besitz": [
+      "industrie",
+      "bergbau"
+     ]
+    },
+    "karte": null,
+    "punkte": {
+     "zustand": "haeuser",
+     "hervor": []
+    }
+   }
+  },
+  {
+   "id": "stellung",
+   "text": "Entwurf. In den Werkshäusern wohnten vor allem Arbeiter. Gezählt sind die Eingetragenen, deren Stellung sich aus dem Beruf bestimmen lässt: In den Häusern von Hoesch sind drei Viertel davon Arbeiter, bei Krupp gut zwei Drittel, in den Häusern von Privatleuten die Hälfte. In den Häusern der meisten Unternehmen hat jeder Siebte keinen Erwerbsberuf, meist Invaliden, Rentner und Pensionäre. Selbständige und Beamte kommen dort kaum vor; die Genossenschaften liegen mit vielen Angestellten und Beamten dazwischen.",
+   "beschreibung": "Ein Balken je Unternehmen und zum Vergleich je Besitzklasse (Privatpersonen, Genossenschaften), Segmente nach sozialer Stellung der eingetragenen Bewohner, sortiert nach Arbeiteranteil.",
+   "hervorheben": [
+    "klasse:privatperson"
+   ],
+   "ansicht": {
+    "daten": "stellung",
+    "ebene": "eigentuemer",
+    "form": "balken",
+    "gruppen": [
+     {
+      "name": "Arbeiter/Gehilfen (nach Schreibung)",
+      "aus": [
+       "arbeiter"
+      ]
+     },
+     {
+      "name": "Angestellte",
+      "aus": [
+       "angestellte"
+      ]
+     },
+     {
+      "name": "Beamte",
+      "aus": [
+       "beamte"
+      ]
+     },
+     {
+      "name": "Selbständige",
+      "aus": [
+       "selbstaendige"
+      ]
+     },
+     {
+      "name": "Freie Berufe und Akademiker",
+      "aus": [
+       "freie_berufe"
+      ]
+     },
+     {
+      "name": "Unternehmer und Leitende",
+      "aus": [
+       "unternehmer"
+      ]
+     },
+     {
+      "name": "Ohne Erwerbsberuf",
+      "aus": [
+       "ohne_erwerb"
+      ]
+     },
+     {
+      "name": "Kaufleute (Stellung unbestimmt)",
+      "aus": [
+       "kaufleute"
+      ]
+     }
+    ],
+    "kaufleute": "unbestimmt",
+    "unsicher": false,
+    "mass": "anteil",
+    "bezug": "Arbeiter/Gehilfen (nach Schreibung)",
+    "min_n": 30,
+    "filter": {
+     "je_einheit": true,
+     "einheiten": [
+      "Fried. Krupp AG",
+      "Vereinigte Stahlwerke AG (VSt)",
+      "Hoesch Köln-Neuessen AG",
+      "Mannesmannröhren-Werke AG",
+      "Essener Bergwerks-Verein König Wilhelm",
+      "Gelsenkirchener Bergwerks-AG (GBAG)",
+      "Gewerkschaft Mathias Stinnes",
+      "Gewerkschaft Viktoria Mathias",
+      "klasse:genossenschaft_siedlung",
+      "klasse:privatperson"
+     ],
+     "namen": {
+      "Fried. Krupp AG": "Krupp",
+      "Vereinigte Stahlwerke AG (VSt)": "Vereinigte Stahlwerke",
+      "Hoesch Köln-Neuessen AG": "Hoesch Köln-Neuessen",
+      "Mannesmannröhren-Werke AG": "Mannesmann",
+      "Essener Bergwerks-Verein König Wilhelm": "Bergwerks-Verein König Wilhelm",
+      "Gelsenkirchener Bergwerks-AG (GBAG)": "Gelsenkirchener Bergwerks-AG",
+      "Gewerkschaft Mathias Stinnes": "Mathias Stinnes",
+      "Gewerkschaft Viktoria Mathias": "Viktoria Mathias",
+      "klasse:genossenschaft_siedlung": "Vergleich: Genossenschaften",
+      "klasse:privatperson": "Vergleich: Privatleute"
+     }
+    },
+    "karte": null
+   }
+  },
+  {
+   "id": "branche",
+   "text": "Entwurf. Die Berufe der Bewohner folgen dem Werk. In den Häusern der Vereinigten Stahlwerke, von Hoesch und Mannesmann gehört weit über die Hälfte zur Gruppe Bergbau: Diese Stahlkonzerne besaßen in Essen vor allem Zechen und ihre Kolonien. Bei Krupp überwiegen Metall- und Maschinenberufe vor dem Bergbau. Kleine Unternehmen zeigen ihr Gewerbe am deutlichsten: fast die Hälfte Metallberufe bei der Zinkhütte Altenberg (vor allem Schmelzer), Textilberufe bei den Werdener Feintuchwerken und Glasbläser bei der Glashütte Wisthoff. Diese Balken beruhen auf wenigen Dutzend Einträgen und sind entsprechend unsicher.",
+   "beschreibung": "Ein Balken je Unternehmen, Segmente nach Berufsgruppe der eingetragenen Bewohner (OhdAB-Hauptgruppen), zum Vergleich die Häuser von Privatpersonen.",
+   "hervorheben": [
+    "klasse:privatperson"
+   ],
+   "ansicht": {
+    "daten": "gruppe",
+    "ebene": "eigentuemer",
+    "form": "balken",
+    "gruppen": [
+     {
+      "name": "Bergbau, Glas, Keramik",
+      "aus": [
+       "B21"
+      ],
+      "farbe": "#1f2937"
+     },
+     {
+      "name": "Metall und Maschinen",
+      "aus": [
+       "B24",
+       "B25"
+      ],
+      "farbe": "#d55e00"
+     },
+     {
+      "name": "Elektro und Energie",
+      "aus": [
+       "B26"
+      ],
+      "farbe": "#e69f00"
+     },
+     {
+      "name": "Textil und Leder",
+      "aus": [
+       "B28"
+      ],
+      "farbe": "#cc79a7"
+     },
+     {
+      "name": "Lebensmittelherstellung",
+      "aus": [
+       "B29"
+      ],
+      "farbe": "#009e73"
+     },
+     {
+      "name": "Kunsthandwerk (u. a. Glasbläser)",
+      "aus": [
+       "B93"
+      ],
+      "farbe": "#56b4e9"
+     },
+     {
+      "name": "Arbeiter ohne Branche",
+      "aus": [
+       "B20"
+      ],
+      "farbe": "#0072b2"
+     },
+     {
+      "name": "Berufslose (Invaliden, Rentner)",
+      "aus": [
+       "A10"
+      ],
+      "farbe": "#f0e442"
+     },
+     {
+      "name": "übrige Berufe",
+      "aus": [
+       "A21",
+       "A40",
+       "A54",
+       "B01",
+       "B11",
+       "B12",
+       "B22",
+       "B23",
+       "B27",
+       "B31",
+       "B32",
+       "B33",
+       "B34",
+       "B41",
+       "B42",
+       "B50",
+       "B51",
+       "B52",
+       "B53",
+       "B54",
+       "B61",
+       "B62",
+       "B63",
+       "B70",
+       "B71",
+       "B72",
+       "B73",
+       "B74",
+       "B81",
+       "B82",
+       "B83",
+       "B84",
+       "B91",
+       "B92",
+       "B94"
+      ],
+      "farbe": "#e7d8bd"
+     }
+    ],
+    "kaufleute": "unbestimmt",
+    "unsicher": false,
+    "mass": "anteil",
+    "bezug": "Bergbau, Glas, Keramik",
+    "min_n": 30,
+    "filter": {
+     "je_einheit": true,
+     "einheiten": [
+      "Fried. Krupp AG",
+      "Vereinigte Stahlwerke AG (VSt)",
+      "Hoesch Köln-Neuessen AG",
+      "Mannesmannröhren-Werke AG",
+      "Aktiengesellschaft des Altenbergs für Bergbau und Zinkhüttenbetrieb",
+      "Werdener Feintuchwerke AG",
+      "Wisthoff & Co., Glashütte",
+      "Rheinisch-Westflisches Elektrizitätswerk AG (RWE)",
+      "klasse:privatperson"
+     ],
+     "namen": {
+      "Fried. Krupp AG": "Krupp",
+      "Vereinigte Stahlwerke AG (VSt)": "Vereinigte Stahlwerke",
+      "Hoesch Köln-Neuessen AG": "Hoesch Köln-Neuessen",
+      "Mannesmannröhren-Werke AG": "Mannesmann",
+      "Aktiengesellschaft des Altenbergs für Bergbau und Zinkhüttenbetrieb": "Zinkhütte Altenberg",
+      "Werdener Feintuchwerke AG": "Werdener Feintuchwerke",
+      "Wisthoff & Co., Glashütte": "Glashütte Wisthoff",
+      "Rheinisch-Westflisches Elektrizitätswerk AG (RWE)": "RWE",
+      "klasse:privatperson": "Vergleich: Privatleute"
+     }
+    },
+    "karte": null
+   }
+  }
+ ]
+}

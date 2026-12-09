@@ -210,6 +210,8 @@ test("herkunftTabelle und herkunftLink", () => {
   assert.equal(herkunftTabelle({ art: "segment", daten: "stellung", id: "G", gruppe: { name: "G", aus: ["x"] } }, viele, { daten: "stellung", gruppen: [] }).zeilen.length, 10);
   // Kartenziel ist der Vergleich (Spec Themenbaum §3): Norm, Eigentümer, Rubrik als typisierter Schlüssel
   assert.equal(herkunftLink({ art: "kreis", daten: "stellung", id: "B 21112-100" }), "karte.html?vergleich=norm:B%2021112-100");
+  assert.equal(herkunftLink({ art: "einheit", ebene: "eigentuemer", id: "Fried. Krupp AG" }), "karte.html?vergleich=eig:Fried.%20Krupp%20AG");
+  assert.equal(herkunftLink({ art: "einheit", ebene: "eigentuemer", id: "klasse:privatperson" }), null);
   assert.equal(herkunftLink({ art: "kreis", daten: "besitz", id: "Fried. Krupp AG" }), "karte.html?vergleich=eig:Fried.%20Krupp%20AG");
   assert.equal(herkunftLink({ art: "kreis", daten: "gewerbe", id: "Bäcker" }), "karte.html?vergleich=rub:B%C3%A4cker");
   assert.equal(herkunftLink({ art: "punkt", id: "x", eigentuemer: "Stadt Essen" }), "karte.html?vergleich=eig:Stadt%20Essen");
@@ -286,4 +288,11 @@ test("punktKontext: Hexfeld-Kreis mit Gruppe, Stadtteil und Themenlink; Haus mit
   const u = punktKontext("a2", haus, punkte, hexe);
   assert.equal(u.titel, "unbekannter Bergbau-Eigentümer"); assert.equal(herkunftLink(u), null);
   assert.equal(punktKontext("gibtsnicht", haus, punkte, hexe).titel, "gibtsnicht");
+});
+
+test("linkKarte: Ebene eigentuemer führt in den Vergleich der ersten fünf Eigentümer", () => {
+  const a = { ebene: "eigentuemer", form: "balken", filter: { einheiten: ["Fried. Krupp AG", "klasse:privatperson", "B", "C", "D", "E", "F"] } };
+  const u = new URL(linkKarte(a), "http://x/");
+  assert.equal(u.searchParams.get("vergleich"), "eig:Fried. Krupp AG|eig:B|eig:C|eig:D|eig:E");
+  assert.equal(linkKarte({ ebene: "eigentuemer", form: "balken", filter: { einheiten: ["klasse:privatperson"] } }), null);
 });

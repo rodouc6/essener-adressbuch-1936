@@ -57,6 +57,12 @@ export function linkKarte(ansicht) {
     const klassen = ansicht.punkte.hervor.map((h) => (ansicht.gruppen.find((g) => g.name === h) || { aus: [] }).aus[0]).filter(Boolean);
     return `karte.html?thema=bergbau${klassen.length ? `&klassen=${klassen.join(",")}` : ""}`;
   }
+  // Ebene eigentuemer: Die Karte kennt keine Eigentümer-Ebene — sie zeigt stattdessen die Häuser der ersten fünf
+  // genannten Eigentümer im Vergleich (MAX_VERGLEICH); die Vergleichseinheiten „klasse:…“ haben kein Kartenziel.
+  if (ansicht && ansicht.ebene === "eigentuemer") {
+    const eig = ((ansicht.filter && ansicht.filter.einheiten) || []).filter((id) => !String(id).startsWith("klasse:")).slice(0, 5);
+    return eig.length ? `karte.html?${new URLSearchParams({ vergleich: eig.map((id) => `eig:${id}`).join("|") })}` : null;
+  }
   return `karte.html?ansicht=${kodiere(ansicht)}`;
 }
 export const linkWerkstatt = (ansicht) => `werkstatt.html?ansicht=${kodiere(ansicht)}`;
@@ -366,7 +372,12 @@ export function herkunftLink(kontext) {
     if (k.klasse) return `karte.html?thema=bergbau&klassen=${encodeURIComponent(k.klasse)}`;
     return k.eigentuemer ? `karte.html?vergleich=eig:${encodeURIComponent(k.eigentuemer)}` : null;
   }
-  if (k.art === "einheit") return k.ebene === "stadtteil" ? `karte.html?stadtteil=${encodeURIComponent(k.id)}` : null;
+  if (k.art === "einheit") {
+    if (k.ebene === "stadtteil") return `karte.html?stadtteil=${encodeURIComponent(k.id)}`;
+    // Eigentümer: seine Häuser im Vergleich; die Vergleichseinheiten „klasse:…“ haben kein Kartenziel.
+    if (k.ebene === "eigentuemer" && !String(k.id).startsWith("klasse:")) return `karte.html?vergleich=eig:${encodeURIComponent(k.id)}`;
+    return null;
+  }
   if (k.art !== "kreis") return null;
   // Kartenziel ist der Vergleich (Spec Themenbaum §3): Eigentümer eig:, Rubrik rub: (Teil III), sonst Norm norm:
   if (k.daten === "besitz") return `karte.html?vergleich=eig:${encodeURIComponent(k.id)}`;

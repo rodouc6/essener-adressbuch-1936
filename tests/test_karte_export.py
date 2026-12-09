@@ -872,9 +872,22 @@ def test_baue_bergbau_punkte():
     assert set(b[0]) == {"id", "lon", "lat", "n", "r", "x", "y"}
     assert p["hex"]["invaliden"] == [] and ueberlappen(p["hex"]["belegschaft"] + []) == []
     assert [h["eig"] for h in p["haeuser"]] == ["gewerkschaft_mathias_stinnes", "gewerkschaft_mathias_stinnes", "unbekannt"]
-    assert p["haeuser"][1]["stufe"] == "strasse" and set(p["haeuser"][0]) == {"id", "lon", "lat", "eig", "stufe"}
+    assert p["haeuser"][1]["stufe"] == "strasse" and set(p["haeuser"][0]) == {"id", "lon", "lat", "eig", "kl", "stufe"}
     assert p["gesellschaften"] == [dict(id="gewerkschaft_mathias_stinnes", name="Gewerkschaft Mathias Stinnes", haeuser=2),
                                    dict(id="unbekannt", name="unbekannter Bergbau-Eigentümer", haeuser=1)]
+
+
+def test_baue_bergbau_punkte_nimmt_industriehaeuser_auf_ohne_gesellschaften():
+    """Kapitel Werkswohnungen: Häuser der Klasse Industrie kommen mit kl=industrie in `haeuser`, aber nicht in die
+    Liste der Bergbaugesellschaften."""
+    from pipeline.lib.karte_export import baue_bergbau_punkte
+    adressen = {"1": dict(id="1", lat=51.45, lon=7.01, stufe="haus", besitz="industrie",
+                          eintraege=[dict(teil="II", _eigentuemer="Fried. Krupp AG", _kategorie="industrie")]),
+                "2": dict(id="2", lat=51.46, lon=7.02, stufe="haus", besitz="bergbau",
+                          eintraege=[dict(teil="II", _eigentuemer="Zeche Heinrich", _kategorie="bergbau")])}
+    p = baue_bergbau_punkte(adressen)
+    assert sorted((h["eig"], h["kl"]) for h in p["haeuser"]) == [("fried_krupp_ag", "industrie"), ("zeche_heinrich", "bergbau")]
+    assert [g["id"] for g in p["gesellschaften"]] == ["zeche_heinrich"]
 
 
 def test_kennzahl_bergbau_gesellschaften():

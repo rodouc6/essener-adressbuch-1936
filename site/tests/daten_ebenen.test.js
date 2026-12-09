@@ -49,3 +49,9 @@ test("ladeEbenen liefert Kapitelpunkte und Zechen, fehlend → null", async () =
   const d = await ladeEbenen(new Lader("daten/", f));
   assert.deepEqual(d.punkte.gruppen, []); assert.equal(d.zechen, null);
 });
+
+test("Ebene eigentuemer: einheiten() und filter.einheiten", () => {
+  const ebenen = { strassen: [], stadtteile: [], hex: [], eigentuemer: [{ id: "Fried. Krupp AG", name: "Fried. Krupp AG", adressen: 2, n_I: 4 }, { id: "klasse:privatperson", name: "Klasse Privatperson", adressen: 9, n_I: 20 }, { id: "Stadt Essen", adressen: 1, n_I: 1 }] };
+  assert.equal(einheiten(ebenen, { ebene: "eigentuemer" }).length, 3);
+  assert.deepEqual(filterEinheiten(ebenen.eigentuemer, { einheiten: ["Fried. Krupp AG", "klasse:privatperson"] }).map((x) => x.id), ["Fried. Krupp AG", "klasse:privatperson"]);
+});

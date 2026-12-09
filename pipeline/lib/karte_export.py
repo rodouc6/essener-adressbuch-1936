@@ -994,11 +994,16 @@ def baue_bergbau_punkte(adressen: dict[str, dict]) -> dict:
             g = (e.get("_beruf") or {}).get("bergbau") if e.get("teil") == "I" else None
             if g:
                 je_feld[g][hid] += 1
-        if a.get("besitz") == "bergbau":
-            name = next((e["_eigentuemer"] for e in a["eintraege"] if e.get("teil") == "II" and e.get("_kategorie") == "bergbau" and e.get("_eigentuemer")),
+        # Häuser der Werkseigentümer (Bergbau und, für das Kapitel Werkswohnungen, Industrie); `kl` = Besitzklasse,
+        # die Punktkarte wählt per ansicht.filter.besitz (ohne Angabe: nur Bergbau wie im Bergbau-Kapitel).
+        if a.get("besitz") in ("bergbau", "industrie"):
+            kl = a["besitz"]
+            name = next((e["_eigentuemer"] for e in a["eintraege"] if e.get("teil") == "II" and e.get("_kategorie") == kl and e.get("_eigentuemer")),
                         a.get("besitz_eigentuemer") or "")
             eid = falte(name).replace(" ", "_") if name else "unbekannt"
-            haeuser.append(dict(id=a["id"], lon=a["lon"], lat=a["lat"], eig=eid, stufe=a.get("stufe", "haus")))
+            haeuser.append(dict(id=a["id"], lon=round(a["lon"], 5), lat=round(a["lat"], 5), eig=eid, kl=kl, stufe=a.get("stufe", "haus")))   # 5 Stellen ≈ 1 m
+            if kl != "bergbau":
+                continue
             x = gesellschaften.setdefault(eid, dict(id=eid, name=name or "unbekannter Bergbau-Eigentümer", haeuser=0))
             x["haeuser"] += 1
     maxn = max((n for z in je_feld.values() for n in z.values()), default=0)
@@ -1330,7 +1335,7 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
     for name, inhalt in baue_themen_listen(adressen).items():
         _json(ausgabe / "themen" / f"{name}_liste.json", inhalt)
     _json(ausgabe / "zechen.geojson", zechen_geojson(zechen))
-    _EBENEN_DATEI = {"strasse": "strassen", "stadtteil": "stadtteile", "hex": "hex"}
+    _EBENEN_DATEI = {"strasse": "strassen", "stadtteil": "stadtteile", "hex": "hex", "eigentuemer": "eigentuemer"}
     for ebene in EBENEN:
         _json(ausgabe / "ebenen" / f"{_EBENEN_DATEI[ebene]}.json", aggregiere(adressen, ebene))
     for name, inhalt in baue_layouts(adressen).items():

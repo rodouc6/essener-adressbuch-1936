@@ -58,23 +58,28 @@ export function berechne(ansicht, daten, optionen = {}) {
     const rand = 16;
     const p = b ? projektion(b, rand, rand, breite - 2 * rand, hoehe - 2 * rand - 20) : null;
     const kreise = []; let ringeN = 0; const jeGes = new Map();
-    for (const h of P.haeuser || []) {
+    // Welche Besitzklassen die Karte zeigt (Kapitel Werkswohnungen: bergbau + industrie); ohne Angabe nur Bergbau.
+    const klassen = Array.isArray(ansicht.filter && ansicht.filter.besitz) && ansicht.filter.besitz.length ? ansicht.filter.besitz : ["bergbau"];
+    const uebrige = klassen.length === 1 && klassen[0] === "bergbau" ? "übrige Bergbau-Eigentümer" : "übrige Werkseigentümer";
+    const KLASSE_TEXT = { bergbau: "Bergbau", industrie: "Industrie" };
+    const klassenText = klassen.map((k) => KLASSE_TEXT[k] || k).join(" und ");
+    for (const h of (P.haeuser || []).filter((x) => klassen.includes(x.kl || "bergbau"))) {
       const [x, y] = p ? p.xy(h.lon, h.lat) : [0, 0];
       const inGruppe = farbeJe.has(h.eig);
       const ring = h.stufe !== "haus"; if (ring) ringeN += 1;
       jeGes.set(h.eig, (jeGes.get(h.eig) || 0) + 1);
       kreise.push({ id: h.id, gruppe: h.eig, x, y, r: R_HAUS, farbe: inGruppe ? farbeJe.get(h.eig) : GRAU, ring, gedimmt: false,
-        zeile: `${inGruppe ? nameJe.get(h.eig) : "übrige Bergbau-Eigentümer"} · ${ring ? "nur straßengenau" : "hausgenau"}` });
+        zeile: `${inGruppe ? nameJe.get(h.eig) : uebrige} · ${ring ? "nur straßengenau" : "hausgenau"}` });
     }
     const karten = [{ gruppe: "haeuser", x: rand, y: rand, w: breite - 2 * rand, h: hoehe - 2 * rand - 20, titel: "", pfad: b && p ? pfad(daten.polygone, p) : "",
       zechen: zechenIn(p, zechen), sichtbar: true }];
     // Legende: name ist die Beschriftung, text die Zahl bzw. Erklärung (perspektiven.js zeigt name, dann text klein).
     const legende = [...ansicht.gruppen.map((g) => ({ name: g.name, farbe: g.farbe, text: formatZahl(g.aus.reduce((s, k) => s + (jeGes.get(k) || 0), 0)) })),
-      { name: "übrige Bergbau-Eigentümer", farbe: GRAU, text: "übrige Bergbau-Eigentümer" },
+      { name: uebrige, farbe: GRAU, text: uebrige },
       { name: "Ring", farbe: null, text: `nur straßengenau oder Stadtplan 1935 (${formatZahl(ringeN)})` },
       { name: "Schlägel und Eisen", farbe: null, text: "Zechen in Förderung 1936, Betreiber nicht zugeordnet" }];
     const N = kreise.length;
-    const zahlen = { N, n_aus: 0, unter_min: 0, einheiten: N, einheiten_gesamt: N, hinweis: `${formatZahl(N)} geprüfte Häuser der Klasse Bergbau, ein Punkt je Haus` };
+    const zahlen = { N, n_aus: 0, unter_min: 0, einheiten: N, einheiten_gesamt: N, hinweis: `${formatZahl(N)} geprüfte Häuser der Klasse ${klassenText}, ein Punkt je Haus` };
     return { breite, hoehe, kreise, karten, titel: [], legende, zahlen, zustand };
   }
 

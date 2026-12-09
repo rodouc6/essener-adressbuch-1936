@@ -1,6 +1,6 @@
 import math, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from pipeline.lib.ebenen import HEX_KANTE, aggregiere, hex_id, hex_polygon, hex_zelle, strassenschluessel, zaehlfelder
+from pipeline.lib.ebenen import HEX_KANTE, aggregiere, eigentuemer_von, hex_id, hex_polygon, hex_zelle, strassenschluessel, zaehlfelder
 
 
 def _im_polygon(lon, lat, poly):
@@ -86,3 +86,28 @@ def test_zaehlfelder_praesenz_besitz_aus_eintrag_spanne_oder_nummer():
     eintrag = dict(_adresse(8, 51.4, 7.0, besitz="bergbau", eintraege=[("II", None, None)]), besitz_quelle="eintrag")
     assert zaehlfelder(eintrag)["n_besitz"] == 1
     assert "n_besitz" not in zaehlfelder(_adresse(7, 51.4, 7.0, eintraege=[("I", None, None)]))
+
+
+def test_ebene_eigentuemer_je_eigentuemer_und_klasse():
+    """Ebene „eigentuemer“ (Kapitel Werkswohnungen): Zählfelder je identifiziertem Eigentümer (eigene Teil-II-Zeile mit
+    Identität oder Spanne über besitz_eigentuemer) und je Besitzklasse; ein Haus mit zwei Eigentümern zählt bei beiden."""
+    arb = dict(niveau="fachlich", stellung="arbeiter", stellung_quelle="hand", gruppe="B21")
+    ang = dict(niveau="fachlich", stellung="angestellte", stellung_quelle="hand", gruppe="B71")
+    a1 = _adresse(1, 51.45, 7.01, besitz="industrie", eintraege=[("I", arb, None), ("I", arb, None), ("II", None, None)])
+    a1["eintraege"][2].update(_eigentuemer="Fried. Krupp AG", _identitaet=True)
+    a2 = _adresse(2, 51.46, 7.02, besitz="industrie", eintraege=[("I", ang, None)])
+    a2["besitz_eigentuemer"] = "Fried. Krupp AG"                       # Haus aus einer Hausnummernspanne
+    a3 = _adresse(3, 51.47, 7.03, besitz="privatperson", eintraege=[("I", arb, None), ("II", None, None)])
+    a3["eintraege"][1].update(_eigentuemer="Müller, Karl", _identitaet=False)   # Person ohne belegte Identität: keine Einheit
+    a4 = _adresse(4, 51.48, 7.04, besitz="gemischt", eintraege=[("II", None, None), ("II", None, None)])
+    a4["eintraege"][0].update(_eigentuemer="Fried. Krupp AG", _identitaet=True)
+    a4["eintraege"][1].update(_eigentuemer="Stadt Essen", _identitaet=True)
+    assert eigentuemer_von(a1) == {"Fried. Krupp AG"} and eigentuemer_von(a2) == {"Fried. Krupp AG"} and eigentuemer_von(a3) == set()
+    u = {x["id"]: x for x in aggregiere({a["id"]: a for a in (a1, a2, a3, a4)}, "eigentuemer")}
+    assert set(u) == {"Fried. Krupp AG", "Stadt Essen", "klasse:industrie", "klasse:privatperson"}
+    k = u["Fried. Krupp AG"]
+    assert k["name"] == "Fried. Krupp AG" and k["adressen"] == 3 and k["n_I"] == 3 and k["n_st_arbeiter"] == 2 and k["n_st_angestellte"] == 1
+    assert k["kategorie"] == "industrie"
+    assert u["Stadt Essen"]["adressen"] == 1
+    assert u["klasse:privatperson"]["name"] == "Klasse Privatperson" and u["klasse:privatperson"]["n_st_arbeiter"] == 1
+    assert u["klasse:industrie"]["adressen"] == 2

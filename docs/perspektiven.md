@@ -44,7 +44,7 @@ Constraints der Spec), mit einer Erweiterung in `form`:
 | Feld | erlaubte Werte | Bedeutung |
 | --- | --- | --- |
 | `daten` | `stellung, gruppe, niveau, besitz, gewerbe` | welche Kuratierung die Ansicht einfärbt |
-| `ebene` | `adresse, strasse, stadtteil, hex` | Aggregationsebene |
+| `ebene` | `adresse, strasse, stadtteil, hex, eigentuemer` | Aggregationsebene (`eigentuemer`: siehe unten) |
 | `form` | `karte, stadtteilkarte, bubbles, balken, multiples, rangliste` | Darstellungsform |
 | `gruppen` | list[dict] oder `"wie:<schritt-id>"` | siehe „Gruppen und die Kurzform `wie:`" |
 | `kaufleute` | `unbestimmt, angestellte, selbstaendige` | Kaufleute-Filter wie in der Karte |
@@ -89,6 +89,20 @@ deshalb nur in der Themendatei. Eigene Farben tragen nur Zusammenfassungen mehre
 „übrige bestimmte“, „Zechen und Werke“) und Gruppen, die keine Themenklasse sind (Bergbaugesellschaften,
 Branchen). Nennt eine Gruppe aus genau einer Themenklasse doch eine abweichende Farbe, bricht der Export ab
 (`pruefe_themenfarben`).
+
+## Ebene `eigentuemer` (Kapitel Werkswohnungen, 2026-12-09)
+
+`site/daten/ebenen/eigentuemer.json` (`aggregiere(adressen, "eigentuemer")` in `pipeline/lib/ebenen.py`) trägt je
+geprüftem, identifiziertem Eigentümer die Zählfelder aller seiner Häuser — eigene Teil-II-Zeile mit Identität oder
+Hausnummernspanne, dieselbe Regel wie der Eigentümerindex (`eigentuemer_von`). Dazu je Besitzklasse eine
+Vergleichseinheit `klasse:<kategorie>` über alle Häuser der Klasse. Ein Haus mit zwei Eigentümern zählt bei beiden.
+Eigentümer haben keine Lage: `pruefe_kapitel` lässt die Ebene nur mit `form` `balken` oder `rangliste` zu und
+verlangt `filter.einheiten` (Liste der Eigentümernamen bzw. `klasse:…`) oder `filter.top`.
+
+Filterfelder dazu: `einheiten` (Auswahl nach id, auch auf anderen Ebenen nutzbar), `namen` (Kurznamen für die
+Beschriftung, `{id: "Krupp"}`), bei der Punktkarte im Zustand `haeuser` außerdem `besitz` (Besitzklassen der
+gezeigten Häuser; ohne Angabe nur `bergbau`, wie im Bergbau-Kapitel). „Auf der Karte öffnen“ führt bei dieser Ebene in
+den Vergleich der ersten fünf Eigentümer; der Detailkasten verlinkt einen einzelnen Eigentümer ebenso.
 
 ## Trichter-Ansicht (`daten: "kennzahlen"`, `form: "trichter"`)
 

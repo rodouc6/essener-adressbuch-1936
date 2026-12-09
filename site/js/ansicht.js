@@ -1,12 +1,12 @@
 // site/js/ansicht.js — Ansicht-Modell (Spec §4): eine Ansicht beschreibt eine Darstellung vollständig; Karte,
 // Perspektiven und Werkstatt lesen und schreiben dasselbe Objekt. Rein, ohne DOM (node:test).
 export const DATEN = ["stellung", "gruppe", "niveau", "besitz", "gewerbe", "bergbau"];
-export const EBENEN = ["adresse", "strasse", "stadtteil", "hex"];
+export const EBENEN = ["adresse", "strasse", "stadtteil", "hex", "eigentuemer"];
 export const FORMEN = ["karte", "stadtteilkarte", "bubbles", "balken", "multiples", "rangliste", "punktkarte"];
 export const PUNKTE_ZUSTAENDE = ["gesammelt", "karten", "haeuser"];
 export const MASSE = ["anteil", "dominant", "mischung", "dichte"];
 export const KAUFLEUTE = ["unbestimmt", "angestellte", "selbstaendige"];
-export const MIN_N = Object.freeze({ adresse: 0, strasse: 30, hex: 50, stadtteil: 200 });
+export const MIN_N = Object.freeze({ adresse: 0, strasse: 30, hex: 50, stadtteil: 200, eigentuemer: 30 });
 export const OKABE_ITO = ["#e69f00", "#56b4e9", "#009e73", "#f0e442", "#0072b2", "#d55e00", "#cc79a7", "#000000"];
 export const STANDARD_ANSICHT = Object.freeze({ daten: "stellung", ebene: "stadtteil", form: "karte", gruppen: [], kaufleute: "unbestimmt", unsicher: false, mass: "anteil", bezug: "", min_n: 200, filter: {}, karte: null, punkte: null });
 const PRAEFIX = { stellung: "n_st_", gruppe: "n_gr_", niveau: "n_", besitz: "n_bs_", gewerbe: "n_gw_", bergbau: "n_bb_" };

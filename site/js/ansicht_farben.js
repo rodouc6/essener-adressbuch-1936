@@ -7,6 +7,7 @@ const HERKUNFT = {
   stadtteil: "heutige Stadtteilgrenzen (OSM)",
   strasse: "Straßenlinien: heutige Führung (OSM)",
   hex: "Raster über den verorteten Adressen",
+  eigentuemer: "Häuser je geprüftem Hauseigentümer (eigene Zeile oder Hausnummernspanne)",
 };
 
 // Höchstwert der auswertbaren (nicht unter min_n liegenden) Einheiten — Bezug der Dichteskala.
@@ -49,7 +50,7 @@ export function legendeFuer(ansicht, werte = [], zusatz = {}) {
 
 // Kopfzeile der Sidebar unter einer Ansicht — Klartext statt roher Schlüssel; unbekannte Schlüssel bleiben roh sichtbar.
 const TITEL_DATEN = { bergbau: "Bergbau", besitz: "Eigentümer", gewerbe: "Gewerbe", kennzahlen: "Kennzahlen", stellung: "Stellung" };
-const TITEL_EBENE = { adresse: "je Adresse", hex: "im Wabenraster", stadtteil: "nach Stadtteil", strasse: "nach Straße" };
+const TITEL_EBENE = { adresse: "je Adresse", hex: "im Wabenraster", stadtteil: "nach Stadtteil", strasse: "nach Straße", eigentuemer: "nach Hauseigentümer" };
 const TITEL_MASS = { anteil: "Anteil", dichte: "Dichte", mischung: "Mischung" };
 export const ansichtTitel = (a) =>
   `Ansicht: ${TITEL_DATEN[a.daten] || a.daten} ${TITEL_EBENE[a.ebene] || a.ebene}, ${TITEL_MASS[a.mass] || a.mass}`;

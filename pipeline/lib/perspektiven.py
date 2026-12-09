@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 DATEN = ("stellung", "gruppe", "niveau", "besitz", "gewerbe", "bergbau")
-EBENEN = ("adresse", "strasse", "stadtteil", "hex")
+EBENEN = ("adresse", "strasse", "stadtteil", "hex", "eigentuemer")
 FORMEN = ("karte", "stadtteilkarte", "bubbles", "balken", "multiples", "rangliste", "punktkarte")
 PUNKTE_ZUSTAENDE = ("gesammelt", "karten", "haeuser")
 MASSE = ("anteil", "dominant", "mischung", "dichte")
@@ -62,6 +62,12 @@ def pruefe_ansicht(a: dict, wo: str) -> list[str]:
     if a["mass"] not in MASSE: f.append(f"{wo}: mass {a['mass']!r} unbekannt")
     if a["kaufleute"] not in KAUFLEUTE: f.append(f"{wo}: kaufleute {a['kaufleute']!r} unbekannt")
     if a["mass"] == "dichte" and a["daten"] != "gewerbe": f.append(f"{wo}: mass dichte nur mit daten gewerbe")
+    # Eigentümer haben keine Lage: nur als Balken je Einheit (oder Rangliste), mit benannter Auswahl der Einheiten.
+    if a["ebene"] == "eigentuemer":
+        fi = a.get("filter") or {}
+        if a["form"] not in ("balken", "rangliste"): f.append(f"{wo}: ebene eigentuemer nur mit form balken oder rangliste")
+        if not (isinstance(fi.get("einheiten"), list) and fi["einheiten"]) and not fi.get("top"):
+            f.append(f"{wo}: ebene eigentuemer braucht filter.einheiten (Liste) oder filter.top")
     namen = [g.get("name") for g in a["gruppen"]]
     if len(set(namen)) != len(namen): f.append(f"{wo}: Gruppenname doppelt")
     for g in a["gruppen"]:
@@ -80,8 +86,9 @@ def pruefe_ansicht(a: dict, wo: str) -> list[str]:
 
 def pruefe_punkte_bezug(k: dict, punkte: dict) -> list[str]:
     """Schritte im Zustand `haeuser` gruppieren nach Gesellschafts-IDs; jede muss in bergbau_punkte.json stehen —
-    sonst bliebe eine Gesellschaft stumm grau, und der Text spräche von Häusern, die niemand sieht."""
-    ids = {g["id"] for g in punkte.get("gesellschaften", [])}
+    sonst bliebe eine Gesellschaft stumm grau, und der Text spräche von Häusern, die niemand sieht. Maßgeblich sind
+    die Häuser selbst (`haeuser[].eig`), damit auch Industrie-Eigentümer (Kapitel Werkswohnungen) gelten."""
+    ids = {g["id"] for g in punkte.get("gesellschaften", [])} | {h.get("eig") for h in punkte.get("haeuser", [])}
     f = []
     for s in k.get("schritte", []):
         a = s.get("ansicht", {})

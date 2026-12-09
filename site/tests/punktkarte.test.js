@@ -208,3 +208,14 @@ test("helle Füllfarben bekommen wie auf der Karte einen dunklen Rand, dunkle ke
   const d = normalisiere({ ...a, gruppen: [{ name: "Hell", aus: ["gewerkschaft_mathias_stinnes"], farbe: "#4c1d95" }] });
   assert.match(zeige(d, DATEN, O).svg, /data-id="a1"[^>]*fill="#4c1d95"><title>/);
 });
+
+test("haeuser: filter.besitz wählt die Klassen (Werkswohnungen), ohne Angabe nur Bergbau", () => {
+  const P = { ...PUNKTE, haeuser: [...PUNKTE.haeuser, { id: "a3", lon: 7.03, lat: 51.47, eig: "fried_krupp_ag", kl: "industrie", stufe: "haus" }] };
+  const gruppen = [{ name: "Krupp", aus: ["fried_krupp_ag"], farbe: "#b91c1c" }];
+  const ohne = berechne(normalisiere({ daten: "besitz", ebene: "adresse", form: "punktkarte", gruppen, punkte: { zustand: "haeuser" } }), { punkte: P });
+  assert.deepEqual(ohne.kreise.map((k) => k.id), ["a1", "a2"]);
+  const mit = berechne(normalisiere({ daten: "besitz", ebene: "adresse", form: "punktkarte", gruppen, filter: { besitz: ["bergbau", "industrie"] }, punkte: { zustand: "haeuser" } }), { punkte: P });
+  assert.deepEqual(mit.kreise.map((k) => k.id), ["a1", "a2", "a3"]);
+  assert.match(mit.zahlen.hinweis, /Klasse Bergbau und Industrie/);
+  assert.ok(mit.legende.some((l) => l.name === "übrige Werkseigentümer"));
+});
