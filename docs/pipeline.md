@@ -372,6 +372,10 @@ gleicher Personen aus beiden Quellen) von 15 Hilfsagenten am Artikel geprüft: 5
 unentscheidbar (davon 59 Holocaust-Opfer aus Wikidata, deren Wohnort Essen nur undatiert bzw. zur Deportation 1942
 belegt ist). Daraus 52 neue Vorschläge; bei 12 schon verknüpften Einträgen Wikidata ergänzt, weil das Geburtsdatum aus
 den Köpfen mit Wikidata übereinstimmt (zwei unabhängige Quellen, eine Person).
+Dritte Runde (Nacht 9./10.12.): 282 „mögliche“ Fälle mit mehreren passenden Einträgen (alle Köpfe-Fälle, Wikidata nur
+mit Wikipedia-Artikel; 168 reine Wikidata-Einträge ohne Artikel liegen gelassen): 29 gleich, 154 verschieden, 99
+unentscheidbar → 30 weitere Vorschläge. Ordnen Köpfe und Wikidata dieselbe Person (Name, Geburtsjahr) verschiedenen
+Einträgen zu, tragen beide Zeilen in `anmerkung` den Vermerk WIDERSPRUCH (Koch, Johann).
 
 ### `site/daten/` — Struktur
 
