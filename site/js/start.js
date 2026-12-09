@@ -63,6 +63,12 @@ try {
   if (kz) {
     const t = kz.eintraege_je_teil;
     const verortet = (kz.stufen.haus + kz.stufen.strasse + kz.stufen.stadtplan).toFixed(0);
+    // Datenstand (Tag des Exports, karte_export.py) dezent in der Fußzeile; ohne Feld bleibt sie wie bisher.
+    const stand = document.getElementById("stand");
+    if (stand && /^\d{4}-\d{2}-\d{2}$/.test(kz.stand || "")) {
+      const [j, m, t] = kz.stand.split("-").map(Number);
+      stand.textContent = ` · Datenstand ${new Date(j, m - 1, t).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" })}`;
+    }
     document.getElementById("zahlen").innerHTML = [[t.I, "Einträge im Einwohnerverzeichnis"], [t.II, "Eigentümereinträge"], [t.III, "Einträge im Branchenverzeichnis"], [verortet + " %", "verortet"]]
       .map(([n, l]) => `<div><b>${typeof n === "number" ? n.toLocaleString("de-DE") : n}</b><small>${l}</small></div>`).join("");
   }
