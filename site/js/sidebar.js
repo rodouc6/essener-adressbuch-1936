@@ -559,6 +559,8 @@ export class Sidebar {
     const ex = t.closest("[data-export]"); if (ex) return this.a.onExport(ex.dataset.export);
     if (t.closest("[data-stapel]") && this._haus) return this.a.onStapel(this._haus.eig.id);   // „Alle als Liste ›“ (B16)
     const zt = t.closest("[data-zitat]"); if (zt) return this._zitatKopieren(zt);
+    // Dieselbe Person in einem anderen Teil (Personen Stufe 1): diesen Eintrag im Haus zeigen, wie aus einer Trefferzeile.
+    const pv = t.closest("[data-person]"); if (pv && this._haus) return this.a.onEintragWaehlen(pv.dataset.person, this._haus.eig.id);
     const neu = t.closest("[data-q]"); if (neu) return this.a.onSuche(neu.dataset.q);
     const wahl = t.closest("[data-wahl]"); if (wahl) return this.a.onVorschlag(this._wahlListe[+wahl.dataset.wahl]);
     const th = t.closest("[data-thema]"); if (th) return this.a.onZustand({ thema: th.dataset.thema });

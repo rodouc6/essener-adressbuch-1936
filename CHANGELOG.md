@@ -15,7 +15,11 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
 - Startseite: Einträge erscheinen als ruhig ein- und ausblendende Kärtchen auf dem Stadtplan (Einwohner blau,
   Gewerbe orange); Knopf „Bewegung anhalten“.
 - Startseite: kurze Einleitung mit drei Fragen; Datenstand in der Fußzeile.
+- Hausansicht: „Dieselbe Person“ verbindet Einträge eines Hauses über die Buchteile, wenn feste Regeln sie
+  eindeutig belegen — der Eigentümer, der im eigenen Haus wohnt (Teil II ⇄ Teil I), und das Gewerbe des Bewohners
+  im selben Haus (Teil III ⇄ Teil I). Unsichere Fälle bleiben unverbunden. Regeln: `docs/pipeline.md`.
 
 ### Daten
 - Neue Auswertungsebene „je Hauseigentümer“ (`site/daten/ebenen/eigentuemer.json`).
+- Personen, Stufe 1: 7.967 Eigentümerzeilen und 6.803 Gewerbezeilen mit einem Einwohnereintrag verknüpft (Feld `person` in den Hausdateien).
 - Startseite: 210 Beispieleinträge, räumlich gestreut im Ausschnitt des Stadtplans (`startseite.json`).

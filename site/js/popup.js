@@ -191,9 +191,26 @@ export function gruppeFuerEintrag(e, gruppen) {
   return i < 0 ? null : { index: i, name: gruppen[i].name, farbe: gruppen[i].farbe };
 }
 
+// Personen Stufe 1 (pipeline/lib/personen.py): Herkunft der Verknüpfung, als Tooltip am Verweis.
+export const PERSON_REGEL = {
+  A: "Verknüpft nach Regel: gleicher Name im selben Haus, Eigentümermarke im Einwohnerverzeichnis, einziger passender Eintrag",
+  B: "Verknüpft nach Regel: gleicher Name im selben Haus, gleiches Berufswort, einziger passender Eintrag",
+  "A+B": "Verknüpft über den Einwohnereintrag (Regeln A und B)",
+};
+
+// Verweise auf dieselbe Person in anderen Teilen des Hauses: „Eigentümer · II-187 ›“, beim Gewerbe mit Rubrik.
+// nachId: Eintrags-ID → Eintrag desselben Hauses; Verweise auf fehlende Einträge entfallen.
+export function personHtml(e, nachId) {
+  return (e.person || []).map((v) => [v, nachId.get(v.id)]).filter(([, z]) => z)
+    .sort(([, a], [, b]) => TEILE.indexOf(a.teil) - TEILE.indexOf(b.teil)).map(([v, z]) => {
+    const art = z.teil === "III" && z.rubrik ? `${EBENEN.III}: ${z.rubrik}` : EBENEN[z.teil];
+    return `<button type="button" class="eiglink" data-person="${esc(z.id)}" title="${esc(PERSON_REGEL[v.regel] || "")}">${esc(art)} · ${esc(z.seite)} ›</button>`;
+  }).join(" ");
+}
+
 // Hausansicht: die Namenszeile ohne Beruf/Stand, die stehen als Felder darunter (keine Dopplung).
 // gruppen: Gruppen des laufenden Vergleichs — Treffer bekommen Balken in Gruppenfarbe und Etikett.
-function eintragHtml(e, faksimile, gruppen = null) {
+function eintragHtml(e, faksimile, gruppen = null, nachId = new Map()) {
   const felder = [["Beruf", e.beruf_norm ? `${esc(e.beruf)} → ${normKnopf(e)} · ${esc(NIVEAUS[e.niveau] || e.niveau)}${e.status ? " · " + esc(statusText(e.status)) : ""}` : esc(e.beruf), true],
     // Stellung (Spec Themenbaum §4): Vorschläge der Automatik zählen im Thema mit, sind aber hier gekennzeichnet.
     ["Stellung", e.stellung ? `${esc(STELLUNGEN[e.stellung] || e.stellung)}${e.stellung_quelle === "vorschlag" ? " (Vorschlag der Automatik, nicht handgeprüft)" : ""}` : "", true],
@@ -204,7 +221,7 @@ function eintragHtml(e, faksimile, gruppen = null) {
     // Klasse, mit der Regel als Herkunft — ohne Namen, denn die Identität ist nicht belegt.
     ["Zugeordnet", e.eigentuemer_kanon ? `${eigKnopf(e.eigentuemer_kanon)} · ${esc(KATEGORIEN[e.kategorie] || e.kategorie)}`
       : e.pruefung === "regel" ? esc(`${KATEGORIEN[e.kategorie] || e.kategorie} (Regel: Person ohne Firmenname → Privatperson, keine Handprüfung)`) : "", true],
-    ["Verwalter", e.verwalter], ["Wohnort", e.wohnort]]
+    ["Verwalter", e.verwalter], ["Wohnort", e.wohnort], ["Dieselbe Person", personHtml(e, nachId), true]]
     .filter(([, w]) => w).map(([k, w, roh]) => `<div><span class="k">${k}</span> ${roh ? w : esc(w)}</div>`).join("");
   const flags = (e.flags || []).map((f) => `<div class="flag">${esc(FLAGTEXT[f] || f)}</div>`).join("");
   const g = gruppeFuerEintrag(e, gruppen);
@@ -222,6 +239,7 @@ function eintragHtml(e, faksimile, gruppen = null) {
 // stapel: Zahl der Adressen auf demselben Kartenpunkt (B16, nur straßengenau/Stadtplan), sonst 0.
 export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", gruppen = null, klasse = null, stapel = 0) {
   const je = new Map(TEILE.map((t) => [t, eintraege.filter((e) => e.teil === t)]));
+  const nachId = new Map(eintraege.map((e) => [e.id, e]));
   const vorhanden = TEILE.filter((t) => je.get(t).length);
   if (reiter === "auto") { const erster = eintraege.find((e) => gruppeFuerEintrag(e, gruppen)); reiter = erster ? erster.teil : "alle"; }
   const aktiv = vorhanden.includes(reiter) ? reiter : "alle";
@@ -230,7 +248,7 @@ export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", grup
         .map(([k, text]) => `<button data-teil="${k}" aria-pressed="${k === aktiv}">${text}</button>`).join("") + `</div>`
     : "";
   const teile = vorhanden.filter((t) => aktiv === "alle" || t === aktiv).map((t) =>
-    `<h3>${EBENEN[t]} (${je.get(t).length})</h3>${je.get(t).map((e) => eintragHtml(e, faksimile, gruppen)).join("")}`).join("");
+    `<h3>${EBENEN[t]} (${je.get(t).length})</h3>${je.get(t).map((e) => eintragHtml(e, faksimile, gruppen, nachId)).join("")}`).join("");
   return `<div class="haus-kopf"><h2 tabindex="-1">${esc(heutigeAdresse(eig))}</h2>` +   // tabindex: Ziel des Fokus beim Öffnen (B60)
     (eig.strasse_heute ? `<div class="hist">historische Adresse: ${esc(eig.historisch)}</div>` : "") +
     // Zusammengeführtes Haus (B37): die Schreibungen stehen oben, jeder Eintrag nennt seine eigene.

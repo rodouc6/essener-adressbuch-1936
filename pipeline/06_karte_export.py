@@ -67,5 +67,5 @@ k = schreibe_paket(ziel, eintraege, lade_regeln(W / "kuratierung" / "merkmale"),
                    themen=W / "kuratierung" / "themen", eigentuemer=eigentuemer, berufe=berufe, ohdab=ohdab,
                    hauptgruppen=hauptgruppen, gewerbe=gewerbe, osm_linien=osm_linien, stadtteile=stadtteile,
                    perspektiven=W / "kuratierung" / "perspektiven", bergbau=bergbau,
-                   haus_ids=haus_ids(zuordnung))
+                   haus_ids=haus_ids(zuordnung), offen_pfad=W / "build" / "personen_stufe2.csv")
 print(json.dumps(k, ensure_ascii=False, indent=1))

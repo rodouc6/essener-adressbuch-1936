@@ -315,6 +315,26 @@ datum`; `beleg` = Faksimileseite) würde in `pipeline/06_karte_export.py` direkt
 eingelesen und überschriebe dort die Zeilen der genannten Adress-IDs (Regel `hand`), bevor die Zuordnung
 geschrieben und an `schreibe_paket` übergeben wird. Die Datei gibt es noch nicht.
 
+### Personen über die drei Teile, Stufe 1 (`pipeline/lib/personen.py`)
+
+Stufe 06 verknüpft innerhalb eines Hauses Einträge, die nach festen Regeln dieselbe Person sind (Freigabe
+2026-12-09). Beide Regeln verlangen gleichen Nachnamen, einen verträglichen Vornamen (gleiche Zahl Bestandteile,
+Abkürzung mit Punkt als Anfang der Langform: „H.“ ~ „Herm.“ ~ „Hermann“, „Wilh.“ ≁ „Willi“; fehlt ein Vorname, passt
+nichts) und genau einen passenden Teil-I-Eintrag im Haus.
+
+- **Regel A** — Eigentümer wohnt im eigenen Haus: Teil-II-Zeile einer Privatperson mit Eigentümerangabe ⇄
+  Teil-I-Eintrag, der selbst die Eigentümermarke trägt. Beanspruchen verschieden geschriebene Eigentümerzeilen
+  denselben Einwohner, ist keine sicher.
+- **Regel B** — Gewerbe der Person im selben Haus: Teil-III-Zeile ⇄ Teil-I-Eintrag mit gleichem Berufswort (erste
+  vier Buchstaben eines Worts ab vier Buchstaben, ohne Name, Vorname und Füllwörter wie „Handlung“, „Verschiedene“).
+
+Ergebnis: Feld `person` (`[{id, regel}]`, Regel `A`, `B` oder `A+B` für Teil II ⇄ Teil III über den gemeinsamen
+Einwohner) an den Einträgen in `site/daten/haus/<xx>.json`; die Hausansicht zeigt es als „Dieselbe Person“ mit
+Sprung zum anderen Eintrag. Alle Namensgleichen, die keine Regel eindeutig belegt, stehen mit Grund und Kandidaten
+in `build/personen_stufe2.csv` (Stoff für die Handprüfung, Stufe 2); auf der Seite bleiben sie unverbunden.
+Zahlen in `kennzahlen.json`: `personen_a`, `personen_b`, `personen_offen` (Stand 2026-12-09: 7.967, 6.803, 8.063).
+Nicht erfasst: Personen, die nicht im eigenen Haus wohnen, und die Lücke H–J im Einwohnerverzeichnis.
+
 ### `site/daten/` — Struktur
 
 | Pfad | Inhalt |

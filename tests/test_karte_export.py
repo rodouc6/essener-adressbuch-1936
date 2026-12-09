@@ -90,6 +90,20 @@ def test_eintrag_kurz_und_scherben():
     sch = baue_scherben(adressen)
     aid = adress_id(e)
     assert list(sch) == [aid[:2]] and sch[aid[:2]][aid][0]["name"] == "Sepeur"
+    assert "person" not in sch[aid[:2]][aid][0]
+
+
+def test_scherben_tragen_personenverweise():
+    # Regel B (pipeline.lib.personen): Gewerbezeile und Einwohner desselben Hauses mit gleichem Namen und Berufswort.
+    e = [_v(id="1", lastname="Marx", firstname="Edmund", teil="I", **{"Beruf o. ä.": "Schankw."}),
+         _v(id="5", lastname="Marx", firstname="Edmund", teil="III", Firmenname="Edmund Marx, Schankwirt", **{"Beruf o. ä.": ""})]
+    adressen = gruppiere(e, REGELN)
+    from pipeline.lib.personen import verknuepfe_alle
+    verweise, zahlen, offen = verknuepfe_alle(adressen)
+    assert zahlen == {"A": 0, "B": 1, "offen": 0} and offen == []
+    aid = adress_id(e[0])
+    haus = {x["id"]: x for x in baue_scherben(adressen, personen=verweise)[aid[:2]][aid]}
+    assert haus["1"]["person"] == [{"id": "5", "regel": "B"}] and haus["5"]["person"] == [{"id": "1", "regel": "B"}]
 
 
 def _adressen():

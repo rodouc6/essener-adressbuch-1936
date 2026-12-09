@@ -348,3 +348,15 @@ test("Hausansicht nennt die weiteren Adressen auf demselben Kartenpunkt mit Link
   assert.match(hausHtml(eig, [], null, "alle", null, null, 7), /nicht verortbar<\/div><div class="stapel">Diese Adresse/);
   assert.doesNotMatch(hausHtml(eig, []), /class="stapel"/);
 });
+
+test("hausHtml verweist auf dieselbe Person in anderen Teilen (Personen Stufe 1)", () => {
+  const ein = [
+    { id: "1", teil: "I", seite: "I-371", name: "Marx", vorname: "Edmund", beruf: "Schankw.", person: [{ id: "5", regel: "B" }, { id: "9", regel: "X" }] },
+    { id: "5", teil: "III", seite: "III-051", name: "Marx", vorname: "Edmund", firma: "Edmund Marx, Schankwirt", rubrik: "Schankwirt", person: [{ id: "1", regel: "B" }] },
+  ];
+  const h = hausHtml(EIG, ein);
+  assert.match(h, /Dieselbe Person<\/span> <button type="button" class="eiglink" data-person="5" title="Verknüpft nach Regel: gleicher Name im selben Haus, gleiches Berufswort[^"]*">Gewerbe: Schankwirt · III-051 ›<\/button>/);
+  assert.match(h, /data-person="1"[^>]*>Einwohner · I-371 ›/);
+  assert.doesNotMatch(h, /data-person="9"/);   // Verweis auf einen Eintrag, den das Haus nicht hat, entfällt
+  assert.equal((hausHtml(EIG, [{ id: "2", teil: "I", seite: "I-1", name: "Ost" }]).match(/Dieselbe Person/g) || []).length, 0);
+});
