@@ -357,6 +357,25 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
 .startseite main > :nth-child(2) { animation-delay: .08s; } .startseite main > :nth-child(3) { animation-delay: .16s; }
 .startseite main > :nth-child(4) { animation-delay: .24s; } .startseite main > :nth-child(5) { animation-delay: .32s; }
 @keyframes aufblenden { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* Kärtchen auf dem Plan (startkarten.js): Lichtpunkt, daneben ein dunkles Glaskärtchen; Ein-/Ausblenden 1,6 s (= BLENDE). */
+.startseite .beispiele { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.bsp-punkt { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #f6c76b;
+  box-shadow: 0 0 0 3px rgba(246,199,107,.28), 0 0 16px 5px rgba(246,199,107,.45); opacity: 0; transform: scale(.3);
+  transition: opacity 1.2s ease, transform 1.2s ease; }
+.bsp-punkt.an { opacity: 1; transform: none; }
+.bsp-karte { position: absolute; max-width: 250px; padding: 7px 11px; border-radius: 10px; color: #fff; text-decoration: none;
+  background: rgba(28,24,18,.62); border: 1px solid rgba(255,255,255,.26); box-shadow: 0 6px 18px rgba(0,0,0,.3);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; transform: translateY(5px);
+  transition: opacity 1.6s ease, transform 1.6s ease, background .2s; pointer-events: none; }
+.bsp-karte.an { opacity: 1; transform: none; pointer-events: auto; }
+.bsp-karte:hover { background: rgba(28,24,18,.8); }
+.bsp-karte b { display: block; font-size: 13px; font-weight: 600; }
+.bsp-karte small { display: block; font-size: 12px; color: #e8e2d4; }
+.startseite .bewegung { position: fixed; right: 12px; bottom: 12px; z-index: 3; font: inherit; font-size: 12px; color: #e8e2d4;
+  background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.startseite .bewegung:hover, .startseite .bewegung:focus-visible { color: #fff; background: rgba(0,0,0,.6); }
+.startseite .bewegung[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .bsp-punkt, .bsp-karte { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .startseite main > * { animation: none; } .startseite .kachel { transition: none; } }
 @media (max-width: 900px) {
   .startseite .hintergrund { background-image: image-set(url(../bilder/startplan-1935-1000.webp) type("image/webp"), url(../bilder/startplan-1935-1000.jpg) type("image/jpeg")); }

@@ -1088,6 +1088,17 @@ def faksimile_tabelle(zeilen: list[dict]) -> dict[str, int]:
     return {z["seite"]: int(z["bild"]) for z in zeilen if z.get("seite") and z.get("bild")}
 
 
+def _beispiel(a: dict, e: dict) -> dict:
+    """Ein Beispielkärtchen der Startseite: Titel (Person bzw. Firma/Eigentümer) und Zeile (Rolle · Adresse wie im Buch)."""
+    k = eintrag_kurz(e, e["_merkmale"])
+    # Teil II: Firmenname trägt den Eigentümer (Körperschaft), eigentuemer die Rolle („Eigentümer“/„Verwalter“)
+    person = ", ".join(x for x in (k["name"], k["vorname"]) if x)
+    titel = (k["firma"] or person) if k["teil"] in ("II", "III") else person
+    rolle = (k["eigentuemer"] or "Eigentümer") if k["teil"] == "II" else ", ".join(x for x in (k["beruf"], k["stand"]) if x)
+    return dict(id=a["id"], e=k["id"], lat=a["lat"], lon=a["lon"], titel=titel,
+                untertitel=" · ".join(x for x in (rolle, e.get("_schreibung") or a["historisch"]) if x))
+
+
 def startseite_beispiele(zeilen: list[dict], adressen: dict[str, dict], haus_ids: dict[str, str] | None = None) -> list[dict]:
     """Beispielpunkte der Startseite aus kuratierung/startseite_beispiele.csv (adress_id, eintrag_id):
     nur hausgenau verortete Adressen, Reihenfolge wie in der Tabelle; unbekannte IDs fallen weg
@@ -1103,14 +1114,47 @@ def startseite_beispiele(zeilen: list[dict], adressen: dict[str, dict], haus_ids
         e = next((x for x in a["eintraege"] if x["id"] == z.get("eintrag_id")), None)
         if e is None:
             continue
-        k = eintrag_kurz(e, e["_merkmale"])
-        # Teil II: Firmenname trägt den Eigentümer (Körperschaft), eigentuemer die Rolle („Eigentümer“/„Verwalter“)
-        person = ", ".join(x for x in (k["name"], k["vorname"]) if x)
-        titel = (k["firma"] or person) if k["teil"] in ("II", "III") else person
-        rolle = (k["eigentuemer"] or "Eigentümer") if k["teil"] == "II" else ", ".join(x for x in (k["beruf"], k["stand"]) if x)
-        beispiele.append(dict(id=a["id"], e=k["id"], lat=a["lat"], lon=a["lon"], titel=titel,
-                              untertitel=" · ".join(x for x in (rolle, e.get("_schreibung") or a["historisch"]) if x)))
+        beispiele.append(_beispiel(a, e))
     return beispiele
+
+
+# Ausschnitt des Startbilds site/bilder/startplan-1935-*.{webp,jpg} in EPSG:3857 (xmin, ymin, xmax, ymax);
+# derselbe Wert steht als STARTPLAN.bbox3857 in site/js/konfig.js.
+STARTPLAN_BBOX = (778322.27, 6701033.35, 782822.27, 6704033.35)
+
+
+def merkator(lon: float, lat: float) -> tuple[float, float]:
+    """WGS84 → Web-Mercator (EPSG:3857), Meter."""
+    return lon * 20037508.34 / 180, math.log(math.tan((90 + lat) * math.pi / 360)) * 6378137
+
+
+def startseite_auswahl(adressen: dict[str, dict], bbox: tuple[float, float, float, float] = STARTPLAN_BBOX,
+                       raster: tuple[int, int] = (16, 10)) -> list[dict]:
+    """Räumlich gestreute Beispiele für die Kärtchen der Startseite (Notiz 2026-12-09): nur hausgenau verortete
+    Häuser im Planausschnitt; je Rasterfeld höchstens ein Einwohner (Teil I, Beruf von Hand geprüft) und ein
+    Betrieb (Teil III mit Firmenname). Die Wahl im Feld ist fest (kleinster SHA-1 der Eintrags-ID), damit jeder
+    Export dieselben Beispiele liefert; der Zufall der Reihenfolge entsteht erst im Browser."""
+    x0, y0, x1, y1 = bbox
+    felder: dict[tuple[int, int, str], tuple[str, dict, dict]] = {}
+    for a in adressen.values():
+        if a["stufe"] != "haus":
+            continue
+        x, y = merkator(a["lon"], a["lat"])
+        if not (x0 <= x < x1 and y0 <= y < y1):
+            continue
+        fx, fy = int((x - x0) / (x1 - x0) * raster[0]), int((y1 - y) / (y1 - y0) * raster[1])
+        for e in a["eintraege"]:
+            b = e.get("_beruf") or {}
+            if e["teil"] == "I" and e.get("Beruf o. ä.") and b.get("stellung_quelle") == "hand":
+                art = "I"
+            elif e["teil"] == "III" and e.get("Firmenname"):
+                art = "III"
+            else:
+                continue
+            h = hashlib.sha1(e["id"].encode()).hexdigest()
+            if (fx, fy, art) not in felder or h < felder[(fx, fy, art)][0]:
+                felder[(fx, fy, art)] = (h, a, e)
+    return [_beispiel(a, e) for _, (_, a, e) in sorted(felder.items())]
 
 
 FELDER_IMMER = ["id", "stufe", "stadtteil", "n_I", "n_II", "n_III"]
@@ -1229,7 +1273,10 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
     adressen = gruppiere(eintraege, regeln, lade_kuratierung(eigentuemer or []),
                          berufe=lade_berufe(berufe or []), ohdab=ohdab or {}, gewerbe=lade_gewerbe(gewerbe or []),
                          stadtteile=stadtteile, bergbau=bb_tabelle, haus_ids=haus_ids)
-    _json(ausgabe / "startseite.json", startseite_beispiele(beispiele or [], adressen, haus_ids))
+    # Kuratierte Beispiele zuerst (kuratiert: true), dann die gestreute Auswahl ohne Dubletten (Kärtchen der Startseite).
+    kuratiert = [dict(b, kuratiert=True) for b in startseite_beispiele(beispiele or [], adressen, haus_ids)]
+    schon = {(b["id"], b["e"]) for b in kuratiert}
+    _json(ausgabe / "startseite.json", kuratiert + [b for b in startseite_auswahl(adressen) if (b["id"], b["e"]) not in schon])
     geo = {"type": "FeatureCollection", "features": [punkt_feature(a) for a in adressen.values()]}
     _json(ausgabe / "adressen.geojson", geo)
     if themen is not None:

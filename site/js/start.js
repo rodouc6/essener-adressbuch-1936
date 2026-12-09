@@ -5,6 +5,7 @@ import { schreibeZustand, STANDARD, vorschlagZustand } from "./zustand.js";
 import { setzeFaksimileLinks } from "./luecke.js";
 import { Combobox, vorschlaegeHtml, vorschlagAnsage } from "./combobox.js";
 import { Ansage } from "./meldungen.js";
+import { rechteck, starteKaertchen } from "./startkarten.js";
 
 const lader = new Lader();
 const suche = document.getElementById("suche");
@@ -103,3 +104,9 @@ try {
 }
 
 
+
+// Kärtchen auf dem Stadtplan (Notiz 2026-12-09): gesperrt sind die sichtbaren Blöcke der Seite, die Fußzeile und der Knopf.
+lader.startseite().then((liste) => starteKaertchen(liste, {
+  ebene: document.getElementById("beispiele"), knopf: document.getElementById("bewegung"),
+  sperren: () => [...document.querySelectorAll(".startseite main > *:not([hidden]), .startseite footer, #bewegung:not([hidden])")].map(rechteck),
+})).catch((fehler) => console.error("Startseite: Kärtchen", fehler));

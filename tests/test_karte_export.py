@@ -170,7 +170,8 @@ def test_anzeige_adresse_stadtplan():
     assert anzeige_adresse(a) == "Matthiasstr. 25 (Stadtplan 1935)"
 
 
-import json, pathlib, shutil
+import json
+import math, pathlib, shutil
 
 import pytest
 
@@ -1242,6 +1243,30 @@ def test_strassenindex_fuehrt_haus_unter_jeder_schreibung():
     assert idx[("Lattenkamp", "heute")]["zeilen"] == 4
     sch = baue_strassenscherben(gruppiere(e, REGELN, haus_ids=ids))
     assert sch[praefix2("Grenzstraße")]["Grenzstraße|1936|Katernberg"] == [[neu, 4]]
+
+
+def test_startseite_auswahl_gestreut_hausgenau_und_fest():
+    from pipeline.lib.karte_export import STARTPLAN_BBOX, merkator, startseite_auswahl
+    # Planmitte liegt im Ausschnitt; 7.06/51.49 (Katernberg) liegt außerhalb.
+    x0, y0, x1, y1 = STARTPLAN_BBOX
+    lon = ((x0 + x1) / 2) * 180 / 20037508.34
+    lat = math.degrees(2 * math.atan(math.exp(((y0 + y1) / 2) / 6378137)) - math.pi / 2)
+    assert abs(merkator(lon, lat)[1] - (y0 + y1) / 2) < 0.01
+    innen = dict(lat=str(lat), lon=str(lon))
+    e = [_v(id="1", lastname="Kindt", teil="I", **innen), _v(id="2", lastname="Kühn", teil="I", **innen),
+         _v(id="3", lastname="Jäger", teil="III", Firmenname="M. Jäger, Althandlung", **innen),
+         _v(id="4", lastname="Ohne", teil="I", **{**innen, "Beruf o. ä.": ""}),
+         _v(id="5", lastname="Weit", teil="I"),
+         _v(id="6", lastname="Grob", teil="I", strasse_roh="Kurze Str.", stufe="strasse", **innen)]
+    adressen = gruppiere(e, [])
+    for a in adressen.values():
+        for x in a["eintraege"]:
+            x["_beruf"] = {"stellung_quelle": "hand" if x["id"] != "2" else "vorschlag"}
+    b = startseite_auswahl(adressen)
+    # je Feld ein Einwohner mit handgeprüftem Beruf (1; 2 ist nur Vorschlag, 4 ohne Beruf) und ein Betrieb (3);
+    # außerhalb (5) und straßengenau (6) fallen weg
+    assert sorted(x["e"] for x in b) == ["1", "3"]
+    assert startseite_auswahl(adressen) == b
 
 
 def test_startseite_beispiel_mit_alter_id_und_eigener_schreibung():

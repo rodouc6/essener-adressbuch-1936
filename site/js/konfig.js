@@ -45,3 +45,7 @@ export const DATEN = "daten/";
 // Versionsmarke für Cache-Busting: "dev" lokal; werkzeuge/deploy.sh ersetzt sie im Schnappschuss durch den
 // Commit-Hash, Lader hängt sie dann als ?v= an jede Daten-URL, die HTML-Seiten an Skripte und Stile.
 export const VERSION = "dev";
+// Ausschnitt des Startbilds site/bilder/startplan-1935-*.{webp,jpg} (1600 × 1066 px) in EPSG:3857 [xmin, ymin, xmax, ymax];
+// derselbe Wert steht als STARTPLAN_BBOX in pipeline/lib/karte_export.py. ankerX/ankerY = background-position in stil.css
+// (.startseite .hintergrund: 30 % center), damit die Kärtchen auf dem per „cover“ beschnittenen Bild richtig sitzen.
+export const STARTPLAN = { bbox3857: [778322.27, 6701033.35, 782822.27, 6704033.35], seitenverhaeltnis: 1600 / 1066, ankerX: 0.3, ankerY: 0.5 };
