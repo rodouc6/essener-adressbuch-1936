@@ -37,8 +37,10 @@ Liefert das Projektverzeichnis statisch aus und nimmt entgegen:
   Bedarf an, setzt bearbeiter=christos und datum. 400 bei unbekannter Befundnummer oder Entscheidung.
 - POST /kuratierung/personen_normdaten.csv — eine Zeile ({"zeile": {eintrag_id, status, anmerkung}}) aus der Prüfung
   der Personenverweise (werkzeuge/personen.html); ändert nur Status und Anmerkung einer vorhandenen Zeile, setzt
-  bearbeiter=christos und datum. 400 bei unbekanntem Status (pipeline.lib.personen.NORMDATEN_STATUS), 404 bei
-  unbekannter Eintrags-ID.
+  bearbeiter=christos und datum. 400 bei Status außerhalb von geprueft/abgelehnt/vorschlag („sicher“ vergibt nur die
+  Regel), 404 bei unbekannter Eintrags-ID.
+- Alle Anfragen: 403, wenn der Host-Kopf nicht localhost/127.0.0.1 ist; POST zusätzlich nur mit Content-Type
+  application/json und lokaler oder fehlender Origin (Schutz gegen fremde Webseiten im selben Browser).
 - GET /reverse?lat=&lon= — Reverse-Geocoding über das lokale Nominatim (NOMINATIM_URL),
   liefert dessen JSON-Antwort weiter (Stadtteil-Vorschlag im Sichtungswerkzeug).
 - GET mit Range-Header — Teilstücke für PMTiles (site/daten/adressen.pmtiles).
@@ -224,6 +226,33 @@ def upsert_viele(pfad: pathlib.Path, zeilen: list[dict], schluessel: str, felder
     return len(alt)
 
 
+# Schutz des lokalen Servers (Sicherheitsprüfung 2026-12-09): Er lauscht nur auf 127.0.0.1, aber eine fremde Webseite im
+# selben Browser könnte ihn ansprechen. Host muss lokal sein (gegen DNS-Rebinding, auch beim Lesen von build/), und
+# Schreibzugriffe brauchen JSON und, falls der Browser eine Herkunft (Origin) mitschickt, eine lokale.
+LOKAL = {"localhost", "127.0.0.1", "::1"}
+
+
+def _hostname(wert: str) -> str:
+    try:
+        return (urllib.parse.urlsplit("//" + wert).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def anfrage_erlaubt(headers, schreibend: bool) -> str:
+    """Leer, wenn die Anfrage zugelassen ist, sonst der Grund."""
+    if _hostname(headers.get("Host", "")) not in LOKAL:
+        return "Host nicht lokal"
+    if not schreibend:
+        return ""
+    if not (headers.get("Content-Type", "").split(";")[0].strip().lower() == "application/json"):
+        return "Content-Type muss application/json sein"
+    origin = headers.get("Origin")
+    if origin is not None and _hostname(origin.split("://", 1)[-1]) not in LOKAL:
+        return "fremde Herkunft"
+    return ""
+
+
 class Handler(SimpleHTTPRequestHandler):
     wurzel: pathlib.Path = projektwurzel()
     _ohdab_ids: set[str] | None = None
@@ -292,6 +321,9 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(f.read(ende - start + 1))
 
     def do_GET(self) -> None:
+        grund = anfrage_erlaubt(self.headers, schreibend=False)
+        if grund:
+            return self._antwort(403, grund)
         url = urllib.parse.urlparse(self.path)
         rng = self.headers.get("Range")
         if rng and rng.startswith("bytes=") and url.path != "/reverse":
@@ -312,6 +344,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self._antwort(502, f"Nominatim nicht erreichbar: {e}")
 
     def do_POST(self) -> None:
+        grund = anfrage_erlaubt(self.headers, schreibend=True)
+        if grund:
+            return self._antwort(403, grund)
         if self.path == "/speichern/ux_entscheidungen.csv":
             return self._ux()
         if self.path == "/kuratierung/eigentuemer.csv":
@@ -476,8 +511,8 @@ class Handler(SimpleHTTPRequestHandler):
         except (ValueError, KeyError, TypeError, AssertionError):
             return self._antwort(400, "ungültiger Inhalt")
         status = str(z.get("status", "")).strip()
-        if status not in NORMDATEN_STATUS:
-            return self._antwort(400, f"unbekannter Status: {status!r}")
+        if status not in NORMDATEN_STATUS or status == "sicher":   # „sicher“ vergibt nur die Regel, nie das Werkzeug
+            return self._antwort(400, f"Status hier nicht erlaubt: {status!r}")
         pfad = self.wurzel / "kuratierung" / "personen_normdaten.csv"
         alt = {r["eintrag_id"]: r for r in lies_csv(pfad)} if pfad.exists() else {}
         eid = str(z.get("eintrag_id", "")).strip()

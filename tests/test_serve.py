@@ -347,7 +347,37 @@ def test_normdaten_aendert_nur_status_und_anmerkung(server):
     rows = lies(ziel)
     assert rows[0]["status"] == "geprueft" and rows[0]["anmerkung"] == "passt" and rows[0]["koepfe_seite"] == "10"
     assert rows[0]["beleg"] == "Zitat" and rows[0]["bearbeiter"] == "christos" and rows[0]["datum"]
-    for zeile, code in [({"eintrag_id": "7", "status": "ja"}, 400), ({"eintrag_id": "8", "status": "geprueft"}, 404)]:
+    for zeile, code in [({"eintrag_id": "7", "status": "ja"}, 400), ({"eintrag_id": "7", "status": "sicher"}, 400),
+                        ({"eintrag_id": "8", "status": "geprueft"}, 404)]:
         with pytest.raises(urllib.error.HTTPError) as e:
             post(url + "/kuratierung/personen_normdaten.csv", {"zeile": zeile})
         assert e.value.code == code
+
+
+@pytest.mark.parametrize("kopf", [{"Content-Type": "text/plain"}, {"Content-Type": "application/json", "Origin": "https://example.org"},
+                                  {"Content-Type": "application/json", "Host": "boese.example:8765"}])
+def test_post_nur_lokal_und_als_json(server, kopf):
+    url, _ = server
+    ziel = Handler.wurzel / "docs" / "ux_entscheidungen.csv"
+    req = urllib.request.Request(url + "/speichern/ux_entscheidungen.csv", method="POST", headers=kopf,
+                                 data=json.dumps({"zeile": {"befund": "B59", "entscheidung": "umsetzen"}}).encode())
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(req)
+    assert e.value.code == 403 and not ziel.exists()
+
+
+def test_post_mit_lokaler_origin_geht(server):
+    url, _ = server
+    req = urllib.request.Request(url + "/speichern/ux_entscheidungen.csv", method="POST",
+                                 headers={"Content-Type": "application/json; charset=utf-8", "Origin": "http://localhost:8765"},
+                                 data=json.dumps({"zeile": {"befund": "B59", "entscheidung": "umsetzen"}}).encode())
+    with urllib.request.urlopen(req) as r:
+        assert r.status == 200
+
+
+def test_get_mit_fremdem_host_abgelehnt(server):
+    url, _ = server
+    req = urllib.request.Request(url + "/docs/stichprobe_7.csv", headers={"Host": "boese.example"})
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(req)
+    assert e.value.code == 403
