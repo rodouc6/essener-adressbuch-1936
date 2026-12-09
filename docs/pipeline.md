@@ -367,6 +367,11 @@ vertauscht Wikidata Geburts- und Sterbeort). Lebensdaten nur aus Wikidata gelten
 19 bestätigt, 8 ohne Zweitquelle — Architekten nur mit archINFORM-Beleg —, 2 Abweichungen). Bei Widerspruch steht nur,
 worin die Quellen übereinstimmen (Knoblauch: Sterbejahr 1955; Mink: Geburtsdatum leer), beide Werte in `anmerkung`.
 Daten werden nur aus Aussagen höchsten Rangs gelesen (`wikibase:BestRank`).
+Zweite Runde (2026-12-09): die 298 „möglichen“ Fälle mit genau einem passenden Einwohner (276 nach Zusammenfassen
+gleicher Personen aus beiden Quellen) von 15 Hilfsagenten am Artikel geprüft: 53 gleich, 79 verschieden, 144
+unentscheidbar (davon 59 Holocaust-Opfer aus Wikidata, deren Wohnort Essen nur undatiert bzw. zur Deportation 1942
+belegt ist). Daraus 52 neue Vorschläge; bei 12 schon verknüpften Einträgen Wikidata ergänzt, weil das Geburtsdatum aus
+den Köpfen mit Wikidata übereinstimmt (zwei unabhängige Quellen, eine Person).
 
 ### `site/daten/` — Struktur
 
