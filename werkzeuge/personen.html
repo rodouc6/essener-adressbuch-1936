@@ -85,7 +85,7 @@ const feld = (k, w) => (w ? `<div class="feld"><span class="k">${k}</span> ${w}<
 const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
 function abSeite(seite) { return faksimile[seite] ? link(`${DIGIBIB}${faksimile[seite]}/`, `${seite} (Faksimile)`) : esc(seite); }
 function bilder(seite) {
-  if (!seite) return "";
+  if (!seite) return `<h2>Essener Köpfe</h2><p class="hinweis">Kein Lemma zu dieser Person gefunden (Abgleich über Name und Geburtsjahr) — Quelle ist nur Wikidata/Wikipedia.</p>`;
   const s = Number(seite), n = (x) => `../build/koepfe_seiten/S${String(x).padStart(3, "0")}.png`;
   return `<h2>Essener Köpfe, S. ${s} und ${s + 1} (Seitenbild, nur lokal)</h2><div class="bilder"><img src="${n(s)}" alt="S. ${s}"><img src="${n(s + 1)}" alt="S. ${s + 1}" onerror="this.remove()"></div>`;
 }
@@ -127,7 +127,7 @@ function zeigeAgent(f) {
     <h2>Urteil des Agenten</h2><div class="beleg">${esc(r.begruendung)}\n\n„${esc(r.zitat)}“ ${esc(r.seite || r.url || "")}</div>
     <h2>Kandidaten im Adressbuch</h2><table class="kand"><tr><th>Seite</th><th>Name</th><th>Beruf</th><th>Adresse</th></tr>
     ${f.kandidaten.map((k) => `<tr><td>${abSeite(k.seite_ab)}</td><td>${esc(k.name_ab)}</td><td>${esc(k.beruf_ab)}</td><td>${esc(k.adresse_ab)}</td></tr>`).join("")}</table>
-    ${f.quelle === "koepfe" ? bilder(f.seite_koepfe) : ""}`;
+    ${f.quelle === "koepfe" ? bilder(f.seite_koepfe) : ""}`;   // Agentenfälle aus Wikidata: kein Hinweis, die Kandidaten zählen
 }
 
 async function entscheide(s) {
