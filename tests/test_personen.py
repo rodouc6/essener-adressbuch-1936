@@ -96,3 +96,17 @@ def test_verweise_ueber_den_einwohner():
     assert v["1"] == [{"id": "2", "regel": "A"}, {"id": "5", "regel": "B"}]
     assert v["2"] == [{"id": "1", "regel": "A"}, {"id": "5", "regel": "A+B"}]
     assert v["5"] == [{"id": "1", "regel": "B"}, {"id": "2", "regel": "A+B"}]
+
+
+def test_normdaten_export_nur_sicher_und_geprueft():
+    import pytest
+    from pipeline.lib.personen import normdaten_export
+    z = [dict(eintrag_id="1", status="sicher", koepfe_seite="10", geboren="29. Dezember 1865", wikidata=""),
+         dict(eintrag_id="2", status="vorschlag", koepfe_seite="12"),
+         dict(eintrag_id="3", status="geprueft", wikidata="Q1"),
+         dict(eintrag_id="4", status="abgelehnt", wikidata="Q2")]
+    assert normdaten_export(z) == {"1": {"koepfe_seite": "10", "geboren": "29. Dezember 1865"}, "3": {"wikidata": "Q1"}}
+    with pytest.raises(ValueError, match="Status"):
+        normdaten_export([dict(eintrag_id="5", status="ja")])
+    with pytest.raises(ValueError, match="doppelt"):
+        normdaten_export([dict(eintrag_id="1", status="sicher"), dict(eintrag_id="1", status="geprueft")])

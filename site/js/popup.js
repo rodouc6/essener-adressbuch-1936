@@ -208,6 +208,26 @@ export function personHtml(e, nachId) {
   }).join(" ");
 }
 
+// Personen Stufe 3 (kuratierung/personen_normdaten.csv): Lebensdaten mit ihrer Quelle und Verweise. Aus „Essener Köpfe“
+// steht nur die Seitenzahl da, kein Text des Buches; die Lebensdaten sind Fakten aus dem Lemmakopf bzw. aus Wikidata.
+export const KOEPFE_TITEL = "Essener Köpfe (Dickhoff 1985)";
+const LEBENSDATEN_QUELLE = { koepfe: "nach Essener Köpfe", wikidata: "nach Wikidata" };
+export function lebensdatenHtml(n) {
+  if (!n) return "";
+  const teil = (zeichen, datum, ort) => (datum || ort ? `${zeichen} ${[datum, ort].filter(Boolean).join(" ")}` : "");
+  const daten = [teil("*", n.geboren, n.geburtsort), teil("†", n.gestorben, n.sterbeort)].filter(Boolean).join(", ");
+  const text = [daten, n.beruf].filter(Boolean).join("; ");
+  return text ? `${esc(text)}${LEBENSDATEN_QUELLE[n.lebensdaten_quelle] ? ` <span class="k">(${LEBENSDATEN_QUELLE[n.lebensdaten_quelle]})</span>` : ""}` : "";
+}
+export function verweiseHtml(n) {
+  if (!n) return "";
+  const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
+  return [n.koepfe_seite ? esc(`${KOEPFE_TITEL}, S. ${n.koepfe_seite}`) : "",
+    n.wikipedia && /^https:\/\/de\.wikipedia\.org\//.test(n.wikipedia) ? link(n.wikipedia, "Wikipedia") : "",
+    n.wikidata && /^Q\d+$/.test(n.wikidata) ? link(`https://www.wikidata.org/wiki/${n.wikidata}`, "Wikidata") : "",
+    n.gnd && /^[\dX-]+$/.test(n.gnd) ? link(`https://d-nb.info/gnd/${n.gnd}`, "GND") : ""].filter(Boolean).join(" · ");
+}
+
 // Hausansicht: die Namenszeile ohne Beruf/Stand, die stehen als Felder darunter (keine Dopplung).
 // gruppen: Gruppen des laufenden Vergleichs — Treffer bekommen Balken in Gruppenfarbe und Etikett.
 function eintragHtml(e, faksimile, gruppen = null, nachId = new Map()) {
@@ -221,7 +241,8 @@ function eintragHtml(e, faksimile, gruppen = null, nachId = new Map()) {
     // Klasse, mit der Regel als Herkunft — ohne Namen, denn die Identität ist nicht belegt.
     ["Zugeordnet", e.eigentuemer_kanon ? `${eigKnopf(e.eigentuemer_kanon)} · ${esc(KATEGORIEN[e.kategorie] || e.kategorie)}`
       : e.pruefung === "regel" ? esc(`${KATEGORIEN[e.kategorie] || e.kategorie} (Regel: Person ohne Firmenname → Privatperson, keine Handprüfung)`) : "", true],
-    ["Verwalter", e.verwalter], ["Wohnort", e.wohnort], ["Dieselbe Person", personHtml(e, nachId), true]]
+    ["Verwalter", e.verwalter], ["Wohnort", e.wohnort], ["Dieselbe Person", personHtml(e, nachId), true],
+    ["Lebensdaten", lebensdatenHtml(e.normdaten), true], ["Genannt in", verweiseHtml(e.normdaten), true]]
     .filter(([, w]) => w).map(([k, w, roh]) => `<div><span class="k">${k}</span> ${roh ? w : esc(w)}</div>`).join("");
   const flags = (e.flags || []).map((f) => `<div class="flag">${esc(FLAGTEXT[f] || f)}</div>`).join("");
   const g = gruppeFuerEintrag(e, gruppen);

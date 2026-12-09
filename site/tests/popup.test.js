@@ -360,3 +360,15 @@ test("hausHtml verweist auf dieselbe Person in anderen Teilen (Personen Stufe 1)
   assert.doesNotMatch(h, /data-person="9"/);   // Verweis auf einen Eintrag, den das Haus nicht hat, entfällt
   assert.equal((hausHtml(EIG, [{ id: "2", teil: "I", seite: "I-1", name: "Ost" }]).match(/Dieselbe Person/g) || []).length, 0);
 });
+
+test("hausHtml zeigt Lebensdaten und Verweise (Personen Stufe 3)", () => {
+  const n = { koepfe_seite: "10", wikidata: "Q123", gnd: "118505025", wikipedia: "https://de.wikipedia.org/wiki/X",
+    geboren: "29. Dezember 1865", geburtsort: "Essen-Steele", gestorben: "20. April 1958", sterbeort: "Essen-Steele",
+    beruf: "Konrektorin, Landtagsabgeordnete", lebensdaten_quelle: "koepfe" };
+  const h = hausHtml(EIG, [{ id: "1", teil: "I", seite: "I-015", name: "Badenberg", vorname: "Albertine", normdaten: n }]);
+  assert.match(h, /Lebensdaten<\/span> \* 29\. Dezember 1865 Essen-Steele, † 20\. April 1958 Essen-Steele; Konrektorin, Landtagsabgeordnete <span class="k">\(nach Essener Köpfe\)<\/span>/);
+  assert.match(h, /Genannt in<\/span> Essener Köpfe \(Dickhoff 1985\), S\. 10 · <a href="https:\/\/de\.wikipedia\.org\/wiki\/X" target="_blank" rel="noopener">Wikipedia<\/a> · <a href="https:\/\/www\.wikidata\.org\/wiki\/Q123"[^>]*>Wikidata<\/a> · <a href="https:\/\/d-nb\.info\/gnd\/118505025"[^>]*>GND<\/a>/);
+  // Ungültige Kennungen werden nicht verlinkt
+  const h2 = hausHtml(EIG, [{ id: "1", teil: "I", seite: "I-1", name: "X", normdaten: { wikidata: "javascript:x", wikipedia: "https://example.org" } }]);
+  assert.doesNotMatch(h2, /Genannt in|Lebensdaten/);
+});

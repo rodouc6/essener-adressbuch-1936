@@ -32,6 +32,8 @@ beispiele_pfad = W / "kuratierung" / "startseite_beispiele.csv"
 beispiele = lies_csv(beispiele_pfad) if beispiele_pfad.exists() else []
 eigentuemer_pfad = W / "kuratierung" / "eigentuemer.csv"
 eigentuemer = lies_csv(eigentuemer_pfad) if eigentuemer_pfad.exists() else []
+normdaten_pfad = W / "kuratierung" / "personen_normdaten.csv"   # Personen Stufe 3 (Essener Köpfe, Wikidata)
+personen_normdaten = lies_csv(normdaten_pfad) if normdaten_pfad.exists() else []
 berufe_pfad = W / "kuratierung" / "berufe.csv"
 berufe = lies_csv(berufe_pfad) if berufe_pfad.exists() else []
 ohdab = lade_ohdab(W / "kuratierung" / "ohdab.csv") if berufe else {}
@@ -67,5 +69,6 @@ k = schreibe_paket(ziel, eintraege, lade_regeln(W / "kuratierung" / "merkmale"),
                    themen=W / "kuratierung" / "themen", eigentuemer=eigentuemer, berufe=berufe, ohdab=ohdab,
                    hauptgruppen=hauptgruppen, gewerbe=gewerbe, osm_linien=osm_linien, stadtteile=stadtteile,
                    perspektiven=W / "kuratierung" / "perspektiven", bergbau=bergbau,
-                   haus_ids=haus_ids(zuordnung), offen_pfad=W / "build" / "personen_stufe2.csv")
+                   haus_ids=haus_ids(zuordnung), offen_pfad=W / "build" / "personen_stufe2.csv",
+                   personen_normdaten=personen_normdaten)
 print(json.dumps(k, ensure_ascii=False, indent=1))

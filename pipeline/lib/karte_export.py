@@ -20,7 +20,7 @@ from pipeline.lib.gruppen import fehlende_bezeichnungen, hauptgruppe, lade_haupt
 from pipeline.lib.io import schreib_csv
 from pipeline.lib.layout import beeswarm, packe_gruppen, packe_kreise, radius
 from pipeline.lib.merkmale import Regel, merkmale_fuer
-from pipeline.lib.personen import OFFEN_FELDER, verknuepfe_alle
+from pipeline.lib.personen import OFFEN_FELDER, normdaten_export, verknuepfe_alle
 from pipeline.lib.perspektiven import (kapitel_index, lade_kapitel, pruefe_datenbasis_bezug, pruefe_kapitel, pruefe_kennzahlen_bezug,
                                       pruefe_punkte_bezug, pruefe_themenfarben, themen_farben)
 from pipeline.lib.stadtteile import Stadtteile
@@ -346,7 +346,7 @@ def punkt_feature(a: dict) -> dict:
             "properties": p}
 
 
-def eintrag_kurz(e: dict, merkmale: list[str], person: list[dict] | None = None) -> dict:
+def eintrag_kurz(e: dict, merkmale: list[str], person: list[dict] | None = None, normdaten: dict | None = None) -> dict:
     b = e.get("_beruf") or {}
     g = e.get("_gewerbe") or {}
     return dict(id=e["id"], teil=e["teil"], seite=e.get("page", ""), name=e.get("lastname", ""),
@@ -363,18 +363,22 @@ def eintrag_kurz(e: dict, merkmale: list[str], person: list[dict] | None = None)
                 # Buchschreibung des Eintrags, nur in Häusern mit mehreren Schreibungen (B37)
                 **({"schreibung": e["_schreibung"]} if e.get("_schreibung") else {}),
                 # Dieselbe Person in anderen Einträgen des Hauses (Personen Stufe 1, pipeline.lib.personen): {id, regel}
-                **({"person": person} if person else {}))
+                **({"person": person} if person else {}),
+                # Verweise und Lebensdaten aus „Essener Köpfe“/Wikidata (Personen Stufe 3, kuratierung/personen_normdaten.csv)
+                **({"normdaten": normdaten} if normdaten else {}))
 
 
 def baue_scherben(adressen: dict[str, dict], haus_ids: dict[str, str] | None = None,
-                  personen: dict[str, dict[str, list[dict]]] | None = None) -> dict[str, dict[str, list[dict] | str]]:
+                  personen: dict[str, dict[str, list[dict]]] | None = None,
+                  normdaten: dict[str, dict] | None = None) -> dict[str, dict[str, list[dict] | str]]:
     """Hausscherben: Scherbe → Haus-ID → Einträge. Dazu je Adress-ID, die in einem zusammengeführten Haus aufgegangen ist
     (haus_ids, B37), ein Alias in der Scherbe der alten ID: alte ID → Haus-ID (ein String statt einer Liste), damit alte
     Links (karte.html?id=…) das Haus weiter öffnen."""
     scherben: dict[str, dict[str, list[dict] | str]] = defaultdict(dict)
     for aid, a in adressen.items():
         v = (personen or {}).get(aid, {})
-        scherben[scherbe(aid)][aid] = [eintrag_kurz(e, e["_merkmale"], v.get(e["id"])) for e in a["eintraege"]]
+        nd = normdaten or {}
+        scherben[scherbe(aid)][aid] = [eintrag_kurz(e, e["_merkmale"], v.get(e["id"]), nd.get(e["id"])) for e in a["eintraege"]]
     for alt, neu in sorted((haus_ids or {}).items()):
         if alt != neu and neu in adressen:
             assert alt not in scherben[scherbe(alt)], f"Alias {alt} überdeckt ein Haus"
@@ -1271,7 +1275,7 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
                    gewerbe: list[dict] | None = None, osm_linien: dict | None = None,
                    stadtteile: "Stadtteile | None" = None, perspektiven: Path | None = None,
                    bergbau: list[dict] | None = None, haus_ids: dict[str, str] | None = None,
-                   offen_pfad: Path | None = None) -> dict:
+                   offen_pfad: Path | None = None, personen_normdaten: list[dict] | None = None) -> dict:
     """Schreibt das komplette Datenpaket nach `ausgabe` (site/daten) und gibt die Kennzahlen zurück.
     `haus_ids`: adress_id → haus_id (pipeline.lib.haeuser, B37); alles, was Häuser bildet oder zählt, rechnet damit."""
     ausgabe = Path(ausgabe)
@@ -1310,7 +1314,8 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
     personen, personen_n, personen_offen = verknuepfe_alle(adressen)
     if offen_pfad is not None:
         schreib_csv(offen_pfad, personen_offen, OFFEN_FELDER)
-    for name, inhalt in baue_scherben(adressen, haus_ids, personen).items():
+    nd = normdaten_export(personen_normdaten or [])
+    for name, inhalt in baue_scherben(adressen, haus_ids, personen, nd).items():
         _json(ausgabe / "haus" / f"{name}.json", inhalt)
     for name, inhalt in baue_adressscherben(adressen).items():
         _json(ausgabe / "adressen" / f"{name}.json", inhalt)
@@ -1358,7 +1363,8 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
     kennzahlen = baue_kennzahlen(eintraege, adressen, datum)
     kennzahlen["strassen_mit_linie"] = len(sf)
     # Personen Stufe 1: sichere Paare je Regel (A Eigentümer ⇄ Einwohner, B Gewerbe ⇄ Einwohner), offene Fälle
-    kennzahlen.update(personen_a=personen_n["A"], personen_b=personen_n["B"], personen_offen=personen_n["offen"])
+    kennzahlen.update(personen_a=personen_n["A"], personen_b=personen_n["B"], personen_offen=personen_n["offen"],
+                      personen_normdaten=len(nd))
     _json(ausgabe / "kennzahlen.json", kennzahlen)
     if perspektiven is not None:
         # Gruppenfarben der Themenklassen kommen aus den Kartenthemen (eine Quelle für Karte und Schlaglichter).

@@ -331,3 +331,23 @@ def test_ux_entscheidung_lehnt_fremdes_ab(server, zeile):
         post(url + "/speichern/ux_entscheidungen.csv", {"zeile": zeile})
     assert e.value.code == 400
     assert not (Handler.wurzel / "docs" / "ux_entscheidungen.csv").exists()
+
+
+def test_normdaten_aendert_nur_status_und_anmerkung(server):
+    from pipeline.lib.personen import NORMDATEN_FELDER
+    url, _ = server
+    ziel = Handler.wurzel / "kuratierung" / "personen_normdaten.csv"
+    with open(ziel, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=NORMDATEN_FELDER, lineterminator="\n", restval="")
+        w.writeheader()
+        w.writerow({"eintrag_id": "7", "status": "vorschlag", "koepfe_seite": "10", "beleg": "Zitat"})
+    with post(url + "/kuratierung/personen_normdaten.csv",
+              {"zeile": {"eintrag_id": "7", "status": "geprueft", "anmerkung": "passt", "koepfe_seite": "99"}}) as r:
+        assert r.status == 200
+    rows = lies(ziel)
+    assert rows[0]["status"] == "geprueft" and rows[0]["anmerkung"] == "passt" and rows[0]["koepfe_seite"] == "10"
+    assert rows[0]["beleg"] == "Zitat" and rows[0]["bearbeiter"] == "christos" and rows[0]["datum"]
+    for zeile, code in [({"eintrag_id": "7", "status": "ja"}, 400), ({"eintrag_id": "8", "status": "geprueft"}, 404)]:
+        with pytest.raises(urllib.error.HTTPError) as e:
+            post(url + "/kuratierung/personen_normdaten.csv", {"zeile": zeile})
+        assert e.value.code == code

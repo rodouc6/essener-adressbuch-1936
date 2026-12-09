@@ -35,6 +35,10 @@ Liefert das Projektverzeichnis statisch aus und nimmt entgegen:
   schweregrad, entscheidung, notiz, commit}}) aus der Sichtung der UI/UX-Befunde
   (werkzeuge/ux_befunde.html); ersetzt nach Schlüssel `befund`, legt docs/ux_entscheidungen.csv bei
   Bedarf an, setzt bearbeiter=christos und datum. 400 bei unbekannter Befundnummer oder Entscheidung.
+- POST /kuratierung/personen_normdaten.csv — eine Zeile ({"zeile": {eintrag_id, status, anmerkung}}) aus der Prüfung
+  der Personenverweise (werkzeuge/personen.html); ändert nur Status und Anmerkung einer vorhandenen Zeile, setzt
+  bearbeiter=christos und datum. 400 bei unbekanntem Status (pipeline.lib.personen.NORMDATEN_STATUS), 404 bei
+  unbekannter Eintrags-ID.
 - GET /reverse?lat=&lon= — Reverse-Geocoding über das lokale Nominatim (NOMINATIM_URL),
   liefert dessen JSON-Antwort weiter (Stadtteil-Vorschlag im Sichtungswerkzeug).
 - GET mit Range-Header — Teilstücke für PMTiles (site/daten/adressen.pmtiles).
@@ -59,6 +63,7 @@ from pipeline.lib.berufe import lade_kuratierung as lade_berufe
 from pipeline.lib.eigentuemer import FELDER_KURATIERUNG, IDENTITAETEN, KATEGORIEN, lade_kuratierung
 from pipeline.lib.gewerbe import ARTEN, FELDER_GEWERBE, lade_gewerbe, GRUPPEN
 from pipeline.lib.io import lies_csv, projektwurzel, schreib_csv
+from pipeline.lib.personen import NORMDATEN_FELDER, NORMDATEN_STATUS
 from pipeline.lib.stellung import STELLUNGEN
 
 FELDER = ["stufe", "strasse_roh", "hausnr", "hausnr_zusatz", "stadtteil", "strasse_heute",
@@ -311,6 +316,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._ux()
         if self.path == "/kuratierung/eigentuemer.csv":
             return self._eigentuemer()
+        if self.path == "/kuratierung/personen_normdaten.csv":
+            return self._normdaten()
         if self.path == "/kuratierung/berufe.csv":
             return self._berufe()
         if self.path == "/kuratierung/berufe_abkuerzungen.csv":
@@ -462,6 +469,25 @@ class Handler(SimpleHTTPRequestHandler):
         n = upsert(pfad, {**z, "bearbeiter": "christos", "datum": datetime.date.today().isoformat()}, ("befund",))
         self._antwort(200, f"ux_entscheidungen.csv: {n} Zeilen")
 
+    def _normdaten(self) -> None:
+        try:
+            koerper = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))))
+            z = koerper["zeile"]; assert isinstance(z, dict)
+        except (ValueError, KeyError, TypeError, AssertionError):
+            return self._antwort(400, "ungültiger Inhalt")
+        status = str(z.get("status", "")).strip()
+        if status not in NORMDATEN_STATUS:
+            return self._antwort(400, f"unbekannter Status: {status!r}")
+        pfad = self.wurzel / "kuratierung" / "personen_normdaten.csv"
+        alt = {r["eintrag_id"]: r for r in lies_csv(pfad)} if pfad.exists() else {}
+        eid = str(z.get("eintrag_id", "")).strip()
+        if eid not in alt:
+            return self._antwort(404, f"unbekannte Eintrags-ID: {eid!r}")
+        neu = {**alt[eid], "status": status, "anmerkung": str(z.get("anmerkung", alt[eid].get("anmerkung", ""))).strip(),
+               "bearbeiter": "christos", "datum": datetime.date.today().isoformat()}
+        n = upsert_viele(pfad, [neu], "eintrag_id", NORMDATEN_FELDER)
+        self._antwort(200, f"personen_normdaten.csv: {n} Zeilen")
+
     def log_message(self, fmt, *args):  # nur Speichervorgänge und Fehler ins Terminal
         if self.command == "POST" or (len(args) > 1 and not str(args[1]).startswith(("2", "3"))):
             super().log_message(fmt, *args)
@@ -470,7 +496,7 @@ class Handler(SimpleHTTPRequestHandler):
 def main(port: int) -> None:
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     print(f"http://localhost:{port}/werkzeuge/pruefung.html  ·  /werkzeuge/sichtung.html  ·  /werkzeuge/eigentuemer.html  ·  "
-          "/werkzeuge/zuordnung.html?tabelle=gewerbe  ·  /werkzeuge/ux_befunde.html  (Strg+C beendet)")
+          "/werkzeuge/zuordnung.html?tabelle=gewerbe  ·  /werkzeuge/ux_befunde.html  ·  /werkzeuge/personen.html  (Strg+C beendet)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

@@ -160,3 +160,29 @@ def verknuepfe_alle(adressen: dict[str, dict]) -> tuple[dict[str, dict[str, list
                                beruf_oder_firma=q.get("Beruf o. ä.", "") or q.get("Firmenname", ""), grund=o["grund"],
                                kandidaten=" | ".join(_kurz(e) for e in o["kandidaten"])))
     return verweise, zahlen, zeilen
+
+
+# Stufe 3 (kuratierung/personen_normdaten.csv): Verweise auf „Essener Köpfe“ (nur Seitenzahl), Wikidata, GND,
+# Wikipedia und Lebensdaten je Einwohnereintrag. Auf die Seite kommen nur Zeilen, die eine Regel sicher belegt
+# („sicher“) oder die von Hand bestätigt sind („geprueft“); Vorschläge der Agenten und Abgelehntes bleiben intern.
+NORMDATEN_STATUS = ("sicher", "vorschlag", "geprueft", "abgelehnt")
+NORMDATEN_FELDER = ["eintrag_id", "status", "name_adressbuch", "seite_adressbuch", "koepfe_seite", "wikidata", "gnd",
+                    "wikipedia", "geboren", "geburtsort", "gestorben", "sterbeort", "beruf", "lebensdaten_quelle",
+                    "beleg", "anmerkung", "bearbeiter", "datum"]
+_NORMDATEN_EXPORT = ["koepfe_seite", "wikidata", "gnd", "wikipedia", "geboren", "geburtsort", "gestorben", "sterbeort",
+                     "beruf", "lebensdaten_quelle"]
+
+
+def normdaten_export(zeilen: list[dict]) -> dict[str, dict]:
+    """Eintrags-ID → Felder für die Hausscherben (nur belegte Felder). Unbekannter Status oder doppelte Eintrags-ID
+    ist ein Fehler der Kuratierung und bricht den Export ab."""
+    out: dict[str, dict] = {}
+    for z in zeilen:
+        if z.get("status") not in NORMDATEN_STATUS:
+            raise ValueError(f"personen_normdaten.csv: unbekannter Status {z.get('status')!r} bei {z.get('eintrag_id')}")
+        if z["status"] not in ("sicher", "geprueft"):
+            continue
+        if z["eintrag_id"] in out:
+            raise ValueError(f"personen_normdaten.csv: Eintrag {z['eintrag_id']} doppelt")
+        out[z["eintrag_id"]] = {k: z[k] for k in _NORMDATEN_EXPORT if z.get(k)}
+    return out

@@ -18,6 +18,8 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
 - Hausansicht: „Dieselbe Person“ verbindet Einträge eines Hauses über die Buchteile, wenn feste Regeln sie
   eindeutig belegen — der Eigentümer, der im eigenen Haus wohnt (Teil II ⇄ Teil I), und das Gewerbe des Bewohners
   im selben Haus (Teil III ⇄ Teil I). Unsichere Fälle bleiben unverbunden. Regeln: `docs/pipeline.md`.
+- Hausansicht: Bei 56 Einwohnern stehen Lebensdaten und Verweise auf „Essener Köpfe“ (Seitenzahl), Wikipedia,
+  Wikidata und GND, wenn die Zuordnung eindeutig belegt ist. Weitere Fälle folgen nach Handprüfung.
 
 ### Daten
 - Neue Auswertungsebene „je Hauseigentümer“ (`site/daten/ebenen/eigentuemer.json`).

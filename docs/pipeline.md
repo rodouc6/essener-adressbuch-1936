@@ -335,6 +335,32 @@ in `build/personen_stufe2.csv` (Stoff für die Handprüfung, Stufe 2); auf der S
 Zahlen in `kennzahlen.json`: `personen_a`, `personen_b`, `personen_offen` (Stand 2026-12-09: 7.967, 6.803, 8.063).
 Nicht erfasst: Personen, die nicht im eigenen Haus wohnen, und die Lücke H–J im Einwohnerverzeichnis.
 
+### Personen in „Essener Köpfe“ und Wikidata, Stufe 3 (`kuratierung/personen_normdaten.csv`)
+
+Verweise von Einwohnereinträgen auf „Essener Köpfe“ (Dickhoff 1985; **nur die Seitenzahl**, kein Text des Buches —
+Entscheidung 2026-12-09), Wikidata, GND und Wikipedia, dazu Lebensdaten (Geburt, Tod, Orte) und eine Berufs- bzw.
+Wirkungsbezeichnung als Fakten mit Angabe der Quelle (`lebensdaten_quelle`: `koepfe` = vom Seitenbild des Lemmakopfs
+gelesen, `wikidata`). Eine Zeile je Eintrag; `status`:
+
+| Status | Bedeutung | auf der Seite |
+|---|---|---|
+| `sicher` | Regel: gleicher Nachname, verträglicher Vorname, gemeinsames Berufs-/Titel-/Amtswort, einziger passender Einwohnereintrag in Essen, Nachname nicht H–J | ja |
+| `vorschlag` | ein Hilfsagent hält den Eintrag nach Lektüre des Artikels (Seitenbild bzw. Wikipedia/Wikidata) für dieselbe Person | nein |
+| `geprueft` | von Hand bestätigt (`werkzeuge/personen.html`) | ja |
+| `abgelehnt` | von Hand verworfen | nein |
+
+Ablauf (Ergebnisse der Zwischenschritte nur in `build/`, nicht versioniert, weil aus einem geschützten Werk):
+`werkzeuge/koepfe_lemmata.py <PDF>` → `build/koepfe_lemmata.csv` (Lemmaköpfe; PDF-Seite p = Buchseiten 2p−10/2p−9);
+`werkzeuge/wikidata_essen_laden.py` → `build/wikidata_essen.csv` (Menschen geb. 1830–1916 mit Geburts-, Sterbe-, Wohn-
+oder Wirkungsort in Essen, 1936 vermutlich lebend); `werkzeuge/personen_abgleich.py` → `build/personen_abgleich.csv`
+(Stufen sicher/wahrscheinlich/möglich). Die wahrscheinlichen Fälle prüfen Hilfsagenten am Artikel; ihre Urteile mit
+Zitat liegen in `build/personen_agenten.json`, die Seitenbilder in `build/koepfe_seiten/`. Das Prüfwerkzeug
+`werkzeuge/personen.html` (über `werkzeuge/serve.py`) ändert nur `status` und `anmerkung`.
+Stufe 06 hängt `sicher` und `geprueft` als Feld `normdaten` an den Eintrag in `site/daten/haus/<xx>.json`
+(`pipeline.lib.personen.normdaten_export`; unbekannter Status oder doppelte Eintrags-ID bricht den Export ab); die
+Hausansicht zeigt „Lebensdaten“ (mit Quelle) und „Genannt in“. Kennzahl `personen_normdaten`.
+Stand 2026-12-09: 56 sicher, 33 Vorschläge; von 61 Agentenfällen 25 gleich, 31 unentscheidbar, 5 verschieden.
+
 ### `site/daten/` — Struktur
 
 | Pfad | Inhalt |
