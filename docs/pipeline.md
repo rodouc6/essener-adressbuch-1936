@@ -359,7 +359,11 @@ Zitat liegen in `build/personen_agenten.json`, die Seitenbilder in `build/koepfe
 Stufe 06 hängt `sicher` und `geprueft` als Feld `normdaten` an den Eintrag in `site/daten/haus/<xx>.json`
 (`pipeline.lib.personen.normdaten_export`; unbekannter Status oder doppelte Eintrags-ID bricht den Export ab); die
 Hausansicht zeigt „Lebensdaten“ (mit Quelle) und „Genannt in“. Kennzahl `personen_normdaten`.
-Stand 2026-12-09: 56 sicher, 33 Vorschläge; von 61 Agentenfällen 25 gleich, 31 unentscheidbar, 5 verschieden.
+Stand 2026-12-09: 56 sicher, 33 geprueft (alle Agentenvorschläge von Hand bestätigt); von 61 Agentenfällen 25 gleich,
+31 unentscheidbar, 5 verschieden. Wikidata-Personen, die auch ein Lemma in den Köpfen haben (gleicher Name, gleiches
+Geburtsdatum), tragen die Köpfe-Seite und deren Lebensdaten (Beckmann S. 15, Busch S. 39, Schupp S. 213 — bei Schupp
+vertauscht Wikidata Geburts- und Sterbeort). Lebensdaten nur aus Wikidata gelten als hinreichend verlässlich
+(Entscheidung 2026-12-09) und sind nicht einzeln gegengeprüft.
 
 ### `site/daten/` — Struktur
 
