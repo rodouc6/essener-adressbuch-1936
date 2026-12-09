@@ -24,7 +24,9 @@ Häuser verschiedener Unternehmen darin? (Forschungsfragen 8–12 der Recherche 
 
 Prozente beziehen sich auf die Einträge mit bestimmter Stellung bzw. Berufsgruppe; der graue Rest
 (Beruf ungeprüft, Stellung unbestimmt) steht als eigenes Segment daneben. Einheiten mit weniger als 30 solchen
-Einträgen bleiben grau (`min_n`); die Actien-Brauerei (24) ist deshalb nicht im Kapitel.
+Einträgen bleiben grau (`min_n`). Im Schritt Berufsgruppen liegt die Schwelle bei 20, damit die Actien-Brauerei
+(24 Einträge mit bestimmter Berufsgruppe, davon 6 Brauer bzw. Kellermeister) als Beispiel der Lebensmittelbranche
+mit drin ist; ihr Balken ist entsprechend unsicher.
 
 ## Grenzen
 

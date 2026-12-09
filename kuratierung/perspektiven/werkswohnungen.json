@@ -12,7 +12,7 @@
   "Adreßbuch Essen 1936, Teil I (Einwohner) und Teil II (Straßen- und Häuserverzeichnis)",
   "Eigentümer: kuratierung/eigentuemer.csv (von Hand geprüft); Stellung: kuratierung/berufe.csv; Berufsgruppen: OhdAB-Hauptgruppen (kuratierung/hauptgruppen.csv)"
  ],
- "grenzen": "Grundlage sind die Häuser mit geprüftem Eigentümer; ein Teil davon ist dem Eigentümer nur über eine Hausnummernspanne des Adressbuchs zugeordnet ({besitz_spanne} Adressen insgesamt). Gezählt werden eingetragene Personen, nicht Haushalte und nicht Einwohner: Ehefrauen ohne eigenen Eintrag, Kinder, Untermieter und Kostgänger fehlen. Im Einwohnerverzeichnis fehlen in der Transkription fast alle Nachnamen mit H, I und J (Seiten 186–258). Das Adressbuch sagt nicht, wo jemand arbeitete: Dass der Eigentümer eines Hauses auch der Arbeitgeber seiner Bewohner war, ist naheliegend, aber nicht belegt. Unternehmen mit wenigen Häusern haben wenige Bewohner (die Glashütte Wisthoff 53 Einträge); ihre Anteile schwanken stark, und Unternehmen mit weniger als 30 Einträgen bestimmter Stellung bzw. Berufsgruppe bleiben grau. Ein Haus mit zwei Eigentümern zählt bei beiden.",
+ "grenzen": "Grundlage sind die Häuser mit geprüftem Eigentümer; ein Teil davon ist dem Eigentümer nur über eine Hausnummernspanne des Adressbuchs zugeordnet ({besitz_spanne} Adressen insgesamt). Gezählt werden eingetragene Personen, nicht Haushalte und nicht Einwohner: Ehefrauen ohne eigenen Eintrag, Kinder, Untermieter und Kostgänger fehlen. Im Einwohnerverzeichnis fehlen in der Transkription fast alle Nachnamen mit H, I und J (Seiten 186–258). Das Adressbuch sagt nicht, wo jemand arbeitete: Dass der Eigentümer eines Hauses auch der Arbeitgeber seiner Bewohner war, ist naheliegend, aber nicht belegt. Unternehmen mit wenigen Häusern haben wenige Bewohner (die Actien-Brauerei 24 Einträge mit bestimmter Berufsgruppe, die Glashütte Wisthoff 53); ihre Anteile schwanken stark. Grau bleiben Unternehmen mit weniger als 30 Einträgen bestimmter Stellung bzw. weniger als 20 Einträgen bestimmter Berufsgruppe. Ein Haus mit zwei Eigentümern zählt bei beiden.",
  "schritte": [
   {
    "id": "haeuser",
@@ -197,7 +197,7 @@
   },
   {
    "id": "branche",
-   "text": "Entwurf. Die Berufe der Bewohner folgen dem Werk. In den Häusern der Vereinigten Stahlwerke, von Hoesch und Mannesmann gehört weit über die Hälfte zur Gruppe Bergbau: Diese Stahlkonzerne besaßen in Essen vor allem Zechen und ihre Kolonien. Bei Krupp überwiegen Metall- und Maschinenberufe vor dem Bergbau. Kleine Unternehmen zeigen ihr Gewerbe am deutlichsten: fast die Hälfte Metallberufe bei der Zinkhütte Altenberg (vor allem Schmelzer), Textilberufe bei den Werdener Feintuchwerken und Glasbläser bei der Glashütte Wisthoff. Diese Balken beruhen auf wenigen Dutzend Einträgen und sind entsprechend unsicher.",
+   "text": "Entwurf. Die Berufe der Bewohner folgen dem Werk. In den Häusern der Vereinigten Stahlwerke, von Hoesch und Mannesmann gehört weit über die Hälfte zur Gruppe Bergbau: Diese Stahlkonzerne besaßen in Essen vor allem Zechen und ihre Kolonien. Bei Krupp überwiegen Metall- und Maschinenberufe vor dem Bergbau. Kleine Unternehmen zeigen ihr Gewerbe am deutlichsten: fast die Hälfte Metallberufe bei der Zinkhütte Altenberg (vor allem Schmelzer), Textilberufe bei den Werdener Feintuchwerken, Glasbläser bei der Glashütte Wisthoff und Brauer bei der Actien-Brauerei, neben Küfern und Kraftwagenführern. Diese Balken beruhen auf wenigen Dutzend Einträgen und sind entsprechend unsicher.",
    "beschreibung": "Ein Balken je Unternehmen, Segmente nach Berufsgruppe der eingetragenen Bewohner (OhdAB-Hauptgruppen), zum Vergleich die Häuser von Privatpersonen.",
    "hervorheben": [
     "klasse:privatperson"
@@ -310,7 +310,7 @@
     "unsicher": false,
     "mass": "anteil",
     "bezug": "Bergbau, Glas, Keramik",
-    "min_n": 30,
+    "min_n": 20,
     "filter": {
      "je_einheit": true,
      "einheiten": [
@@ -321,6 +321,7 @@
       "Aktiengesellschaft des Altenbergs für Bergbau und Zinkhüttenbetrieb",
       "Werdener Feintuchwerke AG",
       "Wisthoff & Co., Glashütte",
+      "Actien Bierbrauerei",
       "Rheinisch-Westflisches Elektrizitätswerk AG (RWE)",
       "klasse:privatperson"
      ],
@@ -332,6 +333,7 @@
       "Aktiengesellschaft des Altenbergs für Bergbau und Zinkhüttenbetrieb": "Zinkhütte Altenberg",
       "Werdener Feintuchwerke AG": "Werdener Feintuchwerke",
       "Wisthoff & Co., Glashütte": "Glashütte Wisthoff",
+      "Actien Bierbrauerei": "Actien-Brauerei",
       "Rheinisch-Westflisches Elektrizitätswerk AG (RWE)": "RWE",
       "klasse:privatperson": "Vergleich: Privatleute"
      }
