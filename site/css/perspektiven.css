@@ -26,6 +26,9 @@
 
 /* Scrolly: randlos über die volle Fensterbreite, egal wie breit main ist. */
 .scrolly { position: relative; width: 100vw; margin-left: calc(50% - 50vw); }
+/* 100vw zählt die senkrechte Bildlaufleiste mit — der Überstand ergab einen waagerechten Scrollbalken. clip schneidet ihn
+   ab, ohne einen Scrollcontainer zu bilden (position: sticky der Grafik bleibt intakt). */
+#kapitel { overflow-x: clip; }
 
 /* Die Bühne klebt einen ganzen Bildschirm lang; alles Weitere läuft darüber. 100lvh statt 100vh,
    damit die Adressleiste auf dem Handy nicht bei jedem Scrollen die Höhe springen lässt. */
