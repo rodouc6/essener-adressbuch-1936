@@ -357,7 +357,7 @@ def test_startseite_beispiele_nur_hausgenau_und_bekannt():
     b = startseite_beispiele(zeilen, adressen)
     assert [x["e"] for x in b] == ["1", "2"]  # straßengenau (3) und Unbekanntes fallen weg
     assert b[0]["titel"] == "Sepeur, Wilh." and b[0]["id"] == aid1 and b[0]["lat"] == 51.49
-    assert b[1]["titel"] == "M. Jäger, Althandlung"
+    assert b[1]["titel"] == "M. Jäger" and b[1]["untertitel"].startswith("Althandlung · ") and b[1]["teil"] == "III"
     b2 = startseite_beispiele([dict(adress_id=aid3, eintrag_id="3")], gruppiere([dict(e[2], stufe="haus")], []))
     assert b2[0]["titel"] == "Gewerkschaft Graf Beust" and b2[0]["untertitel"].startswith("Eigentümer · Grenzstr. 9")
     assert b[0]["untertitel"] == "Bergm. · Grenzstr. 25, Katernberg"
@@ -1267,6 +1267,13 @@ def test_startseite_auswahl_gestreut_hausgenau_und_fest():
     # außerhalb (5) und straßengenau (6) fallen weg
     assert sorted(x["e"] for x in b) == ["1", "3"]
     assert startseite_auswahl(adressen) == b
+    # Gewerbe: Rubrik aus dem Firmenfeld als eigene Zeile, Teil steht dabei (Kennzeile der Kärtchen)
+    for a in adressen.values():
+        for x in a["eintraege"]:
+            if x["id"] == "3":
+                x["_gewerbe"] = {"rubrik": "Althandlung"}
+    g = next(x for x in startseite_auswahl(adressen) if x["e"] == "3")
+    assert g["teil"] == "III" and g["titel"] == "M. Jäger" and g["untertitel"].startswith("Althandlung · ")
 
 
 def test_startseite_beispiel_mit_alter_id_und_eigener_schreibung():

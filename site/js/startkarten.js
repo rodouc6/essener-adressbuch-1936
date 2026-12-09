@@ -3,7 +3,7 @@
 // Nur auf freien Stellen neben Suche, Kacheln und Fußzeile; höchstens drei zugleich (schmal: eins). Ein Klick öffnet den
 // Eintrag auf der Karte, Zeiger auf dem Kärtchen hält es fest. Der Knopf „Bewegung anhalten“ friert alles ein (WCAG 2.2.2);
 // bei „Bewegung reduzieren“ stehen drei Kärtchen still. Die Ebene ist aria-hidden: Sie wiederholt nur, was die Suche bietet.
-import { STARTPLAN } from "./konfig.js";
+import { EBENEN, STARTPLAN } from "./konfig.js";
 import { kaertchenLage, punktLage } from "./startplan.js";
 import { esc } from "./popup.js";
 import { schreibeZustand, STANDARD } from "./zustand.js";
@@ -51,7 +51,10 @@ export function starteKaertchen(liste, { ebene, knopf, sperren }) {
       const punkt = document.createElement("span"); punkt.className = "bsp-punkt";
       const karte = document.createElement("a"); karte.className = "bsp-karte"; karte.tabIndex = -1;
       karte.href = "karte.html?" + schreibeZustand({ ...STANDARD, id: `${b.id}.${b.e}`, z: 17, c: [b.lon, b.lat] });
-      karte.innerHTML = `<b>${esc(b.titel)}</b><small>${esc(b.untertitel)}</small>`;
+      // Kennzeile in der Farbe des Adressbuchteils (wie die Ebenen der Karte): Einwohner, Eigentümer, Gewerbe.
+      const teil = EBENEN[b.teil] ? b.teil : "";
+      if (teil) { punkt.classList.add(`teil-${teil}`); karte.classList.add(`teil-${teil}`); }
+      karte.innerHTML = `${teil ? `<span class="bsp-teil">${esc(EBENEN[teil])}</span>` : ""}<b>${esc(b.titel)}</b><small>${esc(b.untertitel)}</small>`;
       ebene.append(punkt, karte);
       const r = kaertchenLage(p, karte.offsetWidth, karte.offsetHeight, [...frei, ...aktiv.map((k) => k.rect)], innerWidth, innerHeight);
       if (!r) { punkt.remove(); karte.remove(); continue; }

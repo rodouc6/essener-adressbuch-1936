@@ -1095,7 +1095,12 @@ def _beispiel(a: dict, e: dict) -> dict:
     person = ", ".join(x for x in (k["name"], k["vorname"]) if x)
     titel = (k["firma"] or person) if k["teil"] in ("II", "III") else person
     rolle = (k["eigentuemer"] or "Eigentümer") if k["teil"] == "II" else ", ".join(x for x in (k["beruf"], k["stand"]) if x)
-    return dict(id=a["id"], e=k["id"], lat=a["lat"], lon=a["lon"], titel=titel,
+    if k["teil"] == "III" and k["rubrik"]:
+        # Gewerbe: das Firmenfeld endet auf „, <Rubrik>“ (wie firmaOhneRubrik in popup.js) — Rubrik als Zeile, nicht doppelt
+        suffix = f", {k['rubrik']}"
+        titel = (k["firma"][: -len(suffix)] if k["firma"].endswith(suffix) else k["firma"]) or person
+        rolle = k["rubrik"]
+    return dict(id=a["id"], e=k["id"], teil=k["teil"], lat=a["lat"], lon=a["lon"], titel=titel,
                 untertitel=" · ".join(x for x in (rolle, e.get("_schreibung") or a["historisch"]) if x))
 
 

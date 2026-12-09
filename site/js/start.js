@@ -63,6 +63,9 @@ try {
   const kz = await lader.kennzahlen();
   if (kz) {
     const t = kz.eintraege_je_teil;
+    // Einleitung: Gesamtzahl auf Zehntausend gerundet aus den Kennzahlen, damit der Satz nicht veraltet.
+    const rund = document.getElementById("eintraege-rund");
+    if (rund && kz.eintraege) rund.textContent = (Math.round(kz.eintraege / 10000) * 10000).toLocaleString("de-DE");
     const verortet = (kz.stufen.haus + kz.stufen.strasse + kz.stufen.stadtplan).toFixed(0);
     // Datenstand (Tag des Exports, karte_export.py) dezent in der Fußzeile; ohne Feld bleibt sie wie bisher.
     const stand = document.getElementById("stand");
