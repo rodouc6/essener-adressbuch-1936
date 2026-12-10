@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><!-- Favicon: Haus im Lichtgelb der Startseiten-Punkte (#f6c76b) auf dem Grund der Startseite (#2b2620) -->
+<rect width="64" height="64" rx="14" fill="#2b2620"/>
+<path d="M32 11 L55 31 H48 V53 H16 V31 H9 Z" fill="#f6c76b"/>
+<rect x="27" y="38" width="10" height="15" fill="#2b2620"/>
+</svg>

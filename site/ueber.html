@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Über das Projekt – Essen 1936</title><link rel="stylesheet" href="css/stil.css"></head>
+<title>Über das Projekt – Essen 1936</title><link rel="icon" href="bilder/favicon.svg" type="image/svg+xml"><link rel="icon" href="bilder/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="bilder/favicon-180.png"><link rel="stylesheet" href="css/stil.css"></head>
 <body class="textseite">
 <main>
 <p><a href="index.html">‹ Startseite</a></p>
@@ -12,7 +12,7 @@
 <h2 id="quelle">Quelle und Teile</h2>
 <p>Teil I Einwohner, Teil II Häuser und Eigentümer, Teil III Gewerbe. Behörden (IV) und Innungen (W) sind nicht kartiert.</p>
 <div class="zahlen" id="zahlen"></div>
-<p id="erfassung">Zum Vergleich: Bei der Volkszählung vom 17. Mai 1939 hatte die Stadt Essen 666.743 Einwohner (<a href="https://digi.bib.uni-mannheim.de/fileadmin/gv/473984873_1939/pdf/473984873_0154.pdf" rel="noopener">Statistik des Deutschen Reichs, Bd. 550, S. 150</a>). Auf 100 Einwohner kommen damit rund <span id="je100">28</span> Einträge im Einwohnerverzeichnis; rechnet man die geschätzt 23.000 fehlenden Einträge mit H, I und J hinzu (siehe Lücken), etwa <span id="je100hj">32</span>. Das Adressbuch verzeichnet also nicht jeden Einwohner einzeln; wer fehlt, lässt sich aus dieser Zahl allein nicht ablesen. Veröffentlichte Einwohnerzahlen je Stadtteil haben wir für 1933 bis 1939 nicht gefunden; einen Vergleich je Stadtteil gibt es deshalb nicht.</p>
+<p id="erfassung">Zum Vergleich: Bei den Volkszählungen hatte die Stadt Essen 654.461 Einwohner am 16. Juni 1933 (<a href="https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00032914/WiSta-Sonderbeilage-1934-14.pdf" rel="noopener">Wirtschaft und Statistik, Sonderbeilage 1934 Nr. 14, S. 7</a>, endgültiges Ergebnis) und 666.743 am 17. Mai 1939 (<a href="https://digi.bib.uni-mannheim.de/fileadmin/gv/473984873_1939/pdf/473984873_0154.pdf" rel="noopener">Statistik des Deutschen Reichs, Bd. 550, S. 150</a>). Auf 100 Einwohner kommen damit rund <span id="je100">28–29</span> Einträge im Einwohnerverzeichnis; rechnet man die geschätzt 23.000 fehlenden Einträge mit H, I und J hinzu (siehe Lücken), etwa <span id="je100hj">32</span>. Das Adressbuch verzeichnet also nicht jeden Einwohner einzeln; wer fehlt, lässt sich aus dieser Zahl allein nicht ablesen. Veröffentlichte Einwohnerzahlen je Stadtteil haben wir für 1933 bis 1939 nicht gefunden; einen Vergleich je Stadtteil gibt es deshalb nicht.</p>
 <h2 id="luecken">Lücken</h2>
 <p>Im Einwohnerverzeichnis (Teil I) fehlen in der Transkription die Seiten 186–258, also fast alle Nachnamen mit <strong>H, I und J</strong>. Als Eigentümer (Teil II) und im Gewerbeteil (Teil III) sind sie enthalten. Die Originalseiten lassen sich <a data-faksimile="I-186">im Faksimile ansehen</a>. Betroffen sind geschätzt 23.000 Personen; ein Nachtrag soll beim Verein für Computergenealogie erbeten werden. Straßen, Häuser und Firmen mit diesen Anfangsbuchstaben sind vollständig.</p>
 <h2 id="praezision">Präzision der Verortung</h2>
@@ -46,12 +46,14 @@ try {
     [kz.berufe_geprueft + " %", "Einwohner mit geprüftem Beruf"],
     [kz.stufen.haus + " %", "hausgenau"], [kz.stufen.strasse + " %", "straßengenau"], [kz.stufen.stadtplan + " %", "Stadtplan 1935"], [kz.stufen.offen + " %", "nicht verortet"], [kz.stand, "Datenstand"]]
     .map(([n, l]) => `<div><b>${typeof n === "number" ? n.toLocaleString("de-DE") : n}</b><small>${l}</small></div>`).join("");
-  // Erfassungsgrad Gesamtstadt (Entscheidung 2026-12-10): Einträge Teil I je 100 Einwohner der Volkszählung 17.5.1939
-  // (SDR Bd. 550, S. 150); Stadtteilzahlen gibt es nicht. 23.000 = Schätzung der H–J-Lücke wie im Abschnitt Lücken.
+  // Erfassungsgrad Gesamtstadt (Entscheidung 2026-12-10): Einträge Teil I je 100 Einwohner der Volkszählungen
+  // 16.6.1933 (WiSta-Sonderbeilage 1934 Nr. 14, S. 7) und 17.5.1939 (SDR Bd. 550, S. 150) — das Adressbuch liegt
+  // dazwischen, daher die Spanne; Stadtteilzahlen gibt es nicht. 23.000 = Schätzung der H–J-Lücke wie im Abschnitt Lücken.
   if (kz) {
-    const EINWOHNER_1939 = 666743, LUECKE_HJ = 23000;
-    document.getElementById("je100").textContent = Math.round(kz.eintraege_je_teil.I / EINWOHNER_1939 * 100);
-    document.getElementById("je100hj").textContent = Math.round((kz.eintraege_je_teil.I + LUECKE_HJ) / EINWOHNER_1939 * 100);
+    const EINWOHNER = [654461, 666743], LUECKE_HJ = 23000;
+    const spanne = (n) => { const w = [...new Set(EINWOHNER.map((e) => Math.round(n / e * 100)))].sort((a, b) => a - b); return w.join("–"); };
+    document.getElementById("je100").textContent = spanne(kz.eintraege_je_teil.I);
+    document.getElementById("je100hj").textContent = spanne(kz.eintraege_je_teil.I + LUECKE_HJ);
   }
 } catch (fehler) {
   console.error("Über-Seite: Kennzahlen konnten nicht geladen werden", fehler);

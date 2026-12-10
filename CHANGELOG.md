@@ -25,8 +25,10 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
   in der Hausansicht; Personen im Adressbuch nur nach Handprüfung. Quelle: Wikipedia-Listen, CC BY-SA 4.0.
 
 ### Geändert
-- Über das Projekt: Vergleich mit der Volkszählung 1939 (666.743 Einwohner): rund 28 Einträge im Einwohnerverzeichnis
-  je 100 Einwohner, mit der H–J-Lücke etwa 32 — nur für die ganze Stadt, Stadtteilzahlen fehlen.
+- Über das Projekt: Vergleich mit den Volkszählungen 1933 (654.461 Einwohner) und 1939 (666.743): rund 28–29
+  Einträge im Einwohnerverzeichnis je 100 Einwohner, mit der H–J-Lücke etwa 32 — nur für die ganze Stadt,
+  Stadtteilzahlen fehlen.
+- Favicon (Haus) auf allen Seiten.
 - Startseite: Kennzahlen, Kacheln und Lücken-Hinweis auf dunklem statt hellem Glas, Schrift heller; alle Texte
   erreichen jetzt das Kontrastmaß 4,5:1 (WCAG AA) auch über hellen Stellen des Stadtplans.
 
