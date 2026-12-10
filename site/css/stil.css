@@ -111,6 +111,8 @@ a { color: var(--blau); }
   /* Platz unter dem Listenende für den festen Vermerk „Work in progress · Datenstand“ unten links, sonst liegt er über der
      letzten Zeile (Nebenbefund Paket 3, UX-Konzeptprüfung 2026-12-10). */
   .inhalt { padding-bottom: 30px; }
+  /* Als Fußzeile über die Breite der Sidebar mit weißem Grund: die Liste läuft beim Scrollen darunter weg statt hindurch. */
+  .vermerk { left: 0; bottom: 0; width: var(--breite-sidebar); border-radius: 0; background: #fff; border-top: 1px solid #eceae4; padding: 4px 16px; }
   [data-legende] { display: none; }
   .logo, .kartenkopf { left: calc(var(--breite-sidebar) + 10px); }
   .kartenseite .maplibregl-ctrl-bottom-left { left: var(--breite-sidebar); }   /* Maßstab nicht hinter der Sidebar (B51) */
