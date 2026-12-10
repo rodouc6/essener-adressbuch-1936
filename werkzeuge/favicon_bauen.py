@@ -9,6 +9,9 @@ Aufruf (aus dem Projektordner):  uv run werkzeuge/favicon_bauen.py
 - site/bilder/favicon-32.png   aus favicon.svg: Browser ohne SVG-Favicon
 - site/bilder/favicon-180.png  aus zeichen.svg: Startbildschirm von iPhone/iPad (apple-touch-icon; iOS füllt
                                Durchsichtiges schwarz, daher mit Grund)
+- site/bilder/symbol-192.png, symbol-512.png  aus zeichen.svg: Android „Zum Startbildschirm“ (site/manifest.webmanifest)
+- site/bilder/symbol-maskierbar-512.png        Android-Fassung „maskable“: Grund randlos, Buch in der Schutzzone (Kreis
+                               mit 80 % Durchmesser), weil Android das Symbol rund, eckig oder als Tropfen zuschneidet
 - site/bilder/vorschaubild.png 1280 × 640, Linkvorschau der Website (og:image in den HTML-Seiten) und des Repos
                                (Repo → Settings → General → Social preview, nur von Hand hochzuladen)
 
@@ -27,9 +30,23 @@ ZEICHEN = WURZEL / "site" / "bilder" / "zeichen.svg"
 GRUND, PAPIER, GELB, HELL, GRAU = "#2b2620", "#f4efe4", "#f6c76b", "#ece6d8", "#b9b0a0"
 
 
-def png(groesse: int, svg: Path = ZEICHEN) -> Image.Image:
-    roh = cairosvg.svg2png(url=str(svg), output_width=groesse, output_height=groesse)
+def png(groesse: int, svg: Path = ZEICHEN, text: str | None = None) -> Image.Image:
+    quelle = {"bytestring": text.encode()} if text else {"url": str(svg)}
+    roh = cairosvg.svg2png(**quelle, output_width=groesse, output_height=groesse)
     return Image.open(io.BytesIO(roh)).convert("RGBA")
+
+
+def maskierbar() -> str:
+    """zeichen.svg mit randlosem Grund; das Buch (halbe Diagonale ≈ 32 Einheiten) auf 0,76 verkleinert, damit es im
+    Kreis mit Radius 25,6 (80 % Durchmesser) bleibt."""
+    q = ZEICHEN.read_text(encoding="utf-8")
+    grund = '<rect width="64" height="64" rx="14" fill="#2b2620"/>'
+    if q.count(grund) != 1:
+        raise SystemExit("zeichen.svg: Grundfläche nicht gefunden – maskierbar() anpassen.")
+    kopf, rumpf = q.split(grund)
+    rumpf = rumpf.replace("</svg>", "")
+    return (kopf + '<rect width="64" height="64" fill="#2b2620"/>'
+            + f'<g transform="translate(32 31.5) scale(0.76) translate(-32 -31.5)">{rumpf}</g></svg>')
 
 
 def schrift(stil: str, groesse: int) -> ImageFont.FreeTypeFont:
@@ -59,5 +76,8 @@ def vorschaubild() -> Image.Image:
 if __name__ == "__main__":
     png(32, FAVICON).save(WURZEL / "site" / "bilder" / "favicon-32.png", optimize=True)
     png(180).save(WURZEL / "site" / "bilder" / "favicon-180.png", optimize=True)
+    for n in (192, 512):
+        png(n).save(WURZEL / "site" / "bilder" / f"symbol-{n}.png", optimize=True)
+    png(512, text=maskierbar()).save(WURZEL / "site" / "bilder" / "symbol-maskierbar-512.png", optimize=True)
     vorschaubild().save(WURZEL / "site" / "bilder" / "vorschaubild.png", optimize=True)
-    print("geschrieben: favicon-32.png, favicon-180.png, site/bilder/vorschaubild.png")
+    print("geschrieben: favicon-32/180, symbol-192/512, symbol-maskierbar-512, vorschaubild.png")
