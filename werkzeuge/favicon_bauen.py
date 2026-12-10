@@ -1,0 +1,60 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["cairosvg>=2.7", "pillow>=10"]
+# ///
+"""Erzeugt aus site/bilder/favicon.svg die PNG-Fassungen und das Vorschaubild für GitHub.
+
+Aufruf (aus dem Projektordner):  uv run werkzeuge/favicon_bauen.py
+
+- site/bilder/favicon-32.png   Browser ohne SVG-Favicon
+- site/bilder/favicon-180.png  Startbildschirm von iPhone/iPad (apple-touch-icon)
+- docs/bilder/social-preview.png  1280 × 640, Repo → Settings → General → Social preview (nur von Hand hochzuladen)
+
+Schrift des Vorschaubilds: Noto Sans (SIL Open Font License), über fc-match gesucht.
+"""
+import io
+import subprocess
+from pathlib import Path
+
+import cairosvg
+from PIL import Image, ImageDraw, ImageFont
+
+WURZEL = Path(__file__).resolve().parent.parent
+SVG = WURZEL / "site" / "bilder" / "favicon.svg"
+GRUND, PAPIER, GELB, HELL, GRAU = "#2b2620", "#f4efe4", "#f6c76b", "#ece6d8", "#b9b0a0"
+
+
+def png(groesse: int) -> Image.Image:
+    roh = cairosvg.svg2png(url=str(SVG), output_width=groesse, output_height=groesse)
+    return Image.open(io.BytesIO(roh)).convert("RGBA")
+
+
+def schrift(stil: str, groesse: int) -> ImageFont.FreeTypeFont:
+    datei = subprocess.run(["fc-match", "-f", "%{file}", f"Noto Sans:{stil}"], capture_output=True, text=True, check=True).stdout
+    if "NotoSans" not in datei:
+        raise SystemExit(f"Noto Sans nicht gefunden (fc-match liefert {datei!r}); bitte das Paket fonts-noto-core installieren.")
+    return ImageFont.truetype(datei, groesse)
+
+
+def vorschaubild() -> Image.Image:
+    bild = Image.new("RGB", (1280, 640), GRUND)
+    zeichen = png(400)
+    bild.paste(zeichen, (70, 120), zeichen)
+    d = ImageDraw.Draw(bild)
+    x = 510
+    d.text((x, 168), "Essen 1936", font=schrift("bold", 104), fill=PAPIER)
+    d.text((x, 300), "Das Adressbuch auf der Karte", font=schrift("regular", 46), fill=GELB)
+    d.text((x, 384), "240.636 Einträge: Einwohner, Eigentümer, Gewerbe", font=schrift("regular", 28), fill=HELL)
+    d.text((x, 432), "rodouc6.github.io/essener-adressbuch-1936", font=schrift("regular", 26), fill=GRAU)
+    rechts = max(d.textbbox((x, 0), t, font=f)[2] for t, f in [
+        ("Das Adressbuch auf der Karte", schrift("regular", 46)),
+        ("240.636 Einträge: Einwohner, Eigentümer, Gewerbe", schrift("regular", 28))])
+    assert rechts <= 1280 - 64, f"Text reicht bis x={rechts}, Rand zu schmal"
+    return bild
+
+
+if __name__ == "__main__":
+    for n in (32, 180):
+        png(n).save(WURZEL / "site" / "bilder" / f"favicon-{n}.png", optimize=True)
+    vorschaubild().save(WURZEL / "docs" / "bilder" / "social-preview.png", optimize=True)
+    print("geschrieben: favicon-32.png, favicon-180.png, docs/bilder/social-preview.png")

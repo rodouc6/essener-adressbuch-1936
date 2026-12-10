@@ -33,7 +33,9 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
 - Über das Projekt: Vergleich mit den Volkszählungen 1933 (654.461 Einwohner) und 1939 (666.743): rund 28–29
   Einträge im Einwohnerverzeichnis je 100 Einwohner, mit der H–J-Lücke etwa 32 — nur für die ganze Stadt,
   Stadtteilzahlen fehlen.
-- Favicon (Haus) auf allen Seiten.
+- Favicon auf allen Seiten: ein aufgeschlagenes Adressbuch, links eine Seite in Spalten wie im Original, rechts der
+  Stadtplan mit drei Punkten in den Farben der Buchteile. Dasselbe Zeichen oben in der README und im Vorschaubild für
+  geteilte Links auf das Repo (`docs/bilder/social-preview.png`, erzeugt mit `werkzeuge/favicon_bauen.py`).
 - Startseite: Kennzahlen, Kacheln und Lücken-Hinweis auf dunklem statt hellem Glas, Schrift heller; alle Texte
   erreichen jetzt das Kontrastmaß 4,5:1 (WCAG AA) auch über hellen Stellen des Stadtplans.
 
