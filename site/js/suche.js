@@ -20,7 +20,7 @@ export function hinweisHJ(q, personen = []) {
 
 function person(z) {
   return { art: "person", text: `${z[1]}, ${z[2]}`.replace(/, $/, ""), untertitel: [z[3], z[4]].filter(Boolean).join(" · "),
-           eintragId: z[5], adressId: z[6], teil: z[7], q: z[1], nachname: z[1] };
+           eintragId: z[5], adressId: z[6], teil: z[7], q: z[1], nachname: z[1], vorname: z[2] };
 }
 
 // ---- Personensuche (B02, B09) ----
@@ -243,7 +243,9 @@ export async function treffer(auswahl, lader) {
     for (const [a, n] of (s && s[auswahl.beruf]) || []) zaehler.set(a, n);
   } else if (auswahl.art === "person") {
     const namen = await personenSuche(auswahl.q, lader);
-    personen = namen.zeilen.map(person);
+    // Einträge ohne Vornamen ans Ende (UX-Konzeptprüfung 2026-12-10): bei „Schmitz“ standen sonst 47 Zeilen ohne Vornamen und
+    // Beruf vor allen anderen, weil der Index nach „Nachname Vorname“ sortiert ist. Sonst bleibt die Reihenfolge (stabile Sortierung).
+    personen = namen.zeilen.map(person).sort((a, b) => (a.vorname ? 0 : 1) - (b.vorname ? 0 : 1));
     suchnotiz = { abkuerzungen: namen.abkuerzungen, vertauscht: namen.vertauscht };
     praefixe = namen.praefixe;
     for (const p of personen) zaehler.set(p.adressId, (zaehler.get(p.adressId) || 0) + 1);

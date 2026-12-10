@@ -48,6 +48,9 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
 - Personen, Stufe 1: 7.967 Eigentümerzeilen und 6.803 Gewerbezeilen mit einem Einwohnereintrag verknüpft (Feld `person` in den Hausdateien).
 - Startseite: 210 Beispieleinträge, räumlich gestreut im Ausschnitt des Stadtplans (`startseite.json`).
 ### Behoben
+- Karte: Der Vermerk „Work in progress · Datenstand“ liegt am Desktop nicht mehr über der letzten Zeile der Seitenleiste.
+- Suche: Personen ohne Vornamen im Adressbuch stehen am Ende der Trefferliste (bei „Schmitz“ standen vorher 47 Zeilen ohne
+  Vornamen und Beruf vor allen anderen).
 - Karte: Die offene Hausansicht verschwand, sobald man den Stadtplan 1935, die Zechen, die Grundkarte, einen Buchteil
   oder ein Thema umschaltete. Sie bleibt jetzt stehen (bei Buchteil und Thema neu gezeichnet, ohne dass die Karte springt).
 

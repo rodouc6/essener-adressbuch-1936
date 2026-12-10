@@ -108,6 +108,9 @@ a { color: var(--blau); }
 @media (min-width: 560px) and (max-width: 899px) { :root { --breite-sidebar: 320px; } }
 @media (min-width: 700px), (orientation: landscape) and (min-width: 560px) {
   .sidebar { top: 0; bottom: 0; left: 0; width: var(--breite-sidebar); }
+  /* Platz unter dem Listenende für den festen Vermerk „Work in progress · Datenstand“ unten links, sonst liegt er über der
+     letzten Zeile (Nebenbefund Paket 3, UX-Konzeptprüfung 2026-12-10). */
+  .inhalt { padding-bottom: 30px; }
   [data-legende] { display: none; }
   .logo, .kartenkopf { left: calc(var(--breite-sidebar) + 10px); }
   .kartenseite .maplibregl-ctrl-bottom-left { left: var(--breite-sidebar); }   /* Maßstab nicht hinter der Sidebar (B51) */
