@@ -120,20 +120,23 @@ const normKnopf = (e) => e.beruf_norm && e.ohdab ? vergleichKnopf(`norm:${e.ohda
 // Name als Knopf (B59): Klick, Enter oder Leertaste öffnen die Hausansicht bei diesem Eintrag (der Klick geht an die Zeile, app.js).
 // Ein geprüfter Eigentümer ist schon ein Vergleichsknopf — dann öffnet „Haus im Detail ›“ das Haus.
 export const ZNAME_TITEL = "Eintrag in der Hausansicht zeigen";
-export function popupZeile(e, gruppen = null, mitStellung = false) {
+export function popupZeile(e, gruppen = null, mitStellung = false, gewaehlt = false) {
   const z = popupZusatz(e, mitStellung);
   const text = popupName(e);
   const name = e.teil === "II" && e.eigentuemer_kanon ? eigKnopf(e.eigentuemer_kanon)
     : text ? `<button type="button" class="zname" title="${ZNAME_TITEL}">${esc(text)}</button>` : "";
   const g = gruppeFuerEintrag(e, gruppen);   // Eintrag einer Vergleichsgruppe: Gruppennummer vorn (B42)
-  return `<div class="z" data-eintrag="${esc(e.id)}">${g ? gruppenMarke(g.index, g.farbe) + " " : ""}<b>${name}</b>${z ? ` <span class="n">· ${z}</span>` : ""}</div>`;
+  const attr = gewaehlt ? ` class="z gewaehlt" style="--f:${FARBEN[e.teil]}"` : ` class="z"`;
+  return `<div${attr} data-eintrag="${esc(e.id)}">${g ? gruppenMarke(g.index, g.farbe) + " " : ""}<b>${name}</b>${z ? ` <span class="n">· ${z}</span>` : ""}</div>`;
 }
 
-function teilHtml(teil, liste, max, hervor, gruppen = null, mitStellung = false) {
+function teilHtml(teil, liste, max, hervor, gruppen = null, mitStellung = false, gewaehlt = null) {
   if (!liste.length) return "";
+  // Der gewählte Eintrag (Kärtchen, Suchvorschlag, Link) steht vorn, damit er auch im kompakten Popup sichtbar ist.
+  if (gewaehlt) liste = [...liste].sort((a, b) => (a.id === gewaehlt ? 0 : 1) - (b.id === gewaehlt ? 0 : 1));
   // Einträge einer Vergleichsgruppe zuerst, damit ihre Nummer auch im kompakten Popup (zwei Zeilen je Teil) zu sehen ist
   if (gruppen) liste = [...liste].sort((a, b) => (gruppeFuerEintrag(a, gruppen) ? 0 : 1) - (gruppeFuerEintrag(b, gruppen) ? 0 : 1));
-  const zeilen = liste.slice(0, max).map((e) => popupZeile(e, gruppen, mitStellung));
+  const zeilen = liste.slice(0, max).map((e) => popupZeile(e, gruppen, mitStellung, e.id === gewaehlt));
   const rest = liste.length - max;
   if (rest > 0) zeilen.push(`<div class="weitere">und ${rest} weitere ${rest === 1 ? "Zeile" : "Zeilen"}</div>`);
   const kopf = liste.length > 1 ? `${EBENEN[teil]} · ${liste.length}` : EBENEN[teil];
@@ -168,17 +171,27 @@ export function stapelHausHtml(eig, n) {
 // ebenen: aktive Ebenen der Karte; bei genau 1 oder 2 werden deren Teile hervorgehoben (§3).
 // gruppen: Gruppen des laufenden Vergleichs — deren Einträge tragen die Gruppennummer (B42).
 // mitStellung: Thema Berufe aktiv — Teil-I-Zeilen nennen die Stellung, Vorschläge der Automatik gekennzeichnet (B35).
-// extra.klasse: Themenklasse des Hauses (B39); extra.stapel: Zahl der Adressen auf demselben Punkt (B16).
+// extra.klasse: Themenklasse des Hauses (B39); extra.stapel: Zahl der Adressen auf demselben Punkt (B16);
+// extra.gewaehlt: ID des gewählten Eintrags — steht in seinem Teil vorn und ist in der Farbe des Teils markiert.
 export function popupHtml(eig, eintraege, kompakt, ebenen = TEILE, gruppen = null, mitStellung = false, extra = {}) {
   const max = kompakt ? 2 : 4;
   const hervor = new Set(ebenen.length >= 1 && ebenen.length <= 2 ? ebenen : []);
   const praez = PRAEZ_KURZ[eig.stufe] ? `<span class="praez-${esc(eig.stufe)}">${PRAEZ_KURZ[eig.stufe]}</span>` : "";
   const kenn = [praez, esc(zaehlerText(eig))].filter(Boolean).join(" · ");
-  const teile = TEILE.map((t) => teilHtml(t, eintraege.filter((e) => e.teil === t), max, hervor.has(t), gruppen, mitStellung)).join("");
+  const teile = TEILE.map((t) => teilHtml(t, eintraege.filter((e) => e.teil === t), max, hervor.has(t), gruppen, mitStellung, extra.gewaehlt)).join("");
   return `<div class="popup-kopf"><b>${esc(heutigeAdresse(eig))}</b>` +
     (eig.strasse_heute ? `<div class="hist">${esc(eig.historisch)} im Adressbuch${schreibungenVermerk(schreibungen(eintraege).length)}</div>` : "") +
     `<div class="kennzeile">${kenn}</div>${klasseHtml(extra.klasse)}${stapelHtml(eig, extra.stapel)}</div>${teile}` +
     `<button type="button" class="pmehr" data-mehr="1">Haus im Detail ›</button>`;
+}
+
+// Kärtchen am Kartenpunkt für einen gewählten Eintrag (Entscheidung 2026-12-10, Variante A): wie die Kärtchen der Startseite
+// Kennzeile mit dem Teil, Name, Beruf bzw. Rubrik oder Besitzklasse. Ein Klick öffnet das volle Informationsfenster.
+export function gewaehltKarteHtml(e) {
+  const zusatz = e.teil === "III" ? e.rubrik : e.teil === "II" ? (KATEGORIEN[e.kategorie] || "") : (e.beruf_norm || e.beruf);
+  return `<button type="button" class="gewaehlt-karte" data-voll="1" style="--f:${FARBEN[e.teil] || FARBEN.neutral}" title="Alle Einträge dieses Hauses zeigen">` +
+    `<span class="buchteil" style="--f:${FARBEN[e.teil] || FARBEN.neutral}">${esc(EBENEN[e.teil] || "")}</span>` +
+    `<b>${esc(popupName(e))}</b>${zusatz ? `<small>${esc(zusatz)}</small>` : ""}<span class="gk-mehr">Alle Einträge des Hauses ›</span></button>`;
 }
 
 // Gruppe des laufenden Vergleichs, zu der ein Eintrag gehört (Hausansicht, 2026-09-29): Eigentümerzeile über den
@@ -254,7 +267,7 @@ export function stolpersteinEintragHtml(e, st) {
 
 // Hausansicht: die Namenszeile ohne Beruf/Stand, die stehen als Felder darunter (keine Dopplung).
 // gruppen: Gruppen des laufenden Vergleichs — Treffer bekommen Balken in Gruppenfarbe und Etikett.
-function eintragHtml(e, faksimile, gruppen = null, nachId = new Map(), st = null) {
+function eintragHtml(e, faksimile, gruppen = null, nachId = new Map(), st = null, gewaehlt = false) {
   const felder = [["Beruf", e.beruf_norm ? `${esc(e.beruf)} → ${normKnopf(e)} · ${esc(NIVEAUS[e.niveau] || e.niveau)}${e.status ? " · " + esc(statusText(e.status)) : ""}` : esc(e.beruf), true],
     // Stellung (Spec Themenbaum §4): Vorschläge der Automatik zählen im Thema mit, sind aber hier gekennzeichnet.
     ["Stellung", e.stellung ? `${esc(STELLUNGEN[e.stellung] || e.stellung)}${e.stellung_quelle === "vorschlag" ? " (Vorschlag der Automatik, nicht handgeprüft)" : ""}` : "", true],
@@ -271,8 +284,13 @@ function eintragHtml(e, faksimile, gruppen = null, nachId = new Map(), st = null
     .filter(([, w]) => w).map(([k, w, roh]) => `<div><span class="k">${k}</span> ${roh ? w : esc(w)}</div>`).join("");
   const flags = (e.flags || []).map((f) => `<div class="flag">${esc(FLAGTEXT[f] || f)}</div>`).join("");
   const g = gruppeFuerEintrag(e, gruppen);
-  const kopf = g ? `<div class="eintrag hervor" id="e-${esc(e.id)}" style="--f:${esc(g.farbe)}"><div class="ename">${nameZeile(e, false)}<span class="etikett" style="background:${esc(g.farbe)};color:${schriftFarbe(g.farbe)}">${g.index + 1} · ${esc(g.name)}</span></div>`
-                 : `<div class="eintrag" id="e-${esc(e.id)}"><div class="ename">${nameZeile(e, false)}</div>`;
+  // Gewählter Eintrag (Kärtchen, Suchvorschlag, Link; 2026-12-10): Rand und Tönung in der Farbe seines Teils und eine
+  // Kennzeile mit dem Teil im Wort — Farbe allein reicht nicht. Im Vergleich behält er Gruppenfarbe und Etikett.
+  const klassen = ["eintrag", g ? "hervor" : "", gewaehlt ? "gewaehlt" : ""].filter(Boolean).join(" ");
+  const farbe = g ? g.farbe : gewaehlt ? FARBEN[e.teil] : "";
+  const kenn = gewaehlt ? `<div class="gewaehlt-kenn"><span class="buchteil" style="--f:${FARBEN[e.teil]}">${esc(EBENEN[e.teil] || "")}</span>gewählt</div>` : "";
+  const kopf = `<div class="${klassen}" id="e-${esc(e.id)}"${farbe ? ` style="--f:${esc(farbe)}"` : ""}>${kenn}<div class="ename">${nameZeile(e, false)}` +
+    (g ? `<span class="etikett" style="background:${esc(g.farbe)};color:${schriftFarbe(g.farbe)}">${g.index + 1} · ${esc(g.name)}</span>` : "") + `</div>`;
   return kopf + `${felder}${flags}` +
     quelleHtml(e.seite, faksimile ? faksimile[e.seite] : null, e.id) + `</div>`;
 }
@@ -283,8 +301,8 @@ function eintragHtml(e, faksimile, gruppen = null, nachId = new Map(), st = null
 // wenn das Haus Einträge in mehr als einem Teil hat.
 // klasse: Themenklasse des Hauses (B39), { farbe, text } oder null.
 // stapel: Zahl der Adressen auf demselben Kartenpunkt (B16, nur straßengenau/Stadtplan), sonst 0.
-// st: daten/stolpersteine.json oder null.
-export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", gruppen = null, klasse = null, stapel = 0, st = null) {
+// st: daten/stolpersteine.json oder null. gewaehlt: ID des gewählten Eintrags oder null.
+export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", gruppen = null, klasse = null, stapel = 0, st = null, gewaehlt = null) {
   const je = new Map(TEILE.map((t) => [t, eintraege.filter((e) => e.teil === t)]));
   const nachId = new Map(eintraege.map((e) => [e.id, e]));
   const vorhanden = TEILE.filter((t) => je.get(t).length);
@@ -295,7 +313,7 @@ export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", grup
         .map(([k, text]) => `<button data-teil="${k}" aria-pressed="${k === aktiv}">${text}</button>`).join("") + `</div>`
     : "";
   const teile = vorhanden.filter((t) => aktiv === "alle" || t === aktiv).map((t) =>
-    `<h3>${EBENEN[t]} (${je.get(t).length})</h3>${je.get(t).map((e) => eintragHtml(e, faksimile, gruppen, nachId, st)).join("")}`).join("");
+    `<h3>${EBENEN[t]} (${je.get(t).length})</h3>${je.get(t).map((e) => eintragHtml(e, faksimile, gruppen, nachId, st, e.id === gewaehlt)).join("")}`).join("");
   return `<div class="haus-kopf"><h2 tabindex="-1">${esc(heutigeAdresse(eig))}</h2>` +   // tabindex: Ziel des Fokus beim Öffnen (B60)
     (eig.strasse_heute ? `<div class="hist">historische Adresse: ${esc(eig.historisch)}</div>` : "") +
     // Zusammengeführtes Haus (B37): die Schreibungen stehen oben, jeder Eintrag nennt seine eigene.

@@ -25,6 +25,11 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
   in der Hausansicht; Personen im Adressbuch nur nach Handprüfung. Quelle: Wikipedia-Listen, CC BY-SA 4.0.
 
 ### Geändert
+- Karte: Wer einen einzelnen Eintrag öffnet (Kärtchen der Startseite, Suchvorschlag, Name im Informationsfenster,
+  „Dieselbe Person“, geteilter Link), sieht ihn in der Farbe seines Teils hervorgehoben — in der Hausansicht mit
+  Kennzeile („Gewerbe · gewählt“), auf der Karte als Ring und als kleines Kärtchen am Punkt; ein Klick darauf öffnet das
+  volle Informationsfenster, in dem der Eintrag vorn steht. Am Handy nur Ring und Hausansicht. Die Hervorhebung bleibt
+  beim Wechsel der Reiter erhalten und war vorher für alle Teile blau.
 - Über das Projekt: Vergleich mit den Volkszählungen 1933 (654.461 Einwohner) und 1939 (666.743): rund 28–29
   Einträge im Einwohnerverzeichnis je 100 Einwohner, mit der H–J-Lücke etwa 32 — nur für die ganze Stadt,
   Stadtteilzahlen fehlen.

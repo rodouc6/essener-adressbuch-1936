@@ -4,7 +4,7 @@ import { Sidebar } from "./sidebar.js";
 import { vorschlaege, treffer, leerHilfe, strasse as strassenVorschlag, strassenHaeuser } from "./suche.js";
 import { liesZustand, schreibeZustand, MAX_VERGLEICH, schluesselliste, startStufe } from "./zustand.js";
 import { mehrfachZahl, trefferGeoJson } from "./vergleich.js";
-import { popupHtml, esc, heutigeAdresse, gruppenMarke } from "./popup.js";
+import { popupHtml, esc, heutigeAdresse, gruppenMarke, gewaehltKarteHtml } from "./popup.js";
 import { punktLegende, legendeKlappen, LEGENDE_GERUEST } from "./legende.js";
 import { hell } from "./kontur.js";
 import { steuerungHtml, abweichend } from "./steuerung.js";
@@ -463,12 +463,15 @@ async function oeffneHaus(id, eintragId, push = true) {
     const e = eig || { id, stufe: "unbekannt", historisch: "", strasse_heute: "", hausnr: "", stadtteil: "", n_I: 0, n_II: 0, n_III: 0 };
     // id in der URL: Adress-ID, bei hervorgehobenem Eintrag "adressId.eintragId"
     setzeZustand({ id: eintragId ? `${id}.${eintragId}` : id }, push, true);
-    karte.setzeAuswahl(id);
+    // Gewählter Eintrag (2026-12-10, Variante A): Ring in der Farbe seines Teils, am Punkt ein Kärtchen wie auf der Startseite.
+    const gewaehlt = eintragId ? eintraege.find((x) => x.id === eintragId) : null;
+    karte.setzeAuswahl(id, gewaehlt ? FARBEN[gewaehlt.teil] : null);
     // Kachel-Position bevorzugt (Kachel bereits geladen); außerhalb des Viewports (Kachel nicht
     // geladen) liefert die Adressscherbe lat/lon als Fallback (Task 13-Review).
     const pos = karte.position(id) || (eig && eig.lon != null && eig.lat != null ? [eig.lon, eig.lat] : null);
     if (pos) karte.fliegeZu(pos, 16, kartenRand("halb"));   // Hausansicht öffnet in „halb“ (B40)
     if (mobil()) karte.schliessePopup();   // am Handy läge das Popup sonst halb hinter dem Blatt über dem Haus
+    else if (gewaehlt && pos) zeigeGewaehltKarte(id, gewaehlt, pos);
     // push = vom Nutzer geöffnet (nicht geteilter Link, nicht Zurück/Vor): Fokus auf die Überschrift des Hauses (B60).
     sidebar.zeigeHaus(e, eintraege, eintragId, await lader.faksimile(), zustand.ebene, ergebnis && ergebnis.gruppen, eig ? klasseFuer(eig, eintraege) : null, push, stapel ? stapel.length : 0,
       await lader.stolpersteine().catch(() => null));   // ohne Datei (älteres Datenpaket) keine Steine
@@ -509,12 +512,35 @@ function zurueck() {
   zeigeInhalt();
 }
 
+// Kärtchen am Kartenpunkt für den gewählten Eintrag. Ist schon das volle Informationsfenster dieses Hauses offen (Klick auf
+// einen Namen darin), bleibt es stehen und markiert den Eintrag; sonst ersetzt das Kärtchen ein älteres Popup. Kein
+// eigener Verlaufseintrag (anders als B69): Zurück führt zum vorigen Zustand der Seite, nicht zum Schließen des Kärtchens.
+function zeigeGewaehltKarte(id, e, pos) {
+  const el = karte.popup.isOpen() ? karte.popup.getElement() : null;
+  if (el && popupHaus === id && !el.querySelector(".gewaehlt-karte")) {
+    el.querySelectorAll(".z.gewaehlt").forEach((z) => { z.classList.remove("gewaehlt"); z.style.removeProperty("--f"); });
+    const z = el.querySelector(`.z[data-eintrag="${CSS.escape(e.id)}"]`);
+    if (z) { z.classList.add("gewaehlt"); z.style.setProperty("--f", FARBEN[e.teil]); }
+    return;
+  }
+  popupWechsel = true;
+  try {
+    karte.zeigePopup(pos, gewaehltKarteHtml(e));
+    popupHaus = id;
+    karte.popup.getElement().querySelector("[data-voll]")?.addEventListener("click", () => klickPunkt(id, pos, e.id));
+  } finally { popupWechsel = false; }
+}
+
 // Während klickPunkt das nächste Popup lädt, schließt MapLibre das alte schon (Klick auf die Karte): der Popup-Eintrag bleibt dann.
 let popupWechsel = false;
 function raeumePopupEintrag() {
   if (popupEintrag && verlauf()._popup) { popupEintrag = false; eigenesZurueck = true; history.back(); }
 }
-async function klickPunkt(id, lngLat) {
+// gewaehlt: ID eines Eintrags, der im Popup vorn steht und markiert ist (aus dem Kärtchen am Punkt).
+let popupHaus = null;
+async function klickPunkt(id, lngLat, gewaehlt = null) {
+  // Klick auf das Haus des gewählten Eintrags: der Eintrag bleibt auch im Popup markiert.
+  if (!gewaehlt && zustand.id && zustand.id.startsWith(`${id}.`)) gewaehlt = zustand.id.slice(id.length + 1);
   popupWechsel = true;
   try {
     // Adressen ohne verortbare Hausnummer: dazu die Liste ihres Kartenpunkts (B16); ein Ladefehler lässt nur den Hinweis weg.
@@ -522,10 +548,11 @@ async function klickPunkt(id, lngLat) {
     const stapelP = eigP.then((e) => (e && e.stufe && e.stufe !== "haus" ? lader.stapel(id) : null)).catch(() => null);
     const [eig, eintraege, stapel] = await Promise.all([eigP, lader.scherbe(id), stapelP]);
     if (!eig || !eintraege) return;
-    karte.setzeAuswahl(id);
+    karte.setzeAuswahl(id, id === karte.auswahl ? karte.auswahlFarbe : null);   // Ring des gewählten Eintrags bleibt farbig
     // Kompakt (zwei Zeilen je Teil) am Handy und bei wenig Höhe, z. B. Handy quer mit Sidebar (B52).
     karte.zeigePopup(lngLat, popupHtml(eig, eintraege, mobil() || innerHeight < 600, zustand.ebene, ergebnis && ergebnis.gruppen,
-      !!(themaAktiv && themaAktiv.farbe && themaAktiv.farbe.feld === "stellung"), { klasse: klasseFuer(eig, eintraege), stapel: stapel && stapel.length }));
+      !!(themaAktiv && themaAktiv.farbe && themaAktiv.farbe.feld === "stellung"), { klasse: klasseFuer(eig, eintraege), stapel: stapel && stapel.length, gewaehlt }));
+    popupHaus = id;
     // B69: eigener Verlaufseintrag (gleiche URL), damit Browser-Zurück das Popup schließt statt die Seite zu verlassen;
     // ein weiteres Popup ersetzt das alte, ohne neuen Eintrag.
     if (!verlauf()._popup) { history.pushState({ _tiefe: (verlauf()._tiefe || 0) + 1, _popup: true }, "", location.href); popupEintrag = true; }

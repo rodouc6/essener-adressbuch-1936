@@ -349,7 +349,10 @@ export class Karte {
     if (this.themaId) this._aufThemaWarten(this._themaGen);
     else this._melde("onThemaLaden", false);
     for (const l of THEMA_EBENEN) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", "visible");
-    if (m.getLayer("thema-auswahl")) m.setFilter("thema-auswahl", ["==", ["get", "id"], this.auswahl || ""]);
+    if (m.getLayer("thema-auswahl")) {
+      m.setFilter("thema-auswahl", ["==", ["get", "id"], this.auswahl || ""]);
+      m.setPaintProperty("thema-auswahl", "circle-stroke-color", this.auswahlFarbe || FARBEN.auswahl);
+    }
     this.setzeFilter(this.zustand);
     if (this.themaId && this.treffer.size) this.setzeTreffer([...this.treffer], this.gruppen, this.trefferGeo);   // Gruppenfarben und Ring auch auf der neuen Quelle
   }
@@ -409,7 +412,7 @@ export class Karte {
     this.setzePlan(this.zustand.plan);
     this.setzeZechen(this.zustand.zechen);
     this.setzeTreffer(this.treffer.size ? [...this.treffer] : null, this.gruppen, this.trefferGeo);
-    this.setzeAuswahl(this.auswahl);
+    this.setzeAuswahl(this.auswahl, this.auswahlFarbe);
     this.setzeThemaQuelle(this.themaId);   // Themenquelle ist nicht Teil des Stils — nach dem Wechsel neu anlegen
     // Nach einem Stilwechsel sind Quellen und feature-state neu — Ansicht erneut auflegen.
     this.setzeAnsicht(this.ansicht, this.ansichtWerte);
@@ -606,9 +609,15 @@ export class Karte {
     this.setzeFilter(this.zustand);   // Größen der Grund- und Trefferpunkte hängen davon ab, ob gesucht wird (B21); setzt auch die Deckkraft
   }
 
-  setzeAuswahl(adressId) {
+  // farbe: Ring in der Farbe des Teils, wenn ein einzelner Eintrag gewählt ist (2026-12-10); sonst der dunkle Auswahlring.
+  setzeAuswahl(adressId, farbe = null) {
     this.auswahl = adressId;
-    for (const l of ["adressen-auswahl", "thema-auswahl"]) if (this.map.getLayer(l)) this.map.setFilter(l, ["==", ["get", "id"], adressId || ""]);
+    this.auswahlFarbe = farbe;
+    for (const l of ["adressen-auswahl", "thema-auswahl"]) {
+      if (!this.map.getLayer(l)) continue;
+      this.map.setFilter(l, ["==", ["get", "id"], adressId || ""]);
+      this.map.setPaintProperty(l, "circle-stroke-color", farbe || FARBEN.auswahl);
+    }
   }
 
   setzePlan(deckkraft) {

@@ -377,7 +377,7 @@ export class Sidebar {
   zeigeHaus(eig, eintraege, hervorgehoben, faksimile = null, ebenen = [], gruppen = null, klasse = null, fokus = false, stapel = 0, steine = null) {
     const hv = hervorgehoben ? eintraege.find((e) => e.id === hervorgehoben) : null;
     const reiter = hv ? hv.teil : ebenen.length === 1 ? ebenen[0] : "auto";
-    this._haus = { eig, eintraege, faksimile, gruppen, klasse, stapel, steine };
+    this._haus = { eig, eintraege, faksimile, gruppen, klasse, stapel, steine, gewaehlt: hv ? hv.id : null };   // bleibt beim Reiterwechsel
     this._zeigeSprung(false);
     const zeile = document.activeElement && document.activeElement.closest && this.inhalt.contains(document.activeElement) ? document.activeElement.closest(".treffer[data-adresse]") : null;
     this._zurueckZiel = zeile ? { adresse: zeile.dataset.adresse, eintrag: zeile.dataset.eintrag || "" } : null;
@@ -420,8 +420,8 @@ export class Sidebar {
   }
 
   _hausZeichnen(reiter, hervorgehoben = null) {
-    const { eig, eintraege, faksimile, gruppen, klasse, stapel, steine } = this._haus;
-    this.inhalt.innerHTML = `<button class="zurueck" data-zurueck="1">‹ zurück</button>` + hausHtml(eig, eintraege, faksimile, reiter, gruppen, klasse, stapel, steine);
+    const { eig, eintraege, faksimile, gruppen, klasse, stapel, steine, gewaehlt } = this._haus;
+    this.inhalt.innerHTML = `<button class="zurueck" data-zurueck="1">‹ zurück</button>` + hausHtml(eig, eintraege, faksimile, reiter, gruppen, klasse, stapel, steine, gewaehlt);
     // Reiter: neu zeichnen und den Fokus auf dem gewählten Reiter lassen (B60).
     this.inhalt.querySelectorAll("[data-teil]").forEach((b) => b.addEventListener("click", () => {
       const k = b.dataset.teil, hatte = document.activeElement === b;
@@ -429,7 +429,7 @@ export class Sidebar {
       if (hatte) fokusSetzen(this.inhalt, [`[data-teil="${cssWert(k)}"]`]);
     }));
     const ziel = hervorgehoben ? this.inhalt.querySelector(`#e-${CSS.escape(hervorgehoben)}`) : this.inhalt.querySelector(".eintrag.hervor");
-    if (ziel) { ziel.classList.add("hervor"); ziel.scrollIntoView({ block: "center" }); }
+    if (ziel) ziel.scrollIntoView({ block: "center" });   // Markierung steht schon im HTML (gewaehlt bzw. Vergleich)
     return ziel;
   }
 
