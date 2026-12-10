@@ -9,7 +9,8 @@ Aufruf (aus dem Projektordner):  uv run werkzeuge/favicon_bauen.py
 - site/bilder/favicon-32.png   aus favicon.svg: Browser ohne SVG-Favicon
 - site/bilder/favicon-180.png  aus zeichen.svg: Startbildschirm von iPhone/iPad (apple-touch-icon; iOS füllt
                                Durchsichtiges schwarz, daher mit Grund)
-- docs/bilder/social-preview.png  1280 × 640, Repo → Settings → General → Social preview (nur von Hand hochzuladen)
+- site/bilder/vorschaubild.png 1280 × 640, Linkvorschau der Website (og:image in den HTML-Seiten) und des Repos
+                               (Repo → Settings → General → Social preview, nur von Hand hochzuladen)
 
 Schrift des Vorschaubilds: Noto Sans (SIL Open Font License), über fc-match gesucht.
 """
@@ -46,11 +47,11 @@ def vorschaubild() -> Image.Image:
     x = 510
     d.text((x, 168), "Essen 1936", font=schrift("bold", 104), fill=PAPIER)
     d.text((x, 300), "Das Adressbuch auf der Karte", font=schrift("regular", 46), fill=GELB)
-    d.text((x, 384), "240.636 Einträge: Einwohner, Eigentümer, Gewerbe", font=schrift("regular", 28), fill=HELL)
-    d.text((x, 432), "rodouc6.github.io/essener-adressbuch-1936", font=schrift("regular", 26), fill=GRAU)
+    d.text((x, 384), "Über 240.000 Einträge: Einwohner, Eigentümer, Gewerbe", font=schrift("regular", 26), fill=HELL)
+    d.text((x, 432), "rodouc6.github.io/essener-adressbuch-1936", font=schrift("regular", 24), fill=GRAU)
     rechts = max(d.textbbox((x, 0), t, font=f)[2] for t, f in [
         ("Das Adressbuch auf der Karte", schrift("regular", 46)),
-        ("240.636 Einträge: Einwohner, Eigentümer, Gewerbe", schrift("regular", 28))])
+        ("Über 240.000 Einträge: Einwohner, Eigentümer, Gewerbe", schrift("regular", 26))])
     assert rechts <= 1280 - 64, f"Text reicht bis x={rechts}, Rand zu schmal"
     return bild
 
@@ -58,5 +59,5 @@ def vorschaubild() -> Image.Image:
 if __name__ == "__main__":
     png(32, FAVICON).save(WURZEL / "site" / "bilder" / "favicon-32.png", optimize=True)
     png(180).save(WURZEL / "site" / "bilder" / "favicon-180.png", optimize=True)
-    vorschaubild().save(WURZEL / "docs" / "bilder" / "social-preview.png", optimize=True)
-    print("geschrieben: favicon-32.png, favicon-180.png, docs/bilder/social-preview.png")
+    vorschaubild().save(WURZEL / "site" / "bilder" / "vorschaubild.png", optimize=True)
+    print("geschrieben: favicon-32.png, favicon-180.png, site/bilder/vorschaubild.png")

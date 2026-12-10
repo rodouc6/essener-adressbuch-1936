@@ -36,7 +36,8 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
 - Favicon auf allen Seiten: ein aufgeschlagenes Adressbuch, links eine Seite in Spalten wie im Original, rechts der
   Stadtplan mit drei Punkten in den Farben der Buchteile; im Tab freistehend mit dunklem Rand, auf dem
   Handy-Startbildschirm auf dunklem Grund. Dasselbe Zeichen oben in der README und im Vorschaubild für
-  geteilte Links auf das Repo (`docs/bilder/social-preview.png`, erzeugt mit `werkzeuge/favicon_bauen.py`).
+  geteilte Links auf Website und Repo (`site/bilder/vorschaubild.png`, erzeugt mit `werkzeuge/favicon_bauen.py`);
+  alle Seiten außer dem Impressum haben dafür Vorschau-Angaben (Bild, Titel, Kurzbeschreibung).
 - Startseite: Kennzahlen, Kacheln und Lücken-Hinweis auf dunklem statt hellem Glas, Schrift heller; alle Texte
   erreichen jetzt das Kontrastmaß 4,5:1 (WCAG AA) auch über hellen Stellen des Stadtplans.
 
