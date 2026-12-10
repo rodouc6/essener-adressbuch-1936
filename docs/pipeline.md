@@ -376,6 +376,9 @@ Dritte Runde (Nacht 9./10.12.): 282 „mögliche“ Fälle mit mehreren passende
 mit Wikipedia-Artikel; 168 reine Wikidata-Einträge ohne Artikel liegen gelassen): 29 gleich, 154 verschieden, 99
 unentscheidbar → 30 weitere Vorschläge. Ordnen Köpfe und Wikidata dieselbe Person (Name, Geburtsjahr) verschiedenen
 Einträgen zu, tragen beide Zeilen in `anmerkung` den Vermerk WIDERSPRUCH (Koch, Johann).
+Handprüfung der Runden 2 und 3 (2026-12-10): von 82 Vorschlägen 73 bestätigt, 9 offen gelassen, weil sie sich nicht
+mit hoher Sicherheit bestätigen ließen (darunter beide Koch-Zeilen). Stand: 56 sicher, 106 geprueft, 9 vorschlag; auf
+der Seite 162 Einträge.
 
 ### `site/daten/` — Struktur
 
