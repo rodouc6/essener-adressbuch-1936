@@ -1,0 +1,14 @@
+{
+  "name": "Essen 1936 – Das Adressbuch auf der Karte",
+  "short_name": "Essen 1936",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#2b2620",
+  "icons": [
+    { "src": "bilder/symbol-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "bilder/symbol-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "bilder/symbol-maskierbar-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
