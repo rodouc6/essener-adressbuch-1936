@@ -209,6 +209,7 @@ function schreibeUrl(push) {
 let popupEintrag = false;      // der oberste Verlaufseintrag gehört zum offenen Popup (B69)
 let eigenesZurueck = false;    // history.back() nach dem Schließen des Popups: das folgende popstate nur zum Abgleich der URL
 
+const NUR_KARTENBILD = new Set(["karte", "plan", "zechen"]);
 async function setzeZustand(patch, push, nurKarte = false) {
   const alt = zustand;
   zustand = { ...zustand, ...patch, vergleich: schluesselliste(patch.vergleich === undefined ? zustand.vergleich : patch.vergleich) };   // kein Aufrufer kann einen String einschleusen
@@ -244,6 +245,9 @@ async function setzeZustand(patch, push, nurKarte = false) {
     karte.setzeFilter(zustand);
     karte.setzePlan(zustand.plan); karte.setzeZechen(zustand.zechen);
   }
+  // Nur das Kartenbild geändert (Grundkarte, Stadtplan 1935, Zechen): die Seitenleiste bleibt, wie sie ist — sonst
+  // ersetzte zeigeInhalt() eine offene Hausansicht durch Liste oder Startansicht (Sichtprüfung Christos 2026-12-10).
+  if (Object.keys(patch).every((k) => NUR_KARTENBILD.has(k))) { zeichneSteuerung(); zeichneLegende(); return; }
   if (alt.beruf !== zustand.beruf || alt.vergleich.join("|") !== zustand.vergleich.join("|")) {
     auswahl = zustand.beruf ? { art: "beruf", beruf: zustand.beruf } : zustand.vergleich.length ? { art: "vergleich", schluessel: zustand.vergleich } : null;
     // Aus dem Themenbaum gewählt setzt nur den Zustand, nicht das Suchfeld — sucheAusfuehren() trägt bei genau
@@ -252,8 +256,20 @@ async function setzeZustand(patch, push, nurKarte = false) {
     document.getElementById("suche-leeren").hidden = !sidebar.suche.value;
     await sucheAusfuehren();
   }
-  else await zeigeInhalt();
+  else if (!(zustand.id && hausNeuZeichnen())) await zeigeInhalt();   // offene Hausansicht bleibt (Buchteile, Thema, Stadtteil)
   zeichneSteuerung(); zeichneLegende();
+}
+
+// Offene Hausansicht neu zeichnen, ohne die Karte zu bewegen (2026-12-10): Buchteile, Thema oder Stadtteil gewechselt — die
+// Themenklasse des Hauses und der Startreiter können sich ändern, das Haus und der gewählte Eintrag bleiben. false, wenn
+// die Seitenleiste gerade kein Haus der URL zeigt (dann zeichnet zeigeInhalt wie bisher).
+function hausNeuZeichnen() {
+  const h = sidebar._haus;
+  const [aid, eid] = (zustand.id.startsWith(ID_PRAEFIX) ? zustand.id.slice(ID_PRAEFIX.length) : zustand.id).split(".");
+  if (!h || !h.eig || h.eig.id !== aid || !sidebar.inhalt.querySelector(".haus-kopf")) return false;
+  sidebar.zeigeHaus(h.eig, h.eintraege, eid || null, h.faksimile, zustand.ebene, ergebnis && ergebnis.gruppen,
+    klasseFuer(h.eig, h.eintraege), false, h.stapel, h.steine);
+  return true;
 }
 
 // Karte auf den gewählten Stadtteil einpassen, bei „alle Stadtteile“ auf die ganze Stadt (B23). Die Grenzen liegen in
