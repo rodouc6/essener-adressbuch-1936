@@ -22,6 +22,8 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
   Wikidata und GND — 56 nach fester Regel eindeutig, 106 nach Prüfung des Artikels durch Hilfsagenten und Handprüfung.
 
 ### Geändert
+- Über das Projekt: Vergleich mit der Volkszählung 1939 (666.743 Einwohner): rund 28 Einträge im Einwohnerverzeichnis
+  je 100 Einwohner, mit der H–J-Lücke etwa 32 — nur für die ganze Stadt, Stadtteilzahlen fehlen.
 - Startseite: Kennzahlen, Kacheln und Lücken-Hinweis auf dunklem statt hellem Glas, Schrift heller; alle Texte
   erreichen jetzt das Kontrastmaß 4,5:1 (WCAG AA) auch über hellen Stellen des Stadtplans.
 
