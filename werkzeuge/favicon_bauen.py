@@ -2,12 +2,13 @@
 # requires-python = ">=3.11"
 # dependencies = ["cairosvg>=2.7", "pillow>=10"]
 # ///
-"""Erzeugt aus site/bilder/favicon.svg die PNG-Fassungen und das Vorschaubild für GitHub.
+"""Erzeugt aus site/bilder/favicon.svg (freistehend) und zeichen.svg (mit Grund) die PNGs und das GitHub-Vorschaubild.
 
 Aufruf (aus dem Projektordner):  uv run werkzeuge/favicon_bauen.py
 
-- site/bilder/favicon-32.png   Browser ohne SVG-Favicon
-- site/bilder/favicon-180.png  Startbildschirm von iPhone/iPad (apple-touch-icon)
+- site/bilder/favicon-32.png   aus favicon.svg: Browser ohne SVG-Favicon
+- site/bilder/favicon-180.png  aus zeichen.svg: Startbildschirm von iPhone/iPad (apple-touch-icon; iOS füllt
+                               Durchsichtiges schwarz, daher mit Grund)
 - docs/bilder/social-preview.png  1280 × 640, Repo → Settings → General → Social preview (nur von Hand hochzuladen)
 
 Schrift des Vorschaubilds: Noto Sans (SIL Open Font License), über fc-match gesucht.
@@ -20,12 +21,13 @@ import cairosvg
 from PIL import Image, ImageDraw, ImageFont
 
 WURZEL = Path(__file__).resolve().parent.parent
-SVG = WURZEL / "site" / "bilder" / "favicon.svg"
+FAVICON = WURZEL / "site" / "bilder" / "favicon.svg"
+ZEICHEN = WURZEL / "site" / "bilder" / "zeichen.svg"
 GRUND, PAPIER, GELB, HELL, GRAU = "#2b2620", "#f4efe4", "#f6c76b", "#ece6d8", "#b9b0a0"
 
 
-def png(groesse: int) -> Image.Image:
-    roh = cairosvg.svg2png(url=str(SVG), output_width=groesse, output_height=groesse)
+def png(groesse: int, svg: Path = ZEICHEN) -> Image.Image:
+    roh = cairosvg.svg2png(url=str(svg), output_width=groesse, output_height=groesse)
     return Image.open(io.BytesIO(roh)).convert("RGBA")
 
 
@@ -54,7 +56,7 @@ def vorschaubild() -> Image.Image:
 
 
 if __name__ == "__main__":
-    for n in (32, 180):
-        png(n).save(WURZEL / "site" / "bilder" / f"favicon-{n}.png", optimize=True)
+    png(32, FAVICON).save(WURZEL / "site" / "bilder" / "favicon-32.png", optimize=True)
+    png(180).save(WURZEL / "site" / "bilder" / "favicon-180.png", optimize=True)
     vorschaubild().save(WURZEL / "docs" / "bilder" / "social-preview.png", optimize=True)
     print("geschrieben: favicon-32.png, favicon-180.png, docs/bilder/social-preview.png")
