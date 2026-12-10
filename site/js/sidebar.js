@@ -374,10 +374,10 @@ export class Sidebar {
   // fokus: vom Nutzer geöffnet (Zeile, Popup, Vorschlag) — der Fokus geht auf die Überschrift des Hauses (B60); nicht beim
   // Laden eines geteilten Links. Stand er auf einer Trefferzeile, merkt sich die Ansicht sie für „‹ zurück“.
   // stapel: Zahl der Adressen auf demselben Kartenpunkt (B16), sonst 0.
-  zeigeHaus(eig, eintraege, hervorgehoben, faksimile = null, ebenen = [], gruppen = null, klasse = null, fokus = false, stapel = 0) {
+  zeigeHaus(eig, eintraege, hervorgehoben, faksimile = null, ebenen = [], gruppen = null, klasse = null, fokus = false, stapel = 0, steine = null) {
     const hv = hervorgehoben ? eintraege.find((e) => e.id === hervorgehoben) : null;
     const reiter = hv ? hv.teil : ebenen.length === 1 ? ebenen[0] : "auto";
-    this._haus = { eig, eintraege, faksimile, gruppen, klasse, stapel };
+    this._haus = { eig, eintraege, faksimile, gruppen, klasse, stapel, steine };
     this._zeigeSprung(false);
     const zeile = document.activeElement && document.activeElement.closest && this.inhalt.contains(document.activeElement) ? document.activeElement.closest(".treffer[data-adresse]") : null;
     this._zurueckZiel = zeile ? { adresse: zeile.dataset.adresse, eintrag: zeile.dataset.eintrag || "" } : null;
@@ -420,8 +420,8 @@ export class Sidebar {
   }
 
   _hausZeichnen(reiter, hervorgehoben = null) {
-    const { eig, eintraege, faksimile, gruppen, klasse, stapel } = this._haus;
-    this.inhalt.innerHTML = `<button class="zurueck" data-zurueck="1">‹ zurück</button>` + hausHtml(eig, eintraege, faksimile, reiter, gruppen, klasse, stapel);
+    const { eig, eintraege, faksimile, gruppen, klasse, stapel, steine } = this._haus;
+    this.inhalt.innerHTML = `<button class="zurueck" data-zurueck="1">‹ zurück</button>` + hausHtml(eig, eintraege, faksimile, reiter, gruppen, klasse, stapel, steine);
     // Reiter: neu zeichnen und den Fokus auf dem gewählten Reiter lassen (B60).
     this.inhalt.querySelectorAll("[data-teil]").forEach((b) => b.addEventListener("click", () => {
       const k = b.dataset.teil, hatte = document.activeElement === b;

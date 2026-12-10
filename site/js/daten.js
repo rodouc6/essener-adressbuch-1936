@@ -102,6 +102,7 @@ export class Lader {
   kennzahlen() { return this.json("kennzahlen.json"); }
   startseite() { return this.json("startseite.json"); }
   faksimile() { return this.json("faksimile.json"); }
+  stolpersteine() { return this.json("stolpersteine.json"); }   // Steine je Haus und bestätigte Personen (pipeline/lib/stolpersteine.py)
   thema(id) { return this.json(`themen/${id}.json`); }
   themaListe(id) { return this.json(`themen/${id}_liste.json`); }   // Klappliste des Themenbaums (Spec Themenbaum §6)
   ebene(name) { return this.json(`ebenen/${name}.json`); }

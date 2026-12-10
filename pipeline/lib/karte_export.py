@@ -25,6 +25,7 @@ from pipeline.lib.perspektiven import (kapitel_index, lade_kapitel, pruefe_daten
                                       pruefe_punkte_bezug, pruefe_themenfarben, themen_farben)
 from pipeline.lib.stadtteile import Stadtteile
 from pipeline.lib.stellung import STELLUNGEN, UNBESTIMMT
+from pipeline.lib.stolpersteine import stolpersteine_paket
 from pipeline.lib.stufen import ADRESSSCHLUESSEL
 
 _UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "Ä": "ae", "Ö": "oe", "Ü": "ue"})
@@ -342,6 +343,8 @@ def punkt_feature(a: dict) -> dict:
     vorschlag = _stellung_vorschlaege(a)
     if vorschlag:
         p["n_stellung_vorschlag"] = vorschlag   # Schalter „Vorschläge ausblenden“ im Thema Berufe (B35)
+    if a.get("_stolpersteine"):
+        p["m_stolperstein"] = a["_stolpersteine"]   # Thema Stolpersteine (pipeline.lib.stolpersteine): Steine je Haus
     return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [a["lon"], a["lat"]]},
             "properties": p}
 
@@ -1275,7 +1278,8 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
                    gewerbe: list[dict] | None = None, osm_linien: dict | None = None,
                    stadtteile: "Stadtteile | None" = None, perspektiven: Path | None = None,
                    bergbau: list[dict] | None = None, haus_ids: dict[str, str] | None = None,
-                   offen_pfad: Path | None = None, personen_normdaten: list[dict] | None = None) -> dict:
+                   offen_pfad: Path | None = None, personen_normdaten: list[dict] | None = None,
+                   stolpersteine: list[dict] | None = None, stolpersteine_personen: list[dict] | None = None) -> dict:
     """Schreibt das komplette Datenpaket nach `ausgabe` (site/daten) und gibt die Kennzahlen zurück.
     `haus_ids`: adress_id → haus_id (pipeline.lib.haeuser, B37); alles, was Häuser bildet oder zählt, rechnet damit."""
     ausgabe = Path(ausgabe)
@@ -1294,6 +1298,13 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
     adressen = gruppiere(eintraege, regeln, lade_kuratierung(eigentuemer or []),
                          berufe=lade_berufe(berufe or []), ohdab=ohdab or {}, gewerbe=lade_gewerbe(gewerbe or []),
                          stadtteile=stadtteile, bergbau=bb_tabelle, haus_ids=haus_ids)
+    # Stolpersteine (Entscheidung 2026-12-10): Steine vor dem Haus nach Adresse, Personen nur von Hand bestätigt.
+    st_kennzahlen: dict = {}
+    if stolpersteine:
+        st_inhalt, st_zahl, st_kennzahlen = stolpersteine_paket(stolpersteine, stolpersteine_personen or [], adressen)
+        for aid, n in st_zahl.items():
+            adressen[aid]["_stolpersteine"] = n
+        _json(ausgabe / "stolpersteine.json", st_inhalt)
     # Kuratierte Beispiele zuerst (kuratiert: true), dann die gestreute Auswahl ohne Dubletten (Kärtchen der Startseite).
     kuratiert = [dict(b, kuratiert=True) for b in startseite_beispiele(beispiele or [], adressen, haus_ids)]
     schon = {(b["id"], b["e"]) for b in kuratiert}
@@ -1365,6 +1376,7 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
     # Personen Stufe 1: sichere Paare je Regel (A Eigentümer ⇄ Einwohner, B Gewerbe ⇄ Einwohner), offene Fälle
     kennzahlen.update(personen_a=personen_n["A"], personen_b=personen_n["B"], personen_offen=personen_n["offen"],
                       personen_normdaten=len(nd))
+    kennzahlen.update(st_kennzahlen)
     _json(ausgabe / "kennzahlen.json", kennzahlen)
     if perspektiven is not None:
         # Gruppenfarben der Themenklassen kommen aus den Kartenthemen (eine Quelle für Karte und Schlaglichter).

@@ -380,6 +380,32 @@ Handprüfung der Runden 2 und 3 (2026-12-10): von 82 Vorschlägen 73 bestätigt,
 mit hoher Sicherheit bestätigen ließen (darunter beide Koch-Zeilen). Stand: 56 sicher, 106 geprueft, 9 vorschlag; auf
 der Seite 162 Einträge.
 
+### Stolpersteine (`pipeline/lib/stolpersteine.py`, Entscheidung 2026-12-10)
+Zwei getrennte Ebenen, weil sie verschieden sicher sind:
+1. **Haus mit Stolperstein.** `python3 werkzeuge/stolpersteine_laden.py` liest die neun Wikipedia-Listen (Bezirke I–IX,
+   Wikitext über action=raw, abgelegt in `build/stolpersteine_roh/`) nach `kuratierung/stolpersteine.csv` (eine Zeile je
+   Stein, `stein_id` = Prüfwert aus Name, Jahrgang, Adresse; vorhandene Datei nur mit `--ersetzen` überschrieben).
+   Stufe 06 ordnet jeden Stein dem Haus zu, dessen heutige Adresse (Straße + Hausnummer samt Zusatz) gleich ist —
+   dieselbe Annahme wie die Karte: Hausnummer seit 1936 unverändert. Trägt die heutige Adresse mehrere Häuser der
+   Karte, zählen Schreibvarianten derselben Straße von 1936 alle („Logenstr. 24“/„Logenstraße 24“), verschiedene
+   Straßen von 1936 keins („Bochumer Str. 25, Steele“/„Berliner Straße 25, Steele“). Stand 2026-12-10: 467 Steine,
+   309 an 142 Häusern; ohne Haus 55 ohne Hausnummer (Kreuzungen, Plätze, Sammelort Segerothstraße), 86 Adresse nicht
+   im Adressbuch, 17 mehrdeutig. Der Sammelstein Theaterplatz („Gestapo-Aktionen“) hat keine Person und fehlt.
+   Grenze: Wurde ein Haus seit 1936 umnummeriert, steht der Stein am falschen Haus (Beispiel Huyssenallee 53 —
+   1936 Städtischer Saalbau, ungeklärt).
+2. **Person im Adressbuch.** `python3 werkzeuge/stolpersteine_abgleich.py` → `build/stolpersteine_abgleich.csv` (alle
+   Steine mit Stufe) und einmalig `kuratierung/stolpersteine_personen.csv` (Paare Stein ⇄ Eintrag, Status `vorschlag`)
+   aus den Stufen `name_und_adresse` und `name_und_strasse_ohne_hausnr` (55 Steine, 71 Paare). Prüfung in
+   `werkzeuge/stolpersteine.html`; nur `geprueft` geht auf die Seite. Die schwächeren Stufen (Name an anderer
+   Adresse, nur Familienname an der Adresse) enthalten viele Namensvettern und werden nicht gezeigt.
+Ausgabe: `site/daten/stolpersteine.json` (`steine`, `haeuser`: Haus-ID → Steine, `eintraege`: Eintrag → Steine) und
+Merkmal `m_stolperstein` je Adresspunkt (Steine vor dem Haus plus Steine bestätigter Personen im Haus, je Stein einmal)
+für das Thema `stolpersteine` (vorerst `freigegeben: false`, Vorschau über `karte.html?thema=stolpersteine`).
+Hausansicht: Kasten „Stolpersteine vor diesem Haus (heute)“ mit Inschrift im Wortlaut und dem Hinweis, dass ein Stein
+am letzten frei gewählten Wohn-, Lern- oder Arbeitsort liegt; am Eintrag „Stolperstein“ nur für bestätigte Personen.
+Kennzahlen `stolpersteine_n`, `stolpersteine_am_haus`, `stolpersteine_haeuser`, `stolpersteine_personen`,
+`stolpersteine_ohne_haus`.
+
 ### `site/daten/` — Struktur
 
 | Pfad | Inhalt |

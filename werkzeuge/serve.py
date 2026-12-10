@@ -39,6 +39,10 @@ Liefert das Projektverzeichnis statisch aus und nimmt entgegen:
   der Personenverweise (werkzeuge/personen.html); ändert nur Status und Anmerkung einer vorhandenen Zeile, setzt
   bearbeiter=christos und datum. 400 bei Status außerhalb von geprueft/abgelehnt/vorschlag („sicher“ vergibt nur die
   Regel), 404 bei unbekannter Eintrags-ID.
+- POST /kuratierung/stolpersteine_personen.csv — eine Zeile ({"zeile": {stein_id, eintrag_id, status, anmerkung}}) aus
+  der Prüfung Stolperstein ⇄ Adressbucheintrag (werkzeuge/stolpersteine.html); ändert nur Status und Anmerkung des
+  vorhandenen Paars, setzt bearbeiter=christos und datum. 400 bei Status außerhalb von vorschlag/geprueft/abgelehnt,
+  404 bei unbekanntem Paar.
 - Alle Anfragen: 403, wenn der Host-Kopf nicht localhost/127.0.0.1 ist; POST zusätzlich nur mit Content-Type
   application/json und lokaler oder fehlender Origin (Schutz gegen fremde Webseiten im selben Browser).
 - GET /reverse?lat=&lon= — Reverse-Geocoding über das lokale Nominatim (NOMINATIM_URL),
@@ -66,6 +70,7 @@ from pipeline.lib.eigentuemer import FELDER_KURATIERUNG, IDENTITAETEN, KATEGORIE
 from pipeline.lib.gewerbe import ARTEN, FELDER_GEWERBE, lade_gewerbe, GRUPPEN
 from pipeline.lib.io import lies_csv, projektwurzel, schreib_csv
 from pipeline.lib.personen import NORMDATEN_FELDER, NORMDATEN_STATUS
+from pipeline.lib.stolpersteine import PERSONEN_FELDER as STEIN_FELDER, PERSONEN_STATUS as STEIN_STATUS
 from pipeline.lib.stellung import STELLUNGEN
 
 FELDER = ["stufe", "strasse_roh", "hausnr", "hausnr_zusatz", "stadtteil", "strasse_heute",
@@ -353,6 +358,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._eigentuemer()
         if self.path == "/kuratierung/personen_normdaten.csv":
             return self._normdaten()
+        if self.path == "/kuratierung/stolpersteine_personen.csv":
+            return self._stolpersteine()
         if self.path == "/kuratierung/berufe.csv":
             return self._berufe()
         if self.path == "/kuratierung/berufe_abkuerzungen.csv":
@@ -522,6 +529,27 @@ class Handler(SimpleHTTPRequestHandler):
                "bearbeiter": "christos", "datum": datetime.date.today().isoformat()}
         n = upsert_viele(pfad, [neu], "eintrag_id", NORMDATEN_FELDER)
         self._antwort(200, f"personen_normdaten.csv: {n} Zeilen")
+
+    def _stolpersteine(self) -> None:
+        try:
+            koerper = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))))
+            z = koerper["zeile"]; assert isinstance(z, dict)
+        except (ValueError, KeyError, TypeError, AssertionError):
+            return self._antwort(400, "ungültiger Inhalt")
+        status = str(z.get("status", "")).strip()
+        if status not in STEIN_STATUS:
+            return self._antwort(400, f"Status hier nicht erlaubt: {status!r}")
+        pfad = self.wurzel / "kuratierung" / "stolpersteine_personen.csv"
+        zeilen = lies_csv(pfad) if pfad.exists() else []
+        paar = (str(z.get("stein_id", "")).strip(), str(z.get("eintrag_id", "")).strip())
+        i = next((k for k, r in enumerate(zeilen) if (r["stein_id"], r["eintrag_id"]) == paar), None)
+        if i is None:
+            return self._antwort(404, f"unbekanntes Paar: {paar!r}")
+        zeilen[i] = {**{f: zeilen[i].get(f, "") for f in STEIN_FELDER}, "status": status,
+                     "anmerkung": str(z.get("anmerkung", zeilen[i].get("anmerkung", ""))).strip(),
+                     "bearbeiter": "christos", "datum": datetime.date.today().isoformat()}
+        schreib_csv(pfad, zeilen, STEIN_FELDER)
+        self._antwort(200, f"stolpersteine_personen.csv: {len(zeilen)} Zeilen")
 
     def log_message(self, fmt, *args):  # nur Speichervorgänge und Fehler ins Terminal
         if self.command == "POST" or (len(args) > 1 and not str(args[1]).startswith(("2", "3"))):

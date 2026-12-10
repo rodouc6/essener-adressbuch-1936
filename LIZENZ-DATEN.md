@@ -22,6 +22,9 @@ Christos Rodouniklis“.
   liegen bei den Herausgebern.
 - Zechen: Lage und Betriebsjahre nach Wikipedia (CC BY-SA 4.0), Status 1936 geprüft gegen die Chronik von
   Joachim Huske (Auszüge im Historischen Portal Essen); die Chronik selbst ist nicht Teil dieser Lizenz.
+- Stolpersteine (`kuratierung/stolpersteine.csv`, Thema „Stolpersteine“): Namen, Geburtsdaten, Adresse,
+  Verlegedatum und Inschrift aus den Listen der Stolpersteine in Essen, Bezirke I–IX, der deutschsprachigen
+  Wikipedia (Autorinnen und Autoren laut Versionsgeschichte), CC BY-SA 4.0; Link zur Liste je Stein.
 - Der Stadtplan Essen 1935 (Geodatendienst der Stadt Essen) wird live aus dem Dienst der Stadt geladen und ist
   nicht Teil dieser Lizenz; Nutzung mit Genehmigung der Stadt Essen (Amt für Geoinformation, Vermessung und
   Kataster) vom 7. Oktober 2026.

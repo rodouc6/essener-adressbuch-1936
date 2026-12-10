@@ -354,6 +354,28 @@ def test_normdaten_aendert_nur_status_und_anmerkung(server):
         assert e.value.code == code
 
 
+def test_stolpersteine_aendert_nur_status_und_anmerkung_des_paars(server):
+    from pipeline.lib.stolpersteine import PERSONEN_FELDER
+    url, _ = server
+    ziel = Handler.wurzel / "kuratierung" / "stolpersteine_personen.csv"
+    with open(ziel, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=PERSONEN_FELDER, lineterminator="\n", restval="")
+        w.writeheader()
+        w.writerow({"stein_id": "st1", "eintrag_id": "7", "status": "vorschlag", "regel": "name_und_adresse"})
+        w.writerow({"stein_id": "st1", "eintrag_id": "8", "status": "vorschlag", "regel": "name_und_adresse"})
+    with post(url + "/kuratierung/stolpersteine_personen.csv",
+              {"zeile": {"stein_id": "st1", "eintrag_id": "8", "status": "abgelehnt", "anmerkung": "Vater", "regel": "x"}}) as r:
+        assert r.status == 200
+    rows = lies(ziel)
+    assert rows[0]["status"] == "vorschlag" and rows[1]["status"] == "abgelehnt" and rows[1]["anmerkung"] == "Vater"
+    assert rows[1]["regel"] == "name_und_adresse" and rows[1]["bearbeiter"] == "christos" and rows[1]["datum"]
+    for zeile, code in [({"stein_id": "st1", "eintrag_id": "7", "status": "sicher"}, 400),
+                        ({"stein_id": "st2", "eintrag_id": "7", "status": "geprueft"}, 404)]:
+        with pytest.raises(urllib.error.HTTPError) as e:
+            post(url + "/kuratierung/stolpersteine_personen.csv", {"zeile": zeile})
+        assert e.value.code == code
+
+
 @pytest.mark.parametrize("kopf", [{"Content-Type": "text/plain"}, {"Content-Type": "application/json", "Origin": "https://example.org"},
                                   {"Content-Type": "application/json", "Host": "boese.example:8765"}])
 def test_post_nur_lokal_und_als_json(server, kopf):

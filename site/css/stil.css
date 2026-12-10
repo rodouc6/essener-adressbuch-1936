@@ -175,6 +175,15 @@ a { color: var(--blau); }
 .mehr[hidden] { display: none; }   /* display:block oben überschriebe sonst hidden (B06) */
 .haus-kopf h2 { font-size: 17px; margin: 6px 0 2px; }
 .hist { color: var(--grau); font-size: 13px; }
+/* Stolpersteine in der Hausansicht (pipeline/lib/stolpersteine.py): messingfarbene Kante wie der Stein, Inschrift in Versalien
+   wie auf dem Stein, Hinweis zur Bedeutung des Orts darunter. */
+.stolpersteine { margin: 10px 0 4px; padding: 6px 10px; border-left: 3px solid #b8860b; background: #faf5e8; border-radius: 4px; }
+.stolpersteine h3 { margin: 0 0 4px; font-size: 14px; }
+.stolpersteine ul { margin: 0; padding: 0; list-style: none; }
+.stolpersteine li { margin: 0 0 6px; font-size: 13px; }
+.stolpersteine small { color: #565d6a; }   /* var(--grau) läge auf dem getönten Grund knapp unter 4,5:1 */
+.inschrift { font-size: 12px; letter-spacing: .03em; }
+.hinweis-klein { margin: 4px 0 0; font-size: 12px; color: #565d6a; }
 .praez { font-size: 12px; margin-top: 2px; } .praez-strasse, .praez-stadtplan { color: #92400e; }
 .flag { font-size: 12px; color: #92400e; }
 h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); margin: 14px 0 4px; }

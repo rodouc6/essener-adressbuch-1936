@@ -228,9 +228,33 @@ export function verweiseHtml(n) {
     n.gnd && /^[\dX-]+$/.test(n.gnd) ? link(`https://d-nb.info/gnd/${n.gnd}`, "GND") : ""].filter(Boolean).join(" · ");
 }
 
+// Stolpersteine (pipeline/lib/stolpersteine.py, daten/stolpersteine.json): am Haus die Steine, die heute vor dieser
+// Adresse liegen (Zuordnung nach Adresse); am Eintrag nur Personen, die von Hand bestätigt sind. Inschrift im Wortlaut.
+export const STOLPERSTEIN_HINWEIS = "Ein Stolperstein liegt am letzten frei gewählten Wohn-, Lern- oder Arbeitsort. Dass er hier liegt, heißt nicht, dass die Person 1936 in diesem Haus eingetragen ist.";
+const datumText = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return m ? `${Number(m[3])}.${Number(m[2])}.${m[1]}` : d || ""; };
+const steineVon = (st, liste, id) => ((st && st[liste] && st[liste][id]) || []).map((i) => st.steine && st.steine[i]).filter(Boolean);
+function steinListenLink(s) {
+  return /^https:\/\/de\.wikipedia\.org\//.test(s.url || "") ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">Liste der Stolpersteine (Wikipedia)</a>` : "";
+}
+function steinZeile(s) {
+  const kopf = [s.name, s.geburtsname ? `geb. ${s.geburtsname}` : "", s.geboren ? `* ${s.geboren}` : ""].filter(Boolean).join(", ");
+  const fuss = [s.verlegt ? `verlegt ${datumText(s.verlegt)}` : "", `vor ${s.adresse}`].filter(Boolean).map(esc).concat(steinListenLink(s) || []).join(" · ");
+  return `<li><b>${esc(kopf)}</b><div class="inschrift">${esc(s.inschrift)}</div><small>${fuss}</small></li>`;
+}
+export function stolpersteineHausHtml(eig, st) {
+  const steine = steineVon(st, "haeuser", eig && eig.id);
+  if (!steine.length) return "";
+  return `<div class="stolpersteine"><h3>${steine.length === 1 ? "Stolperstein" : `${steine.length} Stolpersteine`} vor diesem Haus (heute)</h3>` +
+    `<ul>${steine.map(steinZeile).join("")}</ul><p class="hinweis-klein">${STOLPERSTEIN_HINWEIS}</p></div>`;
+}
+export function stolpersteinEintragHtml(e, st) {
+  return steineVon(st, "eintraege", e.id).map((s) => `für ${esc(s.name)}${s.geboren ? ` (* ${esc(s.geboren)})` : ""}, vor ${esc(s.adresse)}: ` +
+    `<span class="inschrift">${esc(s.inschrift)}</span> <span class="k">(Zuordnung von Hand geprüft)</span>${steinListenLink(s) ? " · " + steinListenLink(s) : ""}`).join("<br>");
+}
+
 // Hausansicht: die Namenszeile ohne Beruf/Stand, die stehen als Felder darunter (keine Dopplung).
 // gruppen: Gruppen des laufenden Vergleichs — Treffer bekommen Balken in Gruppenfarbe und Etikett.
-function eintragHtml(e, faksimile, gruppen = null, nachId = new Map()) {
+function eintragHtml(e, faksimile, gruppen = null, nachId = new Map(), st = null) {
   const felder = [["Beruf", e.beruf_norm ? `${esc(e.beruf)} → ${normKnopf(e)} · ${esc(NIVEAUS[e.niveau] || e.niveau)}${e.status ? " · " + esc(statusText(e.status)) : ""}` : esc(e.beruf), true],
     // Stellung (Spec Themenbaum §4): Vorschläge der Automatik zählen im Thema mit, sind aber hier gekennzeichnet.
     ["Stellung", e.stellung ? `${esc(STELLUNGEN[e.stellung] || e.stellung)}${e.stellung_quelle === "vorschlag" ? " (Vorschlag der Automatik, nicht handgeprüft)" : ""}` : "", true],
@@ -242,7 +266,8 @@ function eintragHtml(e, faksimile, gruppen = null, nachId = new Map()) {
     ["Zugeordnet", e.eigentuemer_kanon ? `${eigKnopf(e.eigentuemer_kanon)} · ${esc(KATEGORIEN[e.kategorie] || e.kategorie)}`
       : e.pruefung === "regel" ? esc(`${KATEGORIEN[e.kategorie] || e.kategorie} (Regel: Person ohne Firmenname → Privatperson, keine Handprüfung)`) : "", true],
     ["Verwalter", e.verwalter], ["Wohnort", e.wohnort], ["Dieselbe Person", personHtml(e, nachId), true],
-    ["Lebensdaten", lebensdatenHtml(e.normdaten), true], ["Genannt in", verweiseHtml(e.normdaten), true]]
+    ["Lebensdaten", lebensdatenHtml(e.normdaten), true], ["Genannt in", verweiseHtml(e.normdaten), true],
+    ["Stolperstein", stolpersteinEintragHtml(e, st), true]]
     .filter(([, w]) => w).map(([k, w, roh]) => `<div><span class="k">${k}</span> ${roh ? w : esc(w)}</div>`).join("");
   const flags = (e.flags || []).map((f) => `<div class="flag">${esc(FLAGTEXT[f] || f)}</div>`).join("");
   const g = gruppeFuerEintrag(e, gruppen);
@@ -258,7 +283,8 @@ function eintragHtml(e, faksimile, gruppen = null, nachId = new Map()) {
 // wenn das Haus Einträge in mehr als einem Teil hat.
 // klasse: Themenklasse des Hauses (B39), { farbe, text } oder null.
 // stapel: Zahl der Adressen auf demselben Kartenpunkt (B16, nur straßengenau/Stadtplan), sonst 0.
-export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", gruppen = null, klasse = null, stapel = 0) {
+// st: daten/stolpersteine.json oder null.
+export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", gruppen = null, klasse = null, stapel = 0, st = null) {
   const je = new Map(TEILE.map((t) => [t, eintraege.filter((e) => e.teil === t)]));
   const nachId = new Map(eintraege.map((e) => [e.id, e]));
   const vorhanden = TEILE.filter((t) => je.get(t).length);
@@ -269,7 +295,7 @@ export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", grup
         .map(([k, text]) => `<button data-teil="${k}" aria-pressed="${k === aktiv}">${text}</button>`).join("") + `</div>`
     : "";
   const teile = vorhanden.filter((t) => aktiv === "alle" || t === aktiv).map((t) =>
-    `<h3>${EBENEN[t]} (${je.get(t).length})</h3>${je.get(t).map((e) => eintragHtml(e, faksimile, gruppen, nachId)).join("")}`).join("");
+    `<h3>${EBENEN[t]} (${je.get(t).length})</h3>${je.get(t).map((e) => eintragHtml(e, faksimile, gruppen, nachId, st)).join("")}`).join("");
   return `<div class="haus-kopf"><h2 tabindex="-1">${esc(heutigeAdresse(eig))}</h2>` +   // tabindex: Ziel des Fokus beim Öffnen (B60)
     (eig.strasse_heute ? `<div class="hist">historische Adresse: ${esc(eig.historisch)}</div>` : "") +
     // Zusammengeführtes Haus (B37): die Schreibungen stehen oben, jeder Eintrag nennt seine eigene.
@@ -281,7 +307,7 @@ export function hausHtml(eig, eintraege, faksimile = null, reiter = "alle", grup
     // eines anderen Adressobjekts derselben Nummer: die Adresse hat keine eigene Teil-II-Zeile, die
     // Herkunft muss deshalb hier stehen, sonst wäre die Klasse nicht nachprüfbar.
     (BESITZ_HERKUNFT[eig.besitz_quelle] ? `<div class="hist">Eigentümer laut Adressbuch (${BESITZ_HERKUNFT[eig.besitz_quelle]}): ${esc(eig.besitz_spanne)} · ${esc(KATEGORIEN[eig.besitz] || eig.besitz)}</div>` : "") +
-    `</div>${reiterHtml}${teile}`;
+    stolpersteineHausHtml(eig, st) + `</div>${reiterHtml}${teile}`;
 }
 
 // Personenvorschlag mit Buchteil vorn (B01): „Eigentümer · Hausbes. · Adresse“ — bei H–J sieht man so, woher der Treffer stammt.

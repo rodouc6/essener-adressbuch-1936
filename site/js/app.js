@@ -470,7 +470,8 @@ async function oeffneHaus(id, eintragId, push = true) {
     if (pos) karte.fliegeZu(pos, 16, kartenRand("halb"));   // Hausansicht öffnet in „halb“ (B40)
     if (mobil()) karte.schliessePopup();   // am Handy läge das Popup sonst halb hinter dem Blatt über dem Haus
     // push = vom Nutzer geöffnet (nicht geteilter Link, nicht Zurück/Vor): Fokus auf die Überschrift des Hauses (B60).
-    sidebar.zeigeHaus(e, eintraege, eintragId, await lader.faksimile(), zustand.ebene, ergebnis && ergebnis.gruppen, eig ? klasseFuer(eig, eintraege) : null, push, stapel ? stapel.length : 0);
+    sidebar.zeigeHaus(e, eintraege, eintragId, await lader.faksimile(), zustand.ebene, ergebnis && ergebnis.gruppen, eig ? klasseFuer(eig, eintraege) : null, push, stapel ? stapel.length : 0,
+      await lader.stolpersteine().catch(() => null));   // ohne Datei (älteres Datenpaket) keine Steine
     sidebar.inhalt.querySelectorAll("[data-schluessel]").forEach((n) => { n.title = knopfTitel(n.dataset.schluessel); });
   } catch (fehler) {
     fehlerHinweis(fehler, "Hausansicht fehlgeschlagen");

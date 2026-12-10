@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Prüfung: Stolpersteine und Adressbuch 1936</title>
+<!--
+  Prüfung Stolperstein ⇄ Adressbucheintrag (Personenebene der Stolpersteine, pipeline/lib/stolpersteine.py).
+  Start: python3 werkzeuge/serve.py → http://localhost:8765/werkzeuge/stolpersteine.html
+  Daten: kuratierung/stolpersteine_personen.csv (ein Paar Stein + Eintrag je Zeile; status vorschlag | geprueft | abgelehnt;
+         Vorschläge aus werkzeuge/stolpersteine_abgleich.py), kuratierung/stolpersteine.csv (Steine laut Wikipedia-Listen),
+         site/daten/faksimile.json (Adressbuchseite → DigiBib-Bild).
+  Nur „geprueft“ geht auf die Seite: der Eintrag bekommt den Vermerk „Stolperstein für …“. Ein Stein kann mehrere Paare
+  haben (z. B. Teil I und Teil II derselben Person) — jedes Paar einzeln entscheiden.
+  Speichert jede Entscheidung sofort (POST /kuratierung/stolpersteine_personen.csv: nur Status und Anmerkung).
+  Tasten: g = bestätigen, a = ablehnen, v = zurück auf Vorschlag, j/k = nächster/voriger Fall.
+-->
+<style>
+html,body{height:100%;margin:0;font:14px/1.45 system-ui,sans-serif;color:#222}
+body{display:grid;grid-template-rows:auto 1fr;grid-template-columns:320px 1fr;height:100vh}
+header{grid-column:1/3;display:flex;gap:14px;align-items:center;padding:6px 12px;background:#f3f3f3;border-bottom:1px solid #ccc;flex-wrap:wrap}
+header .status{margin-left:auto;color:#555}header .status.fehler{color:#b00020;font-weight:600}
+nav{overflow:auto;border-right:1px solid #ccc;font-size:13px}
+nav div{padding:4px 8px;cursor:pointer;border-bottom:1px solid #f0f0f0;display:flex;gap:6px;align-items:baseline}
+nav div:hover{background:#f7f7f7}nav div.aktiv{background:#fff7d6}
+nav .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav .grp{background:#e5e7eb;font-weight:600;cursor:default;color:#444;font-size:12px}
+.st{font-size:11px;padding:0 5px;border-radius:3px;background:#e5e7eb}
+.st-vorschlag{background:#fef3c7}.st-geprueft{background:#d1fae5;color:#065f46}.st-abgelehnt{background:#fee2e2;color:#991b1b}
+main{overflow:auto;padding:12px 18px 40px}
+h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:16px 0 4px;color:#444}
+.feld{margin:2px 0}.feld .k{display:inline-block;min-width:150px;color:#666}
+.entscheid{position:sticky;top:-12px;background:#fff;padding:8px 0;border-bottom:1px solid #eee;z-index:2;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.entscheid button{padding:5px 12px;border:1px solid #999;border-radius:4px;background:#fff;cursor:pointer;font:inherit}
+.entscheid button[aria-pressed=true]{background:#222;color:#fff}
+textarea{width:100%;min-height:44px;font:inherit}
+.stein{background:#faf5e8;border-left:3px solid #b8860b;padding:6px 10px;letter-spacing:.03em}
+.beleg{white-space:pre-wrap;background:#f8f8f8;border-left:3px solid #ccc;padding:6px 10px}
+.hinweis{color:#555;font-size:13px}
+.warn{color:#92400e}
+</style></head><body>
+<header><b>Stolpersteine ⇄ Adressbuch 1936</b>
+  <label>Zeigen <select id="filter"><option value="vorschlag">Vorschläge (offen)</option><option value="entschieden">von dir entschieden</option>
+    <option value="alle">alle</option></select></label>
+  <span id="fortschritt"></span><span class="status" id="status">lädt …</span></header>
+<nav id="liste"></nav>
+<main id="haupt"><p class="hinweis">Fall links wählen.</p></main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const DIGIBIB = "https://www.digibib.genealogy.net/viewer/image/857439804_1936/";
+const REGEL = { name_und_adresse: "Name und heutige Adresse samt Hausnummer gleich", name_und_strasse_ohne_hausnr: "Name und Straße gleich, Stein ohne Hausnummer" };
+const VORNAME = { voll: "Vorname ausgeschrieben gleich", abgekuerzt: "Vorname abgekürzt", initiale: "nur Initiale — schwach",
+  leer: "kein Vorname im Adressbuch — schwach", ueber_bezugsperson: "nur über den Vornamen der Bezugsperson (Witwe/Ehefrau) — schwach" };
+let zeilen = [], steine = {}, faksimile = {}, auswahl = [], aktiv = -1;
+
+function liesCsv(roh) {
+  const zz = []; let feld = "", zeile = [], inQ = false;
+  for (let i = 0; i < roh.length; i++) {
+    const c = roh[i];
+    if (inQ) { if (c === '"') { if (roh[i + 1] === '"') { feld += '"'; i++; } else inQ = false; } else feld += c; }
+    else if (c === '"') inQ = true;
+    else if (c === ",") { zeile.push(feld); feld = ""; }
+    else if (c === "\n") { zeile.push(feld); zz.push(zeile); zeile = []; feld = ""; }
+    else if (c !== "\r") feld += c;
+  }
+  if (feld || zeile.length) { zeile.push(feld); zz.push(zeile); }
+  const [kopf, ...rest] = zz;
+  return rest.filter((z) => z.length > 1).map((z) => Object.fromEntries(kopf.map((k, i) => [k, z[i] ?? ""])));
+}
+function status(t, fehler = false) { const s = $("status"); s.textContent = t; s.className = "status" + (fehler ? " fehler" : ""); }
+function fortschritt() {
+  const v = zeilen.filter((z) => z.status === "vorschlag").length, e = zeilen.length - v;
+  $("fortschritt").textContent = `${e} entschieden · ${v} offen · ${new Set(zeilen.map((z) => z.stein_id)).size} Steine`;
+}
+const steinName = (s) => (s ? [s.vornamen, s.nachname].filter(Boolean).join(" ") : "?");
+
+function filtern() {
+  const f = $("filter").value;
+  auswahl = f === "vorschlag" ? zeilen.filter((x) => x.status === "vorschlag")
+    : f === "entschieden" ? zeilen.filter((x) => x.status !== "vorschlag") : [...zeilen];
+  $("liste").innerHTML = auswahl.map((x, i) => `<div data-i="${i}"><span class="st st-${x.status}">${esc(x.status)}</span>` +
+    `<span class="t">${esc(steinName(steine[x.stein_id]))} · ${esc(seiteVon(x) || x.eintrag_id)}</span></div>`).join("")
+    || `<div class="grp">nichts in dieser Auswahl</div>`;
+  if (auswahl.length) zeige(Math.min(Math.max(aktiv, 0), auswahl.length - 1)); else $("haupt").innerHTML = "";
+}
+
+const feld = (k, w) => (w ? `<div class="feld"><span class="k">${k}</span> ${w}</div>` : "");
+const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
+// „…; S. 269 (Teil I)“ am Ende von adressbuch_text → „I-269“ (Schlüssel der Faksimile-Tabelle)
+function seiteVon(x) { const m = /S\. (\d+) \(Teil (I{1,3})\)\s*$/.exec(x.adressbuch_text || ""); return m ? `${m[2]}-${m[1].padStart(3, "0")}` : ""; }
+function abSeite(seite) { return faksimile[seite] ? link(`${DIGIBIB}${faksimile[seite]}/`, `${seite} (Faksimile öffnen)`) : esc(seite); }
+
+function zeige(i) {
+  aktiv = i;
+  document.querySelectorAll("nav div[data-i]").forEach((d) => d.classList.toggle("aktiv", Number(d.dataset.i) === i));
+  const x = auswahl[i]; if (!x) return;
+  const s = steine[x.stein_id] || {};
+  const andere = zeilen.filter((z) => z.stein_id === x.stein_id && z !== x);
+  const schwach = ["initiale", "leer", "ueber_bezugsperson"].includes(x.vornamen_treffer);
+  $("haupt").innerHTML = `<div class="entscheid">
+      <button data-s="geprueft" aria-pressed="${x.status === "geprueft"}">bestätigen (g)</button>
+      <button data-s="abgelehnt" aria-pressed="${x.status === "abgelehnt"}">ablehnen (a)</button>
+      <button data-s="vorschlag" aria-pressed="${x.status === "vorschlag"}">offen lassen (v)</button>
+      <span class="hinweis">Status: <span class="st st-${x.status}">${esc(x.status)}</span>${x.datum ? ` · ${esc(x.bearbeiter)}, ${esc(x.datum)}` : ""}</span>
+      <textarea id="anmerkung" placeholder="Anmerkung (wird mit der Entscheidung gespeichert)">${esc(x.anmerkung)}</textarea></div>
+    <h1>${esc(steinName(s))}${s.geburtsname ? ` <small>geb. ${esc(s.geburtsname)}</small>` : ""}</h1>
+    <h2>Stolperstein</h2>
+    <div class="stein">${esc(s.inschrift)}</div>
+    ${feld("Geboren", esc(s.geboren))}
+    ${feld("Adresse heute", esc(s.adresse_heute))}
+    ${feld("Verlegt", esc(s.verlegedatum))}
+    ${feld("Quelle", s.quelle_url ? link(s.quelle_url, `Liste der Stolpersteine, Bezirk ${s.bezirk}`) + (s.stadtteil ? ` (Abschnitt ${esc(s.stadtteil)})` : "") : "")}
+    ${feld("Bearbeitung", esc(s.bearbeitungsnotiz))}
+    <h2>Eintrag im Adressbuch 1936</h2>
+    ${feld("Zeile", esc(x.adressbuch_text))}
+    ${feld("Seite", abSeite(seiteVon(x)))}
+    ${feld("Eintrag", esc(x.eintrag_id))}
+    ${feld("Regel", esc(REGEL[x.regel] || x.regel))}
+    ${feld("Vorname", `<span class="${schwach ? "warn" : ""}">${esc(VORNAME[x.vornamen_treffer] || x.vornamen_treffer)}</span>`)}
+    ${andere.length ? feld("Weitere Paare zu diesem Stein", andere.map((z) => `${esc(z.adressbuch_text)} <span class="st st-${z.status}">${esc(z.status)}</span>`).join("<br>")) : ""}
+    ${x.bearbeiter === "Claude" && x.anmerkung ? `<h2>Hinweise aus dem Abgleich</h2><div class="beleg">${esc(x.anmerkung.split(" | ").join("\n"))}</div>` : ""}
+    <p class="hinweis">Prüffrage: Ist die Person des Steins dieselbe wie die des Eintrags? Alter (Jahrgang) und Beruf beachten — ein Eintrag
+    „Fabrikant“ passt nicht zu einem 16-Jährigen; „Ww.“ ist die Witwe, nicht der Verstorbene. Im Zweifel offen lassen.</p>`;
+}
+
+async function entscheide(st) {
+  const x = auswahl[aktiv]; if (!x) return;
+  const anmerkung = $("anmerkung") ? $("anmerkung").value : x.anmerkung;
+  status("speichert …");
+  try {
+    const r = await fetch("/kuratierung/stolpersteine_personen.csv", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ zeile: { stein_id: x.stein_id, eintrag_id: x.eintrag_id, status: st, anmerkung } }) });
+    if (!r.ok) throw new Error(await r.text());
+    Object.assign(x, { status: st, anmerkung, bearbeiter: "christos", datum: new Date().toISOString().slice(0, 10) });
+    status("gespeichert"); fortschritt();
+    const naechster = $("filter").value === "vorschlag" ? aktiv : aktiv + 1;
+    filtern(); if (auswahl.length) zeige(Math.min(naechster, auswahl.length - 1));
+  } catch (e) { status("Fehler: " + e.message, true); }
+}
+
+$("liste").addEventListener("click", (ev) => { const d = ev.target.closest("[data-i]"); if (d) zeige(Number(d.dataset.i)); });
+$("haupt").addEventListener("click", (ev) => { const b = ev.target.closest("button[data-s]"); if (b) entscheide(b.dataset.s); });
+$("filter").addEventListener("change", () => { aktiv = 0; filtern(); });
+document.addEventListener("keydown", (ev) => {
+  if (ev.target.tagName === "TEXTAREA" || ev.target.tagName === "SELECT" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.key === "g") entscheide("geprueft"); else if (ev.key === "a") entscheide("abgelehnt"); else if (ev.key === "v") entscheide("vorschlag");
+  else if (ev.key === "j" && aktiv < auswahl.length - 1) zeige(aktiv + 1); else if (ev.key === "k" && aktiv > 0) zeige(aktiv - 1);
+});
+
+(async () => {
+  try {
+    const [p, s, f] = await Promise.all([fetch("../kuratierung/stolpersteine_personen.csv", { cache: "no-store" }),
+      fetch("../kuratierung/stolpersteine.csv", { cache: "no-store" }), fetch("../site/daten/faksimile.json")]);
+    if (!p.ok || !s.ok) throw new Error("kuratierung/stolpersteine_personen.csv oder stolpersteine.csv fehlt");
+    zeilen = liesCsv(await p.text());
+    steine = Object.fromEntries(liesCsv(await s.text()).map((z) => [z.stein_id, z]));
+    faksimile = f.ok ? await f.json() : {};
+    status(`${zeilen.length} Paare geladen`); fortschritt(); aktiv = 0; filtern();
+  } catch (e) { status("Fehler: " + e.message, true); }
+})();
+</script></body></html>

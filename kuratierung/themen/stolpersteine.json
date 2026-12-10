@@ -1,0 +1,12 @@
+{
+  "id": "stolpersteine",
+  "titel": "Stolpersteine",
+  "text": "Häuser, vor denen heute ein Stolperstein liegt, und Häuser, in denen 1936 eine Person eingetragen ist, für die ein Stolperstein verlegt wurde (nur von Hand bestätigte Fälle). Ein Stein liegt am letzten frei gewählten Wohn-, Lern- oder Arbeitsort; er heißt nicht, dass die Person 1936 in diesem Haus wohnte. Die Inschrift steht in der Hausansicht.",
+  "grundlage": "Listen der Stolpersteine in Essen, Bezirke I–IX (deutschsprachige Wikipedia, CC BY-SA 4.0), Stand in kuratierung/stolpersteine.csv; Zuordnung zum Haus über heutige Straße und Hausnummer (gleiche Annahme wie die Karte: Hausnummer seit 1936 unverändert); Personen nur nach Handprüfung (kuratierung/stolpersteine_personen.csv)",
+  "freigegeben": false,
+  "filter": {"merkmal": "stolperstein", "ebenen": ["I", "II", "III"]},
+  "farbe": {"art": "einfach", "wert": "#b8860b"},
+  "zusatz": {"zechen": false},
+  "legende": "Haus mit Stolperstein",
+  "darstellung": "punkte"
+}

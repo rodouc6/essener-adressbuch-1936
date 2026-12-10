@@ -20,6 +20,9 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
   im selben Haus (Teil III ⇄ Teil I). Unsichere Fälle bleiben unverbunden. Regeln: `docs/pipeline.md`.
 - Hausansicht: Bei 162 Einträgen stehen Lebensdaten und Verweise auf „Essener Köpfe“ (Seitenzahl), Wikipedia,
   Wikidata und GND — 56 nach fester Regel eindeutig, 106 nach Prüfung des Artikels durch Hilfsagenten und Handprüfung.
+- Karte (vorerst nur als Vorschau unter `karte.html?thema=stolpersteine`): Thema „Stolpersteine“ — Häuser, vor denen
+  heute ein Stolperstein liegt (309 von 467 Steinen an 142 Häusern, Zuordnung über die heutige Adresse), mit Inschrift
+  in der Hausansicht; Personen im Adressbuch nur nach Handprüfung. Quelle: Wikipedia-Listen, CC BY-SA 4.0.
 
 ### Geändert
 - Über das Projekt: Vergleich mit der Volkszählung 1939 (666.743 Einwohner): rund 28 Einträge im Einwohnerverzeichnis

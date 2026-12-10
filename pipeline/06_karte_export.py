@@ -62,6 +62,8 @@ eintraege = lies_csv(W / "build" / "eintraege.csv")
 # Hauskennung (B37): Schreibvarianten derselben Hausadresse sind ein Haus. Später hängt hier die Handentscheidung
 # kuratierung/haus_zusammenfuehrung.csv ein (docs/pipeline.md, Abschnitt Stufe 06).
 zuordnung = haus_zuordnung(eintraege, adress_id)
+st_steine = W / "kuratierung" / "stolpersteine.csv"            # werkzeuge/stolpersteine_laden.py
+st_personen = W / "kuratierung" / "stolpersteine_personen.csv"  # Handprüfung werkzeuge/stolpersteine.html
 schreib_csv(W / "build" / "haus_zuordnung.csv", zuordnung, ["adress_id", "haus_id", "regel"])
 print("Hauskennung:", json.dumps(zaehle(zuordnung), ensure_ascii=False), file=sys.stderr)
 k = schreibe_paket(ziel, eintraege, lade_regeln(W / "kuratierung" / "merkmale"),
@@ -70,5 +72,7 @@ k = schreibe_paket(ziel, eintraege, lade_regeln(W / "kuratierung" / "merkmale"),
                    hauptgruppen=hauptgruppen, gewerbe=gewerbe, osm_linien=osm_linien, stadtteile=stadtteile,
                    perspektiven=W / "kuratierung" / "perspektiven", bergbau=bergbau,
                    haus_ids=haus_ids(zuordnung), offen_pfad=W / "build" / "personen_stufe2.csv",
-                   personen_normdaten=personen_normdaten)
+                   personen_normdaten=personen_normdaten,
+                   stolpersteine=lies_csv(st_steine) if st_steine.exists() else None,
+                   stolpersteine_personen=lies_csv(st_personen) if st_personen.exists() else None)
 print(json.dumps(k, ensure_ascii=False, indent=1))
