@@ -18,8 +18,12 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
 - Hausansicht: „Dieselbe Person“ verbindet Einträge eines Hauses über die Buchteile, wenn feste Regeln sie
   eindeutig belegen — der Eigentümer, der im eigenen Haus wohnt (Teil II ⇄ Teil I), und das Gewerbe des Bewohners
   im selben Haus (Teil III ⇄ Teil I). Unsichere Fälle bleiben unverbunden. Regeln: `docs/pipeline.md`.
-- Hausansicht: Bei 89 Einträgen stehen Lebensdaten und Verweise auf „Essener Köpfe“ (Seitenzahl), Wikipedia,
-  Wikidata und GND — 56 nach fester Regel eindeutig, 33 nach Prüfung des Artikels und Handprüfung.
+- Hausansicht: Bei 162 Einträgen stehen Lebensdaten und Verweise auf „Essener Köpfe“ (Seitenzahl), Wikipedia,
+  Wikidata und GND — 56 nach fester Regel eindeutig, 106 nach Prüfung des Artikels durch Hilfsagenten und Handprüfung.
+
+### Geändert
+- Startseite: Kennzahlen, Kacheln und Lücken-Hinweis auf dunklem statt hellem Glas, Schrift heller; alle Texte
+  erreichen jetzt das Kontrastmaß 4,5:1 (WCAG AA) auch über hellen Stellen des Stadtplans.
 
 ### Daten
 - Neue Auswertungsebene „je Hauseigentümer“ (`site/daten/ebenen/eigentuemer.json`).

@@ -334,27 +334,28 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
 .startseite main { z-index: 2; }   /* über der Fußzeile, sonst zeichnet sie sich über die Vorschlagsliste (B05) */
 .startseite main { max-width: 760px; margin: 0 auto; padding: 9vh 16px 24px; }
 .startkopf h1 { margin: 0; font-size: 48px; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
-.startkopf p { margin: 4px 0 18px; color: #e8e2d4; font-size: 18px; }
+.startkopf p { margin: 4px 0 18px; color: #f4efe4; font-size: 18px; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
 /* Einleitung (Entwurf 2026-12-09, B71): ein Satz zur Quelle, darunter drei Fragen vom Eigenen zur Stadt. */
 .startkopf p.einleitung { margin: -8px 0 6px; font-size: 16px; line-height: 1.45; color: #f1ece1; max-width: 640px; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
-.startkopf p.fragen { margin: 0 0 18px; font-size: 15px; font-style: italic; color: #e4d3a8; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
-/* Schwebende Elemente: Kennzahlen, Kacheln und Hinweis als Glas (halbtransparent, Hintergrund weichgezeichnet,
+.startkopf p.fragen { margin: 0 0 18px; font-size: 15px; font-style: italic; color: #f8eed6; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+/* Schwebende Elemente: Kennzahlen, Kacheln und Hinweis als dunkles Glas (Hintergrund weichgezeichnet; der Grund
+   seit 2026-12-10 dunkel statt hell getönt, damit die Schrift WCAG-AA 4,5:1 erreicht,
    helle Kante, weicher Schatten); die Suche bleibt opak weiß als einziger Akzent. Einheitlich: Radius 14 px,
    eine Schattenstufe. Beim Laden blenden die Blöcke gestaffelt ein (bei „Bewegung reduzieren“ aus). */
 .startseite .suchkasten .suchfeld input { border: 1px solid rgba(255,255,255,.6); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
-.startseite .zahlen { margin: 18px 0 12px; padding: 12px 18px; border-radius: 14px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.2);
+.startseite .zahlen { margin: 18px 0 12px; padding: 12px 18px; border-radius: 14px; background: rgba(24,20,14,.66); border: 1px solid rgba(255,255,255,.2);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0,0,0,.25); }
-.startseite .zahlen small { color: #d9d3c5; }
-.startseite .kachel { color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); border-radius: 14px;
+.startseite .zahlen small { color: #ece6d8; }
+.startseite .kachel { color: #fff; background: rgba(24,20,14,.66); border: 1px solid rgba(255,255,255,.28); border-radius: 14px;
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0,0,0,.25); transition: transform .2s, background .2s; }
-.startseite .kachel small { color: #e0dacc; }
-.startseite .kachel:hover, .startseite .kachel:focus-visible { transform: translateY(-2px); background: rgba(255,255,255,.22); }
+.startseite .kachel small { color: #ece6d8; }
+.startseite .kachel:hover, .startseite .kachel:focus-visible { transform: translateY(-2px); background: rgba(24,20,14,.82); }
 .startseite .kachel select { color: var(--text); }
 .kachel[hidden] { display: none; }
-.startseite .luecke { color: #fbe9b8; background: rgba(212,160,23,.18); border: 1px solid rgba(212,160,23,.45); border-left-width: 3px; border-radius: 10px;
+.startseite .luecke { color: #fcefc9; background: rgba(66,48,10,.62); border: 1px solid rgba(212,160,23,.45); border-left-width: 3px; border-radius: 10px;
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .startseite .luecke a { color: #fff; }
-.startseite footer { color: #cfc9bb; } .startseite footer a { color: #fff; }
+.startseite footer { color: #f4efe4; text-shadow: 0 1px 3px rgba(0,0,0,.8); } .startseite footer a { color: #fff; }
 .startseite .vorschlaege { color: var(--text); }
 .startseite main > * { animation: aufblenden .6s ease-out both; }
 .startseite main > :nth-child(2) { animation-delay: .08s; } .startseite main > :nth-child(3) { animation-delay: .16s; }
@@ -379,9 +380,9 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
 .bsp-karte.teil-I .bsp-teil { color: #a9c8ff; } .bsp-karte.teil-II .bsp-teil { color: #f3d36b; } .bsp-karte.teil-III .bsp-teil { color: #f7ad7a; }
 .bsp-punkt.teil-I { background: #a9c8ff; box-shadow: 0 0 0 3px rgba(169,200,255,.28), 0 0 16px 5px rgba(169,200,255,.45); }
 .bsp-punkt.teil-III { background: #f7ad7a; box-shadow: 0 0 0 3px rgba(247,173,122,.28), 0 0 16px 5px rgba(247,173,122,.45); }
-.startseite .bewegung { position: fixed; right: 12px; bottom: 12px; z-index: 3; font: inherit; font-size: 12px; color: #e8e2d4;
-  background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
-.startseite .bewegung:hover, .startseite .bewegung:focus-visible { color: #fff; background: rgba(0,0,0,.6); }
+.startseite .bewegung { position: fixed; right: 12px; bottom: 12px; z-index: 3; font: inherit; font-size: 12px; color: #f4efe4;
+  background: rgba(0,0,0,.66); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.startseite .bewegung:hover, .startseite .bewegung:focus-visible { color: #fff; background: rgba(0,0,0,.8); }
 .startseite .bewegung[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .bsp-punkt, .bsp-karte { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .startseite main > * { animation: none; } .startseite .kachel { transition: none; } }
