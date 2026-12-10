@@ -1,6 +1,4 @@
-<img src="site/bilder/favicon.svg" alt="" width="96" align="right">
-
-# Essen 1936 – Das Adressbuch auf der Karte
+# <img src="site/bilder/favicon.svg" alt="" height="44"> Essen 1936 – Das Adressbuch auf der Karte
 
 Eine interaktive Karte des Essener Adreßbuchs von 1936: Wer wohnte wo, wem
 gehörten die Häuser, welche Betriebe gab es, und wie war die Stadt sozial
