@@ -834,5 +834,5 @@ Schrittwechsel, Detailkasten und Kartenlinks folgen mit der Werkstatt (5c), s. S
 ## Dokumentation
 
 Spezifikation: Obsidian-Vault `~/Projekte/obsidian-chris`, Ordner
-`10-Projekte/adressbuch-essen-1936-v2/` (`Spec-1-Datenpipeline.md`) — verbindlich.
+`10-Projekte/adressbuch-essen-1936-v2/` (`Grundlagen/Spec-1-Datenpipeline.md`) — verbindlich.
 Plan und Protokolle: `docs/superpowers/`.
