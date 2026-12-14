@@ -45,3 +45,15 @@ test("steuerungHtml: Hinweis „Stadtplan 1935 lädt nicht“ am Regler, sichtba
   assert.doesNotMatch(steuerungHtml({ ...STANDARD, plan: 0.7 }, { offen: true, plan: true, planFehler: true }), /role="status"/);
   assert.doesNotMatch(steuerungHtml(STANDARD, { offen: true, plan: false }), /planfehler/);
 });
+
+test("steuerungHtml: Ladeanzeige des Stadtplans am Schalter „1935“ und am Regler (Ü14)", () => {
+  const ruhig = steuerungHtml({ ...STANDARD, plan: 0.7 }, { offen: true, plan: true });
+  assert.match(ruhig, /data-plan-schalter="1" aria-pressed="true" aria-busy="false"/);
+  assert.match(ruhig, /<span class="planlaedt laden" hidden>Stadtplan 1935 wird geladen …<\/span>/);
+  const laedt = steuerungHtml({ ...STANDARD, plan: 0.7 }, { offen: true, plan: true, planLaedt: true });
+  assert.match(laedt, /data-plan-schalter="1" aria-pressed="true" aria-busy="true"/);
+  assert.match(laedt, /<span class="planlaedt laden">Stadtplan 1935 wird geladen …<\/span>/);
+  // Keine eigene Live-Region: das Laden sagt die Zeile über der Karte an (wie beim Ausfall, B61)
+  assert.doesNotMatch(laedt, /role="status"/);
+  assert.doesNotMatch(steuerungHtml(STANDARD, { offen: true, plan: false, planLaedt: true }), /planlaedt|aria-busy/);
+});

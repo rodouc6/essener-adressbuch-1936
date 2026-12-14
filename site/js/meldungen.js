@@ -35,6 +35,9 @@ export function fehlerText(quelle, kontext = {}) {
   return "";
 }
 
+// Zeile über der Karte, solange der Stadtplan 1935 nach dem Einschalten zum ersten Mal lädt (Ü14).
+export const PLAN_LADETEXT = "Stadtplan 1935 wird geladen (Server der Stadt Essen) …";
+
 // ---- Statusmeldungen für Screenreader (B61) ----
 // Eine Live-Region (#ansage in karte.html, unsichtbar) für alles, was die Seitenleiste meldet: Laden, Trefferzahl, Themenwechsel,
 // kurze Hinweise und Fehler. Die Zeilen über der Karte (Kartenmeldungen, unten) bleiben eine eigene Region: sie melden

@@ -9,13 +9,14 @@ export const ZECHE_SVG = `<svg viewBox="0 0 430 430" width="14" height="14" aria
 
 export function abweichend(z) { return z.karte !== "positron" || !!z.zechen || z.plan > 0; }
 
-// z: Kartenzustand; o.offen: Feld sichtbar; o.plan: Planregler zeigen. Der Legendenknopf steht immer im
+// z: Kartenzustand; o.offen: Feld sichtbar; o.plan: Planregler zeigen; o.planLaedt: Kacheln des Plans sind unterwegs (Ü14);
+// o.planFehler: der Dienst ist ausgefallen (B26). Der Legendenknopf steht immer im
 // Markup und wird am Laptop per CSS ausgeblendet — so ist er nach einer Fensterverkleinerung da.
 export function steuerungHtml(z, o) {
   const prozent = Math.round(z.plan * 100);
   return `<button class="ebenenknopf${abweichend(z) ? " aktiv" : ""}" data-feld="1" aria-expanded="${o.offen}" aria-label="Kartenebenen" title="Kartenebenen">${STAPEL_SVG}</button>` +
     // Beschrifteter Schnellschalter „1935“ (B28): Stadtplan aus bzw. auf die zuletzt gewählte Deckkraft, ohne das Feld zu öffnen.
-    (o.plan ? `<button class="ebenenknopf planknopf" data-plan-schalter="1" aria-pressed="${z.plan > 0}" aria-label="Stadtplan 1935 ein- oder ausblenden" title="Stadtplan 1935 ein- oder ausblenden">1935</button>` : "") +
+    (o.plan ? `<button class="ebenenknopf planknopf" data-plan-schalter="1" aria-pressed="${z.plan > 0}" aria-busy="${!!o.planLaedt}" aria-label="Stadtplan 1935 ein- oder ausblenden" title="Stadtplan 1935 ein- oder ausblenden">1935</button>` : "") +
     `<button class="ebenenknopf" data-legende="1" aria-expanded="false" aria-controls="legende" aria-label="Legende" title="Legende">≡</button>` +
     `<div class="ebenenfeld"${o.offen ? "" : " hidden"}>` +
       `<div class="zeile"><span>Grundkarte</span><span class="gruppe">` +
@@ -25,6 +26,9 @@ export function steuerungHtml(z, o) {
       // Regler über die ganze Feldbreite (B28), vorher 100 px (1 px ≈ 1 %).
       (o.plan ? `<div class="zeile planzeile"><label for="plan-regler">Stadtplan 1935</label><span class="prozent">${prozent} %</span>` +
         `<input type="range" min="0" max="1" step="0.01" value="${z.plan}" data-plan="1" id="plan-regler" aria-label="Deckkraft Stadtplan 1935">` +
+        // Ladeanzeige (Ü14): Der Dienst der Stadt antwortet langsam; app.js blendet die Zeile ein, solange Kacheln des Plans
+        // unterwegs sind, und setzt aria-busy am Schalter „1935“ (Ring per CSS). Ohne eigene Live-Region, wie beim Ausfall.
+        `<span class="planlaedt laden"${o.planLaedt ? "" : " hidden"}>Stadtplan 1935 wird geladen …</span>` +
         // Ausfall des Dienstes (B26): app.js blendet die Zeile ein, sobald eine Kachel des Stadtplans nicht lädt. Ohne eigene
         // Live-Region (B61): denselben Ausfall sagt schon die Zeile über der Karte (#kartenmeldungen) an.
         `<span class="planfehler"${o.planFehler ? "" : " hidden"}>Stadtplan 1935 lädt nicht (Server der Stadt Essen)</span></div>` : "") +

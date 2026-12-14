@@ -50,6 +50,12 @@ a { color: var(--blau); }
 .ebenenfeld .planzeile input[type=range] { flex-basis: 100%; width: 100%; margin: 0; }   /* ganze Feldbreite (B28) */
 .ebenenfeld .planfehler { flex-basis: 100%; font-size: 12px; color: #8a5a00; }
 .ebenenfeld .planfehler[hidden] { display: none; }
+/* Ladeanzeige des Stadtplans (Ü14): Zeile am Regler (Ring wie .laden, B32) und drehende Marke an der Ecke des Schalters „1935“. */
+.ebenenfeld .planlaedt { flex-basis: 100%; font-size: 12px; color: var(--grau); }
+.ebenenfeld .planlaedt[hidden] { display: none; }
+/* Ring als kleine Marke an der Ecke: im Knopf selbst ist neben „1935“ kein Platz (der Knopf bräche um). */
+.planknopf[aria-busy="true"]::before { content: ""; position: absolute; top: -5px; right: -5px; box-sizing: border-box; width: 14px; height: 14px; border: 2px solid var(--text); border-right-color: transparent; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #fff; animation: drehen .9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .planknopf[aria-busy="true"]::before { animation: none; border-style: dotted; border-right-color: var(--text); } }
 .planknopf { width: auto; min-width: 32px; padding: 0 6px; font-size: 12px; font-weight: 700; }
 .planknopf[aria-pressed="true"] { background: var(--text); color: #fff; }
 .ebenenfeld .prozent { min-width: 36px; text-align: right; color: var(--grau); }

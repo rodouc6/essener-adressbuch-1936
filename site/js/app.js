@@ -17,7 +17,7 @@ import { csvAusTreffern, herunterladen, dateiname, exportFortschritt, TRENNER, I
 import { gefiltert, PRAEZ_TEXT } from "./trefferfilter.js";
 import { sortiereNachHausnummer, zerlegeAdresse, strassenKandidaten, strassenPool, findeHausnummer } from "./strassenwahl.js";
 import { stufenHoehen } from "./blatt.js";
-import { ladeText, fehlerText, Kartenmeldungen, Ansage } from "./meldungen.js";
+import { ladeText, fehlerText, PLAN_LADETEXT, Kartenmeldungen, Ansage } from "./meldungen.js";
 import { vorschlagAnsage } from "./combobox.js";
 import { themaKlasse } from "./themaklasse.js";
 
@@ -120,6 +120,19 @@ function themaLaden(an) {
   themaLadeZeit = setTimeout(() => meldungen.zeige("thema-laden", `Punkte des Themas${themaAktiv ? ` „${themaAktiv.titel}“` : ""} werden geladen …`, { art: "laden" }), 300);
 }
 
+// Ladeanzeige des Stadtplans 1935 (Ü14): Der Dienst der Stadt Essen antwortet langsam, ohne Rückmeldung sähe das nach einem
+// Fehler aus. Erst nach 400 ms, damit Kacheln aus dem Zwischenspeicher nicht flackern. Ring am Schalter „1935“ und Zeile am
+// Regler bei jedem Laden; die Zeile über der Karte nur beim ersten Laden nach dem Einschalten (erst), nicht bei jedem Verschieben.
+let planLaedt = false, planLadeZeit = null;
+function planLaden(an, erst) {
+  clearTimeout(planLadeZeit);
+  if (!an) { meldungen.entferne("stadtplan-laden"); if (planLaedt) { planLaedt = false; zeichneSteuerung(); } return; }
+  planLadeZeit = setTimeout(() => {
+    planLaedt = true; zeichneSteuerung();
+    if (erst) meldungen.zeige("stadtplan-laden", PLAN_LADETEXT, { art: "laden" });
+  }, 400);
+}
+
 // Zeigt einen kurzen Hinweis statt einer hängenden UI, wenn ein Ladepfad scheitert (Task 9-Review).
 function fehlerHinweis(fehler, kontext) {
   console.error(kontext, fehler);
@@ -154,6 +167,7 @@ const karte = new Karte("karte", zustand, {
   onQuellenFehler: (q, info) => quellenFehler(q, info),
   onGrundkarte: (ok) => { if (ok) meldungen.entferne("grundkarte"); else quellenFehler("grundkarte", { ersatz: true }); },
   onThemaLaden: (an) => themaLaden(an),
+  onPlanLaden: (an, erst) => planLaden(an, erst),
 });
 if (new URLSearchParams(location.search).has("debug")) window.__karte = karte;
 
@@ -596,7 +610,7 @@ let letztePlanDeckkraft = zustand.plan > 0 ? zustand.plan : 0.7;
 function zeichneSteuerung() {
   const s = document.getElementById("steuerung");
   if (!s.querySelector(".ebenenfeld")) {
-    s.innerHTML = steuerungHtml(zustand, { offen: feldOffen, plan: PLAN_FREIGEGEBEN, planFehler });
+    s.innerHTML = steuerungHtml(zustand, { offen: feldOffen, plan: PLAN_FREIGEGEBEN, planFehler, planLaedt });
     s.querySelector("[data-feld]").onclick = () => { feldOffen = !feldOffen; zeichneSteuerung(); };
     s.querySelectorAll("[data-karte]").forEach((b) => { b.onclick = () => { if (zustand.karte !== b.dataset.karte) setzeZustand({ karte: b.dataset.karte }, false); }; });
     s.querySelector("[data-zechen]").onclick = () => setzeZustand({ zechen: zustand.zechen ? 0 : 1 }, false);
@@ -625,6 +639,8 @@ function zeichneSteuerung() {
   const p = s.querySelector("[data-plan]");
   if (p) { if (document.activeElement !== p) p.value = zustand.plan; s.querySelector(".prozent").textContent = `${Math.round(zustand.plan * 100)} %`; }
   const pf = s.querySelector(".planfehler"); if (pf) pf.hidden = !planFehler;
+  const pl = s.querySelector(".planlaedt"); if (pl) pl.hidden = !planLaedt;
+  s.querySelector("[data-plan-schalter]")?.setAttribute("aria-busy", String(planLaedt));
 }
 
 function schliesseFeld() { if (feldOffen) { feldOffen = false; zeichneSteuerung(); } }

@@ -9,6 +9,9 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
 ## Unveröffentlicht
 
 ### Neu
+- Karte: Ladeanzeige für den Stadtplan 1935. Der Server der Stadt Essen antwortet langsam; solange Kartenteile
+  unterwegs sind, dreht sich eine kleine Marke am Knopf „1935“, und beim Einschalten steht über der Karte
+  „Stadtplan 1935 wird geladen“.
 - Schlaglichter: Kapitel „Werkswohnungen 1936“ (vorerst nur in der Vorschau): Karte aller Häuser von Industrie-
   und Bergbaugesellschaften nach Unternehmen, Bewohner je Unternehmen nach sozialer Stellung und nach Berufsgruppe,
   im Vergleich zu Häusern von Privatleuten und Genossenschaften. Methode und Grenzen: `docs/werkswohnungen.md`.

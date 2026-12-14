@@ -174,6 +174,12 @@ export class Karte {
       if (q === "thema") this._themaFehlgeschlagen();
       if (q && ereignisse.onQuellenFehler) ereignisse.onQuellenFehler(q, {});
     });
+    // Ladezustand des Stadtplans 1935 (Ü14): Der Dienst der Stadt Essen antwortet langsam. "sourcedataloading" meldet jede
+    // angeforderte Kachel, "sourcedata" jede angekommene, "idle" räumt auf, falls ein Ereignis ausbleibt.
+    const planHorch = (e) => { if (e.sourceId === "stadtplan-1935") this._planPruefen(); };
+    this.map.on("sourcedataloading", planHorch);
+    this.map.on("sourcedata", planHorch);
+    this.map.on("idle", () => this._planPruefen());
     this.map.on("moveend", () => {
       const c = this.map.getCenter();
       ereignisse.onBewegt(Math.round(this.map.getZoom() * 100) / 100, [+c.lng.toFixed(5), +c.lat.toFixed(5)]);
@@ -627,8 +633,22 @@ export class Karte {
     // Beim Einschalten des Plans die Attribution aufklappen (B27), damit der Quellenvermerk der Stadt Essen zu sehen ist —
     // auch dort, wo sie sonst eingeklappt startet (Handy). Zuklappen bleibt wie gewohnt über das „i“ oder Verschieben.
     const an = deckkraft > 0;
-    if (an && !this._planSichtbar) this._attributionElement()?.classList.add("maplibregl-compact-show");
+    if (an && !this._planSichtbar) { this._attributionElement()?.classList.add("maplibregl-compact-show"); this._planErst = true; }
     this._planSichtbar = an;
+    this._planPruefen();
+  }
+
+  // Meldet onPlanLaden(laedt, erst), sobald sich der Ladezustand des Stadtplans ändert (Ü14). laedt: der Plan ist sichtbar und
+  // mindestens eine Kachel ist unterwegs (eine fehlgeschlagene Kachel gilt bei MapLibre als fertig, den Ausfall meldet "error").
+  // erst: erstes Laden seit dem Einschalten — nur dann zeigt app.js die Zeile über der Karte, beim Verschieben nur den Ring.
+  _planPruefen() {
+    const m = this.map;
+    if (!PLAN_FREIGEGEBEN || !m.style) return;
+    const laedt = !!this._planSichtbar && !!m.getSource("stadtplan-1935") && !m.isSourceLoaded("stadtplan-1935");
+    if (laedt === !!this._planLaedt) return;
+    this._planLaedt = laedt;
+    this._melde("onPlanLaden", laedt, !!this._planErst);
+    if (!laedt) this._planErst = false;
   }
 
   setzeZechen(an) {
