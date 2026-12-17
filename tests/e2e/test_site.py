@@ -114,6 +114,18 @@ def test_startseite_oeffnet_haus_und_stadtteilwahl(basis, browser):
     assert s.fehler == []
 
 
+def test_suche_findet_stadtteil_und_zeche(basis, browser):
+    s = _seite(browser)
+    s.goto(basis + "karte.html?debug=1")
+    s.wait_for_function(GELADEN, timeout=20000)
+    s.fill("#suche", "Katernberg"); s.press("#suche", "Enter")
+    s.wait_for_function("__neu.z.wahl.stadtteil.join() === 'Katernberg'")
+    s.goto(basis + "karte.html?zechen=1&zeche=Zollverein")
+    s.wait_for_selector(".popup-rumpf", timeout=20000)
+    assert "Zollverein" in s.inner_text(".popup-rumpf")
+    assert s.fehler == []
+
+
 def test_zurueck_nimmt_jeden_schritt_einzeln(basis, browser):
     s = _seite(browser)
     s.goto(basis + "karte.html?debug=1&stadtteil=Werden")

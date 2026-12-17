@@ -142,7 +142,7 @@ export function einstiegHtml(S) {
   const st = S.T.code.stadtteil, zahl = S.R.zahl.stadtteil;
   const groesste = st.werte.map((name, c) => [name, zahl[c]]).filter((x, c) => c > 0).sort((a, b) => b[1] - a[1]).slice(0, 6);
   return `<div class="einstieg">` +
-    `<section><h2>Suchen</h2><p>Name, Straße, Firma, Beruf oder Rubrik ins Feld oben. Zum Beispiel:</p><p>` +
+    `<section><h2>Suchen</h2><p>Name, Straße, Stadtteil, Firma, Beruf, Rubrik oder Zeche ins Feld oben. Zum Beispiel:</p><p>` +
       BEISPIELE.map(([t, a]) => `<button type="button" class="wahlknopf" data-beispiel="${esc(t)}">${esc(t)} <small>${esc(a)}</small></button>`).join(" ") + `</p></section>` +
     `<section><h2>Einen Stadtteil ansehen</h2><p>` + groesste.map(([name]) => `<button type="button" class="wahlknopf" data-wert="stadtteil:${esc(name)}">${esc(name)}</button>`).join(" ") +
       ` <button type="button" class="textknopf" data-merkmal="stadtteil">alle Stadtteile ›</button></p></section>` +
@@ -269,9 +269,9 @@ export function vorschlaegeHtml(g, q) {
   const gruppe = (titel, eintraege, gesamt) => (eintraege.length ? `<div role="group" aria-label="${titel}"><div class="vgruppe" aria-hidden="true">${titel}${gesamt > eintraege.length ? ` <small>${eintraege.length} von ${zahlText(gesamt)}</small>` : ""}</div>` + eintraege.map((v) => {
     const i = liste.push(v) - 1, haus = v.art === "person" || v.art === "firma" || v.art === "haus";
     return `<div class="vzeile"><button type="button" role="option" id="vs-${i}" aria-selected="false" tabindex="-1" class="vwahl" data-vorschlag="${i}"><b>${esc(v.text)}</b>${v.untertitel ? `<small>${esc(v.art === "person" && EBENEN[v.teil] ? `${EBENEN[v.teil]} · ${v.untertitel}` : v.untertitel)}</small>` : ""}</button>` +
-      (haus || v.nr ? "" : `<button type="button" role="option" id="vs-plus-${i}" aria-selected="false" tabindex="-1" class="vplus" data-vorschlag-plus="${i}" title="Zur Auswahl hinzufügen (Vergleich, höchstens fünf)" aria-label="${esc(v.text)} zur Auswahl hinzufügen">+</button>`) + `</div>`;
+      (haus || v.nr || v.art === "zeche" ? "" : `<button type="button" role="option" id="vs-plus-${i}" aria-selected="false" tabindex="-1" class="vplus" data-vorschlag-plus="${i}" title="Zur Auswahl hinzufügen (Vergleich, höchstens fünf)" aria-label="${esc(v.text)} zur Auswahl hinzufügen">+</button>`) + `</div>`;
   }).join("") + `</div>` : "");
-  const html = gruppe("Häuser", (g.haeuser || []).slice(0, 6), (g.haeuser || []).length) + gruppe("Personen", g.personen.slice(0, 5), g.gesamt_personen) + gruppe("Straßen", g.strassen.slice(0, 4), g.gesamt_strassen) + gruppe("Firmen", g.firmen.slice(0, 3), g.gesamt_firmen) +
+  const html = gruppe("Häuser", (g.haeuser || []).slice(0, 6), (g.haeuser || []).length) + gruppe("Stadtteile und Zechen", g.orte || [], g.gesamt_orte) + gruppe("Personen", g.personen.slice(0, 5), g.gesamt_personen) + gruppe("Straßen", g.strassen.slice(0, 4), g.gesamt_strassen) + gruppe("Firmen", g.firmen.slice(0, 3), g.gesamt_firmen) +
     gruppe("Berufe", g.berufe.slice(0, 4), g.gesamt_berufe) + gruppe("Eigentümer", g.eigentuemer.slice(0, 3), g.gesamt_eigentuemer) + gruppe("Rubriken", g.rubriken.slice(0, 4), g.gesamt_rubriken);
   return { liste, html: (g.gesamt_personen ? `<button type="button" role="option" id="vs-alle" aria-selected="false" tabindex="-1" class="valle" data-alle-personen="1">Alle ${zahlText(g.gesamt_personen)} Personen zu „${esc(q)}“ ›</button>` : "") +
     (html || `<div class="vgruppe">Keine Vorschläge. Enter sucht nach Personen.</div>`) +

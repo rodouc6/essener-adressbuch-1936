@@ -9,6 +9,9 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
 ## Unveröffentlicht
 
 ### Neu
+- Suche auf Karte und Startseite: Stadtteile und die 18 Zechen mit belegtem Betrieb 1936 stehen in den Vorschlägen. Ein Stadtteil
+  setzt den Filter, eine Zeche fährt die Karte hin und zeigt die Betriebsjahre. Heißt eine Person im Buch genauso („Altendorf“),
+  sucht Enter weiter die Person.
 - Karte und Auswertung: An der Eigentümerklasse „Bergbau“ steht, dass Häuser von Montankonzernen wie den Vereinigten Stahlwerken
   unter „Industrie“ geführt werden. Die Zuordnung selbst ist unverändert.
 

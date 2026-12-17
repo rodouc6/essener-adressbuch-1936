@@ -4,7 +4,7 @@
 // jeder Vorschlag role="option". Maus und Touch funktionieren wie bisher über die Klickhandler der Seiten.
 import { esc, teilUntertitel } from "./popup.js";
 
-export const VORSCHLAG_GRUPPEN = [["personen", "Personen"], ["strassen", "Straßen"], ["firmen", "Firmen"], ["berufe", "Berufe"], ["eigentuemer", "Eigentümer"], ["rubriken", "Rubriken"]];
+export const VORSCHLAG_GRUPPEN = [["orte", "Stadtteile und Zechen"], ["personen", "Personen"], ["strassen", "Straßen"], ["firmen", "Firmen"], ["berufe", "Berufe"], ["eigentuemer", "Eigentümer"], ["rubriken", "Rubriken"]];
 
 // Nächste markierte Option nach einer Pfeiltaste; -1 = keine. Am Ende geht es oben weiter und umgekehrt.
 export function naechsterIndex(i, n, taste) {

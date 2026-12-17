@@ -104,6 +104,8 @@ export function schreibeZustand(z) {
 export function vorschlagZustand(v) {
   let z;
   if (v.art === "person" || v.art === "firma") z = { ...STANDARD, q: v.text, id: v.adressId + (v.eintragId ? "." + v.eintragId : "") };
+  else if (v.art === "stadtteil") z = { ...STANDARD, stadtteil: v.name };
+  else if (v.art === "zeche") return new URLSearchParams({ zechen: "1", zeche: v.name }).toString();   // neu_app.js fährt hin und öffnet das Fenster
   else if (v.art === "beruf") z = { ...STANDARD, beruf: v.beruf };
   else if (v.art === "eigentuemer") z = { ...STANDARD, vergleich: [`eig:${v.name}`] };
   else if (v.art === "rubrik") z = { ...STANDARD, vergleich: [`rub:${v.name}`] };

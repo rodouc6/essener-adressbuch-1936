@@ -111,16 +111,33 @@ export function strassenFolge(a, b) {
     || (b.adressen_n || 0) - (a.adressen_n || 0) || b.zeilen - a.zeilen;
 }
 
+// Stadtteile und Zechen (Christos 2026-12-17, S07.F2): Vorschläge, die nicht im Adressbuch stehen, sondern auf der Karte. Die
+// Eingabe darf an jedem Wortanfang ansetzen („Levin“ → Christian Levin), „Zeche“ davor ist erlaubt. Von den Zechen nur die mit
+// belegtem Betrieb 1936, denn nur sie zeigt die Karte.
+export function ortVorschlaege(q, stadtteile, zechen) {
+  const k = falte(q), kz = k.replace(/^zeche /, ""), passt = (name, s) => s.length >= 2 && ` ${falte(name)}`.includes(` ${s}`);
+  const genau = (v) => (falte(v.name) === k || falte(v.name) === kz ? 0 : 1);
+  return [
+    ...(stadtteile || []).filter((s) => passt(s.name, k)).map((s) => ({ art: "stadtteil", gruppe: "Stadtteil", name: s.name, text: s.name, untertitel: `Stadtteil · ${anzahl(s.zeilen, "Eintrag", "Einträge")}` })),
+    ...((zechen && zechen.features) || []).filter((f) => f.properties.aktiv_1936 === true && passt(f.properties.name, kz)).map((f) => ({ art: "zeche", gruppe: "Zeche", name: f.properties.name,
+      text: `Zeche ${f.properties.name}`, untertitel: ["Zeche", f.properties.stadtteil, "1936 in Betrieb"].filter(Boolean).join(" · ") })),
+  ].sort((a, b) => genau(a) - genau(b));
+}
+// Meint die Eingabe genau einen Stadtteil oder eine Zeche? (Enter auf der Karte)
+export const genauerOrt = (q, orte) => { const k = falte(q), t = (orte || []).filter((v) => falte(v.name) === k || falte(v.text) === k); return t.length === 1 ? t[0] : null; };
+
 // alle: { strassen?, firmen?, berufe? } — für die betroffenen Gruppen die volle Liste statt der
 // Kurzliste liefern (Klick auf "alle n anzeigen", Spec §6). Personen laufen nie ungekürzt über
 // vorschlaege(); dafür startet der Aufrufer die eigentliche Personensuche (sucheAusText).
 export async function vorschlaege(q, lader, alle = {}) {
   const k = falte(q);
-  const leer = { hinweisHJ: false, personen: [], strassen: [], firmen: [], berufe: [], eigentuemer: [], rubriken: [], gesamt: 0,
+  const leer = { hinweisHJ: false, orte: [], gesamt_orte: 0, personen: [], strassen: [], firmen: [], berufe: [], eigentuemer: [], rubriken: [], gesamt: 0,
                  gesamt_personen: 0, gesamt_strassen: 0, gesamt_firmen: 0, gesamt_berufe: 0, gesamt_eigentuemer: 0, gesamt_rubriken: 0 };
   if (k.length < 2) return leer;
-  const [namen, firmen, strassen, berufe, berufeNorm, eigentuemer, rubriken] = await Promise.all([
-    personenSuche(q, lader), lader.firmen(praefix2(k)), lader.strassen(), lader.berufe(), lader.berufeNorm(), lader.eigentuemer(), lader.rubriken()]);
+  const [namen, firmen, strassen, berufe, berufeNorm, eigentuemer, rubriken, stadtteile, zechen] = await Promise.all([
+    personenSuche(q, lader), lader.firmen(praefix2(k)), lader.strassen(), lader.berufe(), lader.berufeNorm(), lader.eigentuemer(), lader.rubriken(),
+    lader.stadtteile().catch(() => null), lader.zechen().catch(() => null)]);
+  const alleO = ortVorschlaege(q, stadtteile, zechen);
   // Einträge ohne Vornamen ans Ende, wie in der Trefferliste (Prüfszenario S01): sonst füllen sie die fünf Plätze der Vorschläge.
   const alleP = namen.zeilen.map(person).sort((a, b) => (a.vorname ? 0 : 1) - (b.vorname ? 0 : 1));
   let alleS = (strassen || []).filter((s) => s.schluessel.startsWith(k)).sort(strassenFolge).map((s) => strasse(s));
@@ -146,17 +163,18 @@ export async function vorschlaege(q, lader, alle = {}) {
   // Gewerberubriken (Teil III, Index suche/rubriken.json): Vorschlagsart "rubrik" → Vergleich rub:<Rubrik>
   const alleR = (rubriken || []).filter((z) => z[0].startsWith(k))
     .map((z) => ({ art: "rubrik", text: z[1], untertitel: `${anzahl(z[2], "Betrieb", "Betriebe")} · ${GEWERBE_TEXT[z[3]] || z[3]}`, name: z[1] }));
-  const andere = alleS.length + alleF.length + alleB.length + alleE.length + alleR.length;
+  const andere = alleO.length + alleS.length + alleF.length + alleB.length + alleE.length + alleR.length;
   return {
     // Startseite: H–J-Hinweis wie in der Trefferliste, aber nicht, wenn nur Straßen, Firmen usw. passen („Hindenburgstraße“).
     hinweisHJ: hinweisHJ(q, alleP) && (alleP.length > 0 || andere === 0),
+    orte: alleO.slice(0, 4), gesamt_orte: Math.min(alleO.length, 4),
     personen: alleP.slice(0, MAX.personen),
     strassen: alle.strassen ? alleS : alleS.slice(0, MAX.strassen),
     firmen: alle.firmen ? alleF : alleF.slice(0, MAX.firmen),
     berufe: alle.berufe ? alleB : alleB.slice(0, MAX.berufe),
     eigentuemer: alle.eigentuemer ? alleE : alleE.slice(0, MAX.eigentuemer),
     rubriken: alle.rubriken ? alleR : alleR.slice(0, MAX.rubriken),
-    gesamt: alleP.length + alleS.length + alleF.length + alleB.length + alleE.length + alleR.length,
+    gesamt: alleO.length + alleP.length + alleS.length + alleF.length + alleB.length + alleE.length + alleR.length,
     gesamt_personen: alleP.length, gesamt_strassen: alleS.length,
     gesamt_firmen: alleF.length, gesamt_berufe: alleB.length, gesamt_eigentuemer: alleE.length, gesamt_rubriken: alleR.length,
   };
@@ -199,8 +217,8 @@ export async function leerHilfe(q, lader) {
     if (n) hilfe.woerter.push({ q: w, n });
   }
   const g = await vorschlaege(q, lader);
-  for (const [gruppe, titel] of [["strassen", "Straße"], ["firmen", "Firma"], ["berufe", "Beruf"], ["eigentuemer", "Eigentümer"], ["rubriken", "Rubrik"]]) {
-    for (const v of g[gruppe]) hilfe.andere.push({ ...v, gruppe: titel });
+  for (const [gruppe, titel] of [["orte", ""], ["strassen", "Straße"], ["firmen", "Firma"], ["berufe", "Beruf"], ["eigentuemer", "Eigentümer"], ["rubriken", "Rubrik"]]) {
+    for (const v of g[gruppe]) hilfe.andere.push({ ...v, gruppe: titel || v.gruppe });
   }
   hilfe.andere.splice(6);
   return hilfe;

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Lader } from "../js/daten.js";
-import { vorschlaege, treffer, hinweisHJ } from "../js/suche.js";
+import { vorschlaege, treffer, hinweisHJ, ortVorschlaege, genauerOrt } from "../js/suche.js";
 
 const DATEIEN = {
   "daten/suche/namen/se.json": [
@@ -315,4 +315,20 @@ test("Eigentümervorschläge: mehrere Wörter passen auch mitten im Namen, Häus
 test("Personenvorschläge: Einträge ohne Vornamen stehen am Ende, wie in der Trefferliste", async () => {
   const v = await vorschlaege("Wieseler", laderS06());
   assert.deepEqual(v.personen.map((p) => p.text), ["Wieseler, Anna", "Wieseler, Anton", "Wieseler", "Wieseler"]);
+});
+
+// ---- Stadtteile und Zechen im Suchfeld (S07.F2) ----
+const ST = [{ name: "Katernberg", zeilen: 7000, lat: 51.5, lon: 7.04 }, { name: "Altenessen-Süd", zeilen: 1, lat: 0, lon: 0 }];
+const ZE = { features: [["Zollverein", "Katernberg", true], ["Christian Levin", "Dellwig", true], ["Alte Haase", "Kupferdreh", false]].map(([name, stadtteil, aktiv_1936]) => ({ geometry: { coordinates: [7, 51] }, properties: { name, stadtteil, aktiv_1936 } })) };
+test("Stadtteile und Zechen: Wortanfang, „Zeche“ davor, nur belegter Betrieb 1936", () => {
+  const t = (q) => ortVorschlaege(q, ST, ZE).map((v) => `${v.art}:${v.name}`);
+  assert.deepEqual(t("Katern"), ["stadtteil:Katernberg"]);
+  assert.deepEqual(t("zollv"), ["zeche:Zollverein"]); assert.deepEqual(t("Zeche Zollverein"), ["zeche:Zollverein"]);
+  assert.deepEqual(t("Levin"), ["zeche:Christian Levin"]); assert.deepEqual(t("Alte Haase"), []);
+  assert.deepEqual(t("ollverein"), []); assert.deepEqual(t("Zeche"), []);
+  assert.deepEqual(ortVorschlaege("Katernberg", null, null), []);
+});
+test("genauerOrt: nur der ganze Name, sonst bleibt Enter bei der Personensuche", () => {
+  const g = (q) => genauerOrt(q, ortVorschlaege(q, ST, ZE))?.name;
+  assert.equal(g("katernberg"), "Katernberg"); assert.equal(g("Zeche Zollverein"), "Zollverein"); assert.equal(g("Katern"), undefined);
 });

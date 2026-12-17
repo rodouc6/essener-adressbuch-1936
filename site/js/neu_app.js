@@ -5,7 +5,7 @@
 //   - Die Suche findet Einträge, die Filter bestimmen, in welchen Häusern. Gerechnet wird im Browser auf der Haustabelle.
 //   - Hausansicht (Fundstelle, Faksimile, Zitat), Stadtplan 1935, Zechen, Grundkarte und Handy-Blatt wie auf der bisherigen Seite.
 import { Lader } from "./daten.js";
-import { vorschlaege, leerHilfe } from "./suche.js";
+import { vorschlaege, leerHilfe, genauerOrt } from "./suche.js";
 import { Combobox, vorschlagAnsage } from "./combobox.js";
 import { markenSchluessel, loeseMarke } from "./neu_marken.js";
 import { strassenIndex, strassenlauf, strassenlaufHtml } from "./neu_strasse.js";
@@ -24,6 +24,7 @@ import { lies, schreibe, leer, autoFarbe, setzeFarbe, ohneAusschnitt, MAX_MARKEN
 import { dekodiereOderNull } from "./ansicht.js";
 import { linkStellung } from "./perspektiven_modell.js";
 import { kern, schreibart, feldStand, feldUnberuehrt } from "./neu_verlauf.js";
+import { zechePopupHtml } from "./karte.js";
 import { KarteNeu, punktFeature, STADTTEILE_GEO } from "./neu_karte.js";
 import { KUCHEN_AB, KUCHEN_HINWEIS, kuchenMoeglich, kuchenFeatures, kuchenTeile } from "./kuchen.js";
 import { einzelZahlen, einzelVon } from "./eigentuemer_wahl.js";
@@ -246,10 +247,17 @@ async function suche(m, hinzu = false) {
 }
 // Enter sucht eine Person. Passt keine und gibt es genau einen Vorschlag anderer Art (Straße mit Hausnummer, Rubrik …), ist der
 // gemeint und wird gleich genommen; bei mehreren bleibt die Wahl in der Meldung (Christos 2026-12-14, S02.F1).
+async function ortStattPerson(q, x) {
+  const ort = genauerOrt(q, (await vorschlaege(q, lader).catch(() => ({}))).orte);
+  return ort && !(x && (x.personen || []).some((p) => falte(p.text.split(",")[0]) === falte(q))) ? ort : null;
+}
 async function sucheMitEnter(q) {
   meldungWeg();
   const marke = { art: "person", wert: q };
   const x = await loese(marke).catch(() => null), h = x && x.leer;
+  // Genau der Name eines Stadtteils oder einer Zeche, und keine Person heißt so: „Katernberg“ meint nicht „Katernberger“
+  const ort = await ortStattPerson(q, x);
+  if (ort) return waehleVorschlag(ort);
   if (h && h.andere.length === 1 && !h.varianten.length) {
     await waehleVorschlag(h.andere[0]);
     return meldung(`Keine Person heißt „${q}“. Gezeigt wird: ${h.andere[0].gruppe} ${h.andere[0].text}.`);
@@ -265,8 +273,31 @@ function markeAus(v) {
   if (v.art === "rubrik") return { art: "rub", wert: v.name };
   return { art: "person", wert: v.q || v.text };
 }
+// Stadtteil aus dem Suchfeld: setzt den Filter (mit „+“ zu den gewählten dazu); übrige Filter und Suchen bleiben.
+function waehleStadtteil(name, hinzu) {
+  schliesseVorschlaege(); blattFrei();
+  z.wahl.stadtteil = hinzu ? [...new Set([...z.wahl.stadtteil, name])] : [name];
+  z.id = ""; z.punkt = ""; haus = null; punktListe = null; karte.setzeAuswahlPunkt(null);
+  suchfeld.value = marken.length === 1 ? marken[0].text : ""; $("#suche-leeren").hidden = !suchfeld.value;
+  bereinige(T, MERKMALE, z.wahl);
+  neu({ push: true });
+}
+// Zeche aus dem Suchfeld oder von der Startseite (?zeche=): Ebene einblenden, hinfahren, Fenster mit den Betriebsjahren öffnen.
+async function zeigeZeche(name) {
+  schliesseVorschlaege(); blattFrei();
+  const geo = await lader.zechen().catch(() => null), f = geo && geo.features.find((x) => x.properties.name === name && x.properties.aktiv_1936 === true);
+  if (!f) return meldung(`Die Zeche „${name}“ ist nicht auf der Karte.`);
+  if (!z.zechen) { z.zechen = 1; karte.setzeZechen(1); zeichneSteuerung(); }
+  suchfeld.value = marken.length === 1 ? marken[0].text : ""; $("#suche-leeren").hidden = !suchfeld.value;
+  karte.map.once("moveend", () => karte.zeigePopup(f.geometry.coordinates, zechePopupHtml(f.properties)));
+  karte.fliegeZu(f.geometry.coordinates, 15, kartenRand());
+  inAdresse(false);
+  ansage.sage(`Zeche ${name} auf der Karte.`);
+}
 async function waehleVorschlag(v, hinzu = false) {
   meldungWeg();
+  if (v.art === "stadtteil") return waehleStadtteil(v.name, hinzu);
+  if (v.art === "zeche") return zeigeZeche(v.name);
   if (v.art === "haus") { schliesseVorschlaege(); if (mobil()) suchfeld.blur(); return v.n > 1 ? zeigePunkt(v.h, false) : oeffneHaus(T.id[v.h]); }
   if (v.art === "person" || v.art === "firma") { schliesseVorschlaege(); return oeffneHaus(v.adressId, v.eintragId); }
   const x = await suche(markeAus(v), hinzu);
@@ -748,7 +779,10 @@ async function ausZustand(erstesMal) {
     if (haeuser.length === 1 && !z.id) { if (haeuser[0].n > 1) z.punkt = T.id[haeuser[0].h]; else z.id = T.id[haeuser[0].h]; }
     else {
       const g = await vorschlaege(q, lader).catch(() => null), str = g && g.strassen.find((v) => falte(v.text) === falte(q));
-      z.s = [str ? { art: "strasse", wert: markeAus(str).wert } : { art: "person", wert: q }];
+      const marke = { art: "person", wert: q }, platz = str ? null : await ortStattPerson(q, await loese(marke).catch(() => null));
+      if (platz && platz.art === "stadtteil") z.wahl.stadtteil = [platz.name];
+      else if (platz) { z.zeche = platz.name; z.zechen = 1; karte.setzeZechen(1); }
+      else z.s = [str ? { art: "strasse", wert: markeAus(str).wert } : marke];
     }
   }
   await markenAufloesen();
@@ -786,6 +820,7 @@ async function start() {
     if (history.state && history.state.feld) history.replaceState(null, "", location.href);   // neu geladen bei offenem Feld
     await ausZustand(true);
     alteAnsicht();
+    if (z.zeche) zeigeZeche(z.zeche);
     if (z.entfallen.length) meldungen.zeige("entfallen", `Dieser Link schränkte die frühere Karte ein (${z.entfallen.join("; ")}). Das gibt es hier nicht: Die Karte zeigt mehr Häuser, als der Link meinte. Die Auswertung bietet dafür die Filter „Verortung“ und „Prüfstand“.`);
     // Kachel „Stadtteil wählen“ der Startseite (karte.html#stadtteil)
     if (sprung === "#stadtteil" && !irgendwasGewaehlt()) { ui.filterOffen = true; oeffneFeld("stadtteil"); zeichne(); }

@@ -15,7 +15,7 @@ const KARTEN = ["positron", "liberty"];
 const THEMA_MERKMAL = { berufe: "stellung", besitz: "besitz", bergbau: "bergbau" };
 
 export function leer() {
-  return { wahl: Object.fromEntries(MERKMALE.map((m) => [m.k, []])), s: [], farbe: "", hand: false, id: "", punkt: "", karte: "positron", plan: 0, zechen: 0, z: null, c: null, alt: null, entfallen: [] };
+  return { wahl: Object.fromEntries(MERKMALE.map((m) => [m.k, []])), s: [], farbe: "", hand: false, id: "", punkt: "", karte: "positron", plan: 0, zechen: 0, z: null, c: null, alt: null, entfallen: [], zeche: "" };
 }
 
 // Färbung, die sich allein aus der Auswahl ergibt (Entscheidung Christos 2026-12-17, S05.F1): mehrere Suchmarken nach der Suche;
@@ -56,7 +56,8 @@ export function lies(search) {
   z.punkt = /^[0-9a-f]{6,40}$/i.test(punkt) ? punkt : "";
   z.karte = KARTEN.includes(p.get("karte")) ? p.get("karte") : "positron";
   z.plan = zahl(p.get("plan"), 0, 1, 0);
-  z.zechen = p.get("zechen") === "1" ? 1 : 0;
+  z.zeche = p.get("zeche") || "";                          // eine Zeche ansteuern (Startseite); wird nicht wieder geschrieben
+  z.zechen = p.get("zechen") === "1" || z.zeche ? 1 : 0;
   z.z = p.get("z") && Number.isFinite(Number(p.get("z"))) ? Math.min(Math.max(Number(p.get("z")), 9), 18) : null;
   const c = p.get("c") ? p.get("c").split(",").map(Number) : null;
   z.c = c && c.length === 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90 ? c : null;
