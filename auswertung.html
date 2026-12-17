@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essen 1936 – Auswertung</title>
+<!-- Auswertung: zweite Ebene neben der Karte (karte.html). Rechnet je Eintrag: Anteile, Flächenkarte der Stadtteile,
+     Sechsecke, Tabellen, CSV (js/aw_app.js). Noch nicht verlinkt und für Suchmaschinen gesperrt. -->
+<meta name="description" content="Anteile, Flächenkarten und Tabellen zum Essener Adressbuch 1936: Stellung im Beruf, Berufsgruppen, Eigentümer und Branchen nach Stadtteil.">
+<link rel="icon" href="bilder/favicon.svg" type="image/svg+xml"><link rel="icon" href="bilder/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="bilder/favicon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=0fa17b8">
+<link rel="stylesheet" href="css/stil.css?v=0fa17b8">
+<link rel="stylesheet" href="css/neu.css?v=0fa17b8">
+<link rel="stylesheet" href="css/auswertung.css?v=0fa17b8">
+<link rel="stylesheet" href="css/merkliste.css?v=0fa17b8">
+</head>
+<body class="neu auswertungsseite">
+<header class="aw-kopf">
+  <a class="logo" href="index.html">Essen 1936</a><h1>Auswertung</h1>
+  <nav aria-label="Seiten"><a href="karte.html" id="zur-karte">‹ zur Karte</a><a href="schlaglichter.html">Schlaglichter</a><a href="ueber.html">Über das Projekt</a></nav>
+</header>
+<aside id="leiste" class="aw-leiste" aria-label="Auswahl">
+  <div id="uebergabe" class="hinweis warn" hidden></div>
+  <div id="auswahl" class="aw-marken" role="group" aria-label="Aktuelle Auswahl"></div>
+  <div id="merkmale" class="merkmale" role="group" aria-label="Merkmale zum Filtern"><div class="hinweis laden">Einträge werden geladen …</div></div>
+  <p class="klein aw-regel">Die Auswertung rechnet je Eintrag: Stellung und Berufsgruppe zusammen meinen dieselbe Person. Die Karte zeigt dagegen Häuser, in denen ein Wert vorkommt.</p>
+  <footer class="aw-fuss klein" id="fuss"></footer>
+</aside>
+<aside id="ausklapp" class="ausklapp" hidden aria-label="Werte des Merkmals"></aside>
+<main id="mitte" class="aw-mitte" aria-label="Karte der Auswahl">
+  <div class="aw-werkzeug">
+    <span class="mgruppe" id="form-titel">Karte als</span><span id="form" class="aw-schalter" role="group" aria-labelledby="form-titel"></span>
+    <span id="farbwahl" class="aw-farbwahl" hidden><label class="mgruppe" for="farbe">Punkte färben nach</label> <select id="farbe"></select></span>
+    <span class="merkzeile"><button type="button" id="merken" title="Auswahl mit Namen und Notiz in die Merkliste legen">Merken</button><button type="button" id="bild" title="Kartenbild mit Legende, Maßstab und Quellenangabe als PNG">Als Bild</button><button type="button" class="textknopf" id="merkliste-auf">Merkliste ›</button></span>
+  </div>
+  <div id="karte" class="aw-karte" role="region" aria-label="Karte"></div>
+  <div id="kartenlegende" class="aw-legende" role="region" aria-label="Legende der Karte"></div>
+</main>
+<section id="blatt" class="aw-blatt" aria-label="Auswertungsblatt"><div class="hinweis laden">Auswertung wird gerechnet …</div></section>
+<div id="ansage" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<script src="vendor/maplibre-gl.js?v=0fa17b8"></script>
+<script type="importmap">{"imports": {"./js/ansicht.js": "./js/ansicht.js?v=0fa17b8", "./js/ansicht_farben.js": "./js/ansicht_farben.js?v=0fa17b8", "./js/app.js": "./js/app.js?v=0fa17b8", "./js/aw_app.js": "./js/aw_app.js?v=0fa17b8", "./js/aw_daten.js": "./js/aw_daten.js?v=0fa17b8", "./js/aw_rechnen.js": "./js/aw_rechnen.js?v=0fa17b8", "./js/aw_zustand.js": "./js/aw_zustand.js?v=0fa17b8", "./js/bild.js": "./js/bild.js?v=0fa17b8", "./js/blatt.js": "./js/blatt.js?v=0fa17b8", "./js/blatthinweise.js": "./js/blatthinweise.js?v=0fa17b8", "./js/combobox.js": "./js/combobox.js?v=0fa17b8", "./js/daten.js": "./js/daten.js?v=0fa17b8", "./js/daten_ebenen.js": "./js/daten_ebenen.js?v=0fa17b8", "./js/eigentuemer_wahl.js": "./js/eigentuemer_wahl.js?v=0fa17b8", "./js/exportcsv.js": "./js/exportcsv.js?v=0fa17b8", "./js/fokus.js": "./js/fokus.js?v=0fa17b8", "./js/formen/balken.js": "./js/formen/balken.js?v=0fa17b8", "./js/formen/bubbles.js": "./js/formen/bubbles.js?v=0fa17b8", "./js/formen/punktkarte.js": "./js/formen/punktkarte.js?v=0fa17b8", "./js/formen/rangliste.js": "./js/formen/rangliste.js?v=0fa17b8", "./js/formen/skalen.js": "./js/formen/skalen.js?v=0fa17b8", "./js/formen/stadtteilkarte.js": "./js/formen/stadtteilkarte.js?v=0fa17b8", "./js/formen/trichter.js": "./js/formen/trichter.js?v=0fa17b8", "./js/karte.js": "./js/karte.js?v=0fa17b8", "./js/kategorien.js": "./js/kategorien.js?v=0fa17b8", "./js/konfig.js": "./js/konfig.js?v=0fa17b8", "./js/kontur.js": "./js/kontur.js?v=0fa17b8", "./js/kuchen.js": "./js/kuchen.js?v=0fa17b8", "./js/legende.js": "./js/legende.js?v=0fa17b8", "./js/luecke.js": "./js/luecke.js?v=0fa17b8", "./js/meldungen.js": "./js/meldungen.js?v=0fa17b8", "./js/merkliste.js": "./js/merkliste.js?v=0fa17b8", "./js/merkliste_feld.js": "./js/merkliste_feld.js?v=0fa17b8", "./js/neu_app.js": "./js/neu_app.js?v=0fa17b8", "./js/neu_auswahl.js": "./js/neu_auswahl.js?v=0fa17b8", "./js/neu_export.js": "./js/neu_export.js?v=0fa17b8", "./js/neu_haus.js": "./js/neu_haus.js?v=0fa17b8", "./js/neu_haustabelle.js": "./js/neu_haustabelle.js?v=0fa17b8", "./js/neu_karte.js": "./js/neu_karte.js?v=0fa17b8", "./js/neu_leiste.js": "./js/neu_leiste.js?v=0fa17b8", "./js/neu_marken.js": "./js/neu_marken.js?v=0fa17b8", "./js/neu_merkmale.js": "./js/neu_merkmale.js?v=0fa17b8", "./js/neu_strasse.js": "./js/neu_strasse.js?v=0fa17b8", "./js/neu_verlauf.js": "./js/neu_verlauf.js?v=0fa17b8", "./js/neu_zustand.js": "./js/neu_zustand.js?v=0fa17b8", "./js/perspektiven.js": "./js/perspektiven.js?v=0fa17b8", "./js/perspektiven_modell.js": "./js/perspektiven_modell.js?v=0fa17b8", "./js/popup.js": "./js/popup.js?v=0fa17b8", "./js/popuplage.js": "./js/popuplage.js?v=0fa17b8", "./js/schluessel.js": "./js/schluessel.js?v=0fa17b8", "./js/schraffur.js": "./js/schraffur.js?v=0fa17b8", "./js/sidebar.js": "./js/sidebar.js?v=0fa17b8", "./js/stadtteilbild.js": "./js/stadtteilbild.js?v=0fa17b8", "./js/start.js": "./js/start.js?v=0fa17b8", "./js/startkarten.js": "./js/startkarten.js?v=0fa17b8", "./js/startplan.js": "./js/startplan.js?v=0fa17b8", "./js/steuerung.js": "./js/steuerung.js?v=0fa17b8", "./js/strassenwahl.js": "./js/strassenwahl.js?v=0fa17b8", "./js/suche.js": "./js/suche.js?v=0fa17b8", "./js/themaklasse.js": "./js/themaklasse.js?v=0fa17b8", "./js/themen.js": "./js/themen.js?v=0fa17b8", "./js/themenbaum.js": "./js/themenbaum.js?v=0fa17b8", "./js/trefferfilter.js": "./js/trefferfilter.js?v=0fa17b8", "./js/vergleich.js": "./js/vergleich.js?v=0fa17b8", "./js/vg_app.js": "./js/vg_app.js?v=0fa17b8", "./js/vg_rechnen.js": "./js/vg_rechnen.js?v=0fa17b8", "./js/vg_zustand.js": "./js/vg_zustand.js?v=0fa17b8", "./js/zitat.js": "./js/zitat.js?v=0fa17b8", "./js/zustand.js": "./js/zustand.js?v=0fa17b8"}}</script>
+<script type="module" src="js/aw_app.js?v=0fa17b8"></script>
+</body>
+</html>

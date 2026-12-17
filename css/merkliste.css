@@ -1,0 +1,42 @@
+/* Merkliste (js/merkliste_feld.js): Dialogfeld auf Karte und Auswertung; dazu die Knöpfe „Merken“ und „Als Bild“. */
+dialog.merkliste { width: min(560px, calc(100vw - 24px)); max-height: min(720px, calc(100vh - 24px)); padding: 14px 16px 12px; border: 0; border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.35); color: var(--text); font-size: 14px; overflow: auto; }
+dialog.merkliste::backdrop { background: rgba(20,22,26,.45); }
+.merkliste .ml-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.merkliste h2 { margin: 0; font-size: 18px; }
+.merkliste .zu { font: inherit; font-size: 16px; width: 34px; height: 34px; border: 0; border-radius: 8px; background: none; cursor: pointer; color: var(--text); }
+.merkliste .zu:hover { background: #eef0f3; }
+.merkliste .klein { font-size: 12px; color: #4b5563; line-height: 1.45; }
+.merkliste .ml-status { min-height: 20px; margin: 6px 0; font-size: 13px; }
+.merkliste .ml-status:not(:empty) { background: #f0f6ff; border-left: 3px solid var(--blau); padding: 5px 9px; }
+.merkliste .ml-liste { list-style: none; margin: 0; padding: 0; }
+.merkliste .ml-liste li { border: 1px solid var(--rand); border-radius: 8px; padding: 9px 10px; margin: 0 0 8px; }
+.merkliste .ml-liste li.offen { border-color: #1f2328; box-shadow: inset 3px 0 0 #1f2328; }
+.merkliste .ml-name { font: inherit; font-weight: 600; font-size: 15px; width: 100%; box-sizing: border-box; padding: 4px 6px; border: 1px solid transparent; border-radius: 6px; background: #f6f6f4; color: var(--text); }
+.merkliste .ml-name:hover, .merkliste .ml-name:focus { border-color: #8a8f98; background: #fff; }
+.merkliste .ml-notiz { font: inherit; font-size: 13px; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 5px 6px; border: 1px solid var(--rand); border-radius: 6px; resize: vertical; color: var(--text); }
+.merkliste .ml-knoepfe { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.merkliste .ml-knoepfe [data-ml-weg] { margin-left: auto; }
+.merkliste .ml-vgl { font-size: 13px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.merkliste .ml-vgl input { width: 16px; height: 16px; margin: 0; }
+.merkliste button:disabled { opacity: .6; cursor: default; }
+.merkliste .ml-vergleich { margin-top: 8px; padding: 8px 10px; background: #f6f4ee; border-radius: 8px; }
+.merkliste .ml-vergleich a { font-weight: 600; color: var(--blau); text-decoration: none; }
+.merkliste .ml-vergleich a:hover { text-decoration: underline; }
+.merkliste .ml-knoepfe a { font-weight: 600; color: var(--blau); text-decoration: none; padding: 4px 0; }
+.merkliste .ml-knoepfe a:hover { text-decoration: underline; }
+.merkliste button:not(.zu):not(.textknopf) { font: inherit; font-size: 12px; padding: 5px 10px; border: 1px solid var(--rand); border-radius: 6px; background: #fff; cursor: pointer; min-height: 28px; color: var(--text); }
+.merkliste button:not(.zu):not(.textknopf):hover { background: #f3f4f6; }
+.merkliste .textknopf { font: inherit; border: 0; background: none; color: var(--blau); cursor: pointer; padding: 0 2px; text-decoration: underline; }
+.merkliste .ml-leer { margin: 14px 0; color: #4b5563; }
+.merkliste .ml-fuss { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rand); }
+.merkliste .ml-fuss .klein { margin-left: auto; }
+
+/* Zeile „Diese Karte: Merken · Als Bild · Merkliste“ unter dem Ergebnis der Karte und im Werkzeugband der Auswertung */
+.merkzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 2px; }
+.merkzeile button:not(.textknopf) { font: inherit; font-size: 12px; padding: 3px 9px; border: 1px solid var(--rand); border-radius: 6px; background: #fff; cursor: pointer; min-height: 26px; color: var(--text); }
+.merkzeile button[aria-disabled="true"] { opacity: .55; cursor: progress; }
+.merkzeile .textknopf { margin-left: auto; font-size: 13px; }
+.aw-werkzeug .merkzeile { margin: 0 0 0 auto; }
+.aw-werkzeug .merkzeile button:not(.textknopf) { font-size: 13px; padding: 5px 11px; min-height: 30px; }
+.aw-werkzeug .merkzeile .textknopf { margin-left: 4px; }

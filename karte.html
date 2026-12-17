@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essen 1936 – Karte</title>
+<link rel="icon" href="bilder/favicon.svg" type="image/svg+xml"><link rel="icon" href="bilder/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="bilder/favicon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="Interaktive Karte des Essener Adressbuchs 1936: über 240.000 Einträge zu Einwohnern, Hauseigentümern und Gewerbe, verortet auf der heutigen Stadtkarte.">
+<!-- Linkvorschau beim Teilen (Open Graph); Bild erzeugt werkzeuge/favicon_bauen.py, Adressen müssen absolut sein -->
+<meta property="og:type" content="website"><meta property="og:site_name" content="Essen 1936"><meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Essen 1936 – Karte"><meta property="og:description" content="Interaktive Karte des Essener Adressbuchs 1936: über 240.000 Einträge zu Einwohnern, Hauseigentümern und Gewerbe, verortet auf der heutigen Stadtkarte."><meta property="og:url" content="https://rodouniklis.github.io/essener-adressbuch-1936/karte.html">
+<meta property="og:image" content="https://rodouniklis.github.io/essener-adressbuch-1936/bilder/vorschaubild.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Aufgeschlagenes Adressbuch neben einem Stadtplan mit drei Punkten; Schrift: Essen 1936 – Das Adressbuch auf der Karte">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=0fa17b8">
+<link rel="stylesheet" href="css/stil.css?v=0fa17b8">
+<link rel="stylesheet" href="css/neu.css?v=0fa17b8">
+<link rel="stylesheet" href="css/merkliste.css?v=0fa17b8">
+</head>
+<body class="kartenseite neu">
+<header class="kartenkopf"><a class="logo" href="index.html">Essen 1936</a><nav class="kartennav" aria-label="Seiten"><a href="ueber.html">Über das Projekt</a><a href="schlaglichter.html" class="nav-schlaglichter">Schlaglichter</a></nav></header>
+<main id="sidebar" class="sidebar" data-stufe="halb" aria-label="Suche, Filter und Ergebnisse">
+  <h1 class="sr-only">Essen 1936 – Karte</h1>
+  <button type="button" class="griff" id="griff" aria-expanded="true" aria-label="Ergebnisblatt halb offen – antippen zum ganzen Öffnen"></button>
+  <div class="suchfeld">
+    <input id="suche" type="search" placeholder="Name, Straße, Firma, Beruf, Rubrik …" autocomplete="off" aria-label="Suche">
+    <button id="suche-leeren" type="button" aria-label="Suchfeld leeren" hidden>✕</button>
+    <div id="vorschlaege" class="nvorschlaege" role="group" aria-label="Vorschläge" hidden></div>
+  </div>
+  <div id="meldung" class="nmeldung" hidden></div>
+  <button type="button" id="filter-auf" class="filter-auf" data-filter-auf="1" hidden>Filtern und einfärben ›</button>
+  <div id="filterblock" class="filterblock" hidden>
+    <div id="merkmale" class="merkmale" role="group" aria-label="Merkmale zum Filtern"></div>
+    <div class="faerbzeile"><span class="mgruppe" id="einfaerben-titel">Einfärben nach</span><span id="einfaerben" class="schalter" role="group" aria-labelledby="einfaerben-titel"></span></div>
+    <button type="button" id="filter-zu" class="textknopf" hidden>Filter ausblenden</button>
+  </div>
+  <div id="inhalt" class="inhalt"><div class="hinweis laden">Karte und Adressbuch werden geladen …</div></div>
+  <div id="ansage" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+</main>
+<script>/* Startstufe des Blatts am Handy vor dem ersten Zeichnen; Bedingung = BLATT_MEDIA in js/konfig.js. */
+(function () { var p = new URLSearchParams(location.search), s = document.getElementById("sidebar");
+  if (matchMedia("(max-width: 699px) and (orientation: portrait), (max-width: 559px)").matches) s.dataset.stufe = Array.from(p.keys()).some(function (k) { return ["z", "c", "karte"].indexOf(k) < 0; }) ? "halb" : "griff";
+  if (p.get("id")) s.querySelector("#inhalt .laden").textContent = "Haus wird geladen …"; })();</script>
+<aside id="ausklapp" class="ausklapp" hidden aria-label="Werte des Merkmals"></aside>
+<div id="auswahl" class="auswahl-ueber-karte" role="region" aria-label="Aktuelle Auswahl" hidden></div>
+<div id="karte" class="karte" role="region" aria-label="Karte"></div>
+<div id="kuchen-info" class="kuchen-info" role="note" hidden></div>
+<div id="steuerung" class="steuerung"></div>
+<div class="vermerk" id="vermerk" role="contentinfo"></div>
+<div id="kartenmeldungen" class="kartenmeldungen" role="status" aria-live="polite" hidden></div>
+<script src="vendor/maplibre-gl.js?v=0fa17b8"></script>
+<script src="vendor/pmtiles.js?v=0fa17b8"></script>
+<script type="importmap">{"imports": {"./js/ansicht.js": "./js/ansicht.js?v=0fa17b8", "./js/ansicht_farben.js": "./js/ansicht_farben.js?v=0fa17b8", "./js/app.js": "./js/app.js?v=0fa17b8", "./js/aw_app.js": "./js/aw_app.js?v=0fa17b8", "./js/aw_daten.js": "./js/aw_daten.js?v=0fa17b8", "./js/aw_rechnen.js": "./js/aw_rechnen.js?v=0fa17b8", "./js/aw_zustand.js": "./js/aw_zustand.js?v=0fa17b8", "./js/bild.js": "./js/bild.js?v=0fa17b8", "./js/blatt.js": "./js/blatt.js?v=0fa17b8", "./js/blatthinweise.js": "./js/blatthinweise.js?v=0fa17b8", "./js/combobox.js": "./js/combobox.js?v=0fa17b8", "./js/daten.js": "./js/daten.js?v=0fa17b8", "./js/daten_ebenen.js": "./js/daten_ebenen.js?v=0fa17b8", "./js/eigentuemer_wahl.js": "./js/eigentuemer_wahl.js?v=0fa17b8", "./js/exportcsv.js": "./js/exportcsv.js?v=0fa17b8", "./js/fokus.js": "./js/fokus.js?v=0fa17b8", "./js/formen/balken.js": "./js/formen/balken.js?v=0fa17b8", "./js/formen/bubbles.js": "./js/formen/bubbles.js?v=0fa17b8", "./js/formen/punktkarte.js": "./js/formen/punktkarte.js?v=0fa17b8", "./js/formen/rangliste.js": "./js/formen/rangliste.js?v=0fa17b8", "./js/formen/skalen.js": "./js/formen/skalen.js?v=0fa17b8", "./js/formen/stadtteilkarte.js": "./js/formen/stadtteilkarte.js?v=0fa17b8", "./js/formen/trichter.js": "./js/formen/trichter.js?v=0fa17b8", "./js/karte.js": "./js/karte.js?v=0fa17b8", "./js/kategorien.js": "./js/kategorien.js?v=0fa17b8", "./js/konfig.js": "./js/konfig.js?v=0fa17b8", "./js/kontur.js": "./js/kontur.js?v=0fa17b8", "./js/kuchen.js": "./js/kuchen.js?v=0fa17b8", "./js/legende.js": "./js/legende.js?v=0fa17b8", "./js/luecke.js": "./js/luecke.js?v=0fa17b8", "./js/meldungen.js": "./js/meldungen.js?v=0fa17b8", "./js/merkliste.js": "./js/merkliste.js?v=0fa17b8", "./js/merkliste_feld.js": "./js/merkliste_feld.js?v=0fa17b8", "./js/neu_app.js": "./js/neu_app.js?v=0fa17b8", "./js/neu_auswahl.js": "./js/neu_auswahl.js?v=0fa17b8", "./js/neu_export.js": "./js/neu_export.js?v=0fa17b8", "./js/neu_haus.js": "./js/neu_haus.js?v=0fa17b8", "./js/neu_haustabelle.js": "./js/neu_haustabelle.js?v=0fa17b8", "./js/neu_karte.js": "./js/neu_karte.js?v=0fa17b8", "./js/neu_leiste.js": "./js/neu_leiste.js?v=0fa17b8", "./js/neu_marken.js": "./js/neu_marken.js?v=0fa17b8", "./js/neu_merkmale.js": "./js/neu_merkmale.js?v=0fa17b8", "./js/neu_strasse.js": "./js/neu_strasse.js?v=0fa17b8", "./js/neu_verlauf.js": "./js/neu_verlauf.js?v=0fa17b8", "./js/neu_zustand.js": "./js/neu_zustand.js?v=0fa17b8", "./js/perspektiven.js": "./js/perspektiven.js?v=0fa17b8", "./js/perspektiven_modell.js": "./js/perspektiven_modell.js?v=0fa17b8", "./js/popup.js": "./js/popup.js?v=0fa17b8", "./js/popuplage.js": "./js/popuplage.js?v=0fa17b8", "./js/schluessel.js": "./js/schluessel.js?v=0fa17b8", "./js/schraffur.js": "./js/schraffur.js?v=0fa17b8", "./js/sidebar.js": "./js/sidebar.js?v=0fa17b8", "./js/stadtteilbild.js": "./js/stadtteilbild.js?v=0fa17b8", "./js/start.js": "./js/start.js?v=0fa17b8", "./js/startkarten.js": "./js/startkarten.js?v=0fa17b8", "./js/startplan.js": "./js/startplan.js?v=0fa17b8", "./js/steuerung.js": "./js/steuerung.js?v=0fa17b8", "./js/strassenwahl.js": "./js/strassenwahl.js?v=0fa17b8", "./js/suche.js": "./js/suche.js?v=0fa17b8", "./js/themaklasse.js": "./js/themaklasse.js?v=0fa17b8", "./js/themen.js": "./js/themen.js?v=0fa17b8", "./js/themenbaum.js": "./js/themenbaum.js?v=0fa17b8", "./js/trefferfilter.js": "./js/trefferfilter.js?v=0fa17b8", "./js/vergleich.js": "./js/vergleich.js?v=0fa17b8", "./js/vg_app.js": "./js/vg_app.js?v=0fa17b8", "./js/vg_rechnen.js": "./js/vg_rechnen.js?v=0fa17b8", "./js/vg_zustand.js": "./js/vg_zustand.js?v=0fa17b8", "./js/zitat.js": "./js/zitat.js?v=0fa17b8", "./js/zustand.js": "./js/zustand.js?v=0fa17b8"}}</script>
+<script type="module" src="js/neu_app.js?v=0fa17b8"></script>
+</body>
+</html>
