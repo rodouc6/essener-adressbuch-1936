@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { entpacke, legeZusatz } from "../js/neu_haustabelle.js";
 import { MERKMALE, merkmal, wertFarbe, GLEICHSTAND } from "../js/neu_merkmale.js";
 import { rechne, punkte, bereinige } from "../js/neu_auswahl.js";
-import { einzelMaske, einzelZahlen, einzelHtml, klasseSchalter, istEinzel, klasseVon } from "../js/eigentuemer_wahl.js";
+import { einzelMaske, einzelZahlen, einzelHtml, klasseSchalter, istEinzel, klasseVon, klassenHinweis, bergbauOhneIndustrie } from "../js/eigentuemer_wahl.js";
 import { entpackeEintraege, MERKMALE as AW } from "../js/aw_daten.js";
 import { rechne as aRechne, verteilung } from "../js/aw_rechnen.js";
 import { lies, schreibe } from "../js/aw_zustand.js";
@@ -62,4 +62,10 @@ test("Vergleich steht im Link und übersteht Lesen und Schreiben", () => {
   for (const q of ["besitz=bergbau&mit=stadt", "besitz=bergbau&mit=a:besitz=genossenschaft_siedlung&mitn=Genossenschaft"]) assert.deepEqual(lies("?" + schreibe(lies("?" + q))), lies("?" + q));
   const z = lies("?besitz=bergbau&mit=" + encodeURIComponent("k:stellung=beamte&z=14")); assert.equal(z.mit, "k:stellung=beamte&z=14"); assert.equal(lies("?" + schreibe(z)).mit, z.mit);
   assert.equal(lies("?mit=boese:x").mit, "");
+});
+test("Hinweis an der Klasse Bergbau: nur beim Eigentümer, in der Legende nur ohne Industrie", () => {
+  assert.match(klassenHinweis(m, "bergbau"), /Vereinigten Stahlwerken stehen unter „Industrie“/);
+  assert.equal(klassenHinweis(m, "industrie"), ""); assert.equal(klassenHinweis(merkmal("stadtteil"), "bergbau"), "");
+  assert.equal(bergbauOhneIndustrie(m, ["bergbau"]), true);
+  assert.equal(bergbauOhneIndustrie(m, ["bergbau", "industrie"]), false); assert.equal(bergbauOhneIndustrie(m, []), false);
 });

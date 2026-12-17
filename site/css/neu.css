@@ -194,6 +194,7 @@
 .luecke-hj a { color: var(--blau); white-space: nowrap; }
 
 /* Einzelne Eigentümer unter ihrer Klasse im Ausklappfeld */
+.klassenhinweis { flex-basis: 100%; margin: 0 0 4px 4px; }
 .klassenzeile { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; }
 .einzel-auf { border: 0; background: none; font: inherit; font-size: 12px; color: var(--blau); cursor: pointer; padding: 5px 6px; min-height: 26px; white-space: nowrap; }
 .einzel-auf:hover { text-decoration: underline; }

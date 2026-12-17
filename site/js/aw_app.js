@@ -17,7 +17,7 @@ import { rechne, verteilung, flaechen, sechsecke, punkte, stellenJeHaus, einheit
 import { lies, schreibe, bereinige, ausKarte } from "./aw_zustand.js";
 import { lies as kLies } from "./neu_zustand.js";
 import { loeseMarke } from "./neu_marken.js";
-import { einzelVon, istEinzel, klasseVon, einzelZahlen, einzelHtml, klasseSchalter, EINZEL_HINWEIS } from "./eigentuemer_wahl.js";
+import { einzelVon, istEinzel, klasseVon, einzelZahlen, einzelHtml, klasseSchalter, klassenHinweis, EINZEL_HINWEIS } from "./eigentuemer_wahl.js";
 import { STADTTEILE_GEO } from "./neu_karte.js";
 import { Ansage } from "./meldungen.js";
 import { QUELLE } from "./zitat.js";
@@ -75,17 +75,17 @@ function ausklappHtml() {
   if (werte.length > 21 && !q) reihen = reihen.filter((c) => zahl[c] > 0 || wahl.includes(werte[c]));
   const gesamt = reihen.length;
   if (m.max && !q) reihen = reihen.slice(0, Math.max(m.max, wahl.length));
-  const was = m.gewicht ? "Betriebe" : "Einträge";
+  const was = m.gewicht ? "Betriebe" : m.haus ? "Häuser" : "Einträge";   // Merkmale des Hauses zählen Häuser (aw_rechnen.js)
   // Häuser je benanntem Eigentümer bei sonst gleicher Auswahl
   const zahlen = m.einzeln && einzelVon(T) && einzelVon(T).werte.length ? einzelZahlen(T, haeuserVon(rechne(E, MERKMALE, { ...z.wahl, besitz: [] }))) : null;
   return `<div class="akopf"><h2 id="ausklapp-titel" tabindex="-1">${esc(m.titel)}</h2><button type="button" class="zu" data-ausklapp-zu="1" aria-label="Feld schließen">✕</button></div>` +
-    `<p class="klein">${esc(m.hinweis || "")}${zahlen ? ` ${EINZEL_HINWEIS} Dort zählt die Zahl Häuser.` : ""}</p>` +
+    `<p class="klein">${esc(m.hinweis || "")}${zahlen ? ` ${EINZEL_HINWEIS}` : ""}</p>` +
     (m.suche ? `<input type="search" id="facettensuche" placeholder="${esc(m.titel)} suchen …" value="${esc(ui.facettensuche)}" autocomplete="off" aria-label="${esc(m.titel)} suchen">` : "") +
     `<div class="azeile"><span class="klein">Zahl = ${was} bei sonst gleicher Auswahl</span>${wahl.length ? `<button type="button" data-leeren="${esc(m.k)}">Auswahl leeren</button>` : ""}</div>` +
     `<div class="werte">` + (reihen.length ? reihen.map((c) => { const w = werte[c], an = wahl.includes(w);
       const pille = `<button type="button" class="wert${an ? " gewaehlt" : ""}${zahl[c] ? "" : " null"}" ${wertAttr(m, w)} aria-pressed="${an}">${m.farbe ? farbfleck(wertFarbe(m, w)) : ""}${esc(text(m, w))} <small>${zahlText(zahl[c])}</small></button>`;
-      if (!zahlen || q) return pille;
-      return `<span class="klassenzeile">${pille}${klasseSchalter(T, w, ui.klasse === w)}</span>` + (ui.klasse === w ? einzelHtml(T, { klasse: w, wahl, zahlen }) : ""); }).join("")
+      if (!zahlen || q) return pille + klassenHinweis(m, w);
+      return `<span class="klassenzeile">${pille}${klasseSchalter(T, w, ui.klasse === w)}</span>` + (ui.klasse === w ? einzelHtml(T, { klasse: w, wahl, zahlen }) : "") + klassenHinweis(m, w); }).join("")
       : zahlen ? "" : `<div class="klein">Kein Wert passt zu „${esc(ui.facettensuche)}“.</div>`) + (zahlen && q ? einzelHtml(T, { q: ui.facettensuche, wahl, zahlen }) : "") + `</div>` +
     (gesamt > reihen.length ? `<p class="klein">${zahlText(gesamt - reihen.length)} weitere Werte: über die Suche oben.</p>` : "") +
     `<div class="afuss"><span><b>${zahlText(R.summe.auswahl)}</b> ${esc(einheit(MERKMALE, z.wahl)[R.summe.auswahl === 1 ? 0 : 1])} in der Auswahl</span><button type="button" class="fertig" data-ausklapp-zu="1">Fertig</button></div>`;

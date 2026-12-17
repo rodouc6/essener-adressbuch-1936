@@ -49,3 +49,10 @@ export function klasseSchalter(T, klasse, offen) {
   return n ? `<button type="button" class="einzel-auf" data-klasse="${esc(klasse)}" aria-expanded="${offen}" aria-label="Einzelne Eigentümer der Klasse ${esc(KATEGORIEN[klasse] || klasse)}">einzelne ${offen ? "⌃" : "›"}</button>` : "";
 }
 export const EINZEL_HINWEIS = "Über „einzelne ›“ oder die Suche lassen sich auch benannte Eigentümer wählen, etwa die Fried. Krupp AG.";
+
+// Die Klassen folgen der Kuratierung: Montankonzerne sind „Industrie“. Wer Zechenhäuser sucht, sähe unter „Bergbau“ nur einen Teil
+// (Katernberg: 22 Häuser gegen 1.473); der Hinweis steht deshalb an der Klasse selbst (Christos 2026-12-17, S06.F2).
+export const BERGBAU_HINWEIS = "Häuser von Montankonzernen wie den Vereinigten Stahlwerken stehen unter „Industrie“.";
+export const klassenHinweis = (m, w) => (m.k === "besitz" && w === "bergbau" ? `<p class="klein klassenhinweis">${BERGBAU_HINWEIS}</p>` : "");
+// In der Legende nur, wenn „Bergbau“ ohne „Industrie“ gewählt ist: Dann fehlen diese Häuser auf der Karte.
+export const bergbauOhneIndustrie = (m, wahl) => m.k === "besitz" && wahl.includes("bergbau") && !wahl.includes("industrie");

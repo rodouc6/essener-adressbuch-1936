@@ -7,7 +7,7 @@ import { esc, schriftFarbe, anzahl } from "./popup.js";
 import { EBENEN, FARBEN } from "./konfig.js";
 import { hell } from "./kontur.js";
 import { falte } from "./schluessel.js";
-import { istEinzel, klasseVon, einzelHtml, klasseSchalter, EINZEL_HINWEIS } from "./eigentuemer_wahl.js";
+import { istEinzel, klasseVon, einzelHtml, klasseSchalter, klassenHinweis, bergbauOhneIndustrie, BERGBAU_HINWEIS, EINZEL_HINWEIS } from "./eigentuemer_wahl.js";
 import { adresseVon, adressZeile } from "./neu_haustabelle.js";
 import { MERKMALE, AUSKLAPPBAR, EINFAERBEN, MAX_GRUPPEN, GRAU, GLEICHSTAND, merkmal, wertText, wertFarbe, mitGruppenfarben } from "./neu_merkmale.js";
 import { UEBRIGE } from "./kuchen.js";
@@ -99,6 +99,7 @@ export function legendeHtml(S) {
     ? `<div class="lzeile fest"><span></span>${farbfleck(m.farbe.gemischt)}<span class="lt">mehrere Stellungen, keine Mehrheit</span><span></span></div>` +
       `<div class="lzeile fest"><span></span>${farbfleck(m.farbe.ungeprueft)}<span class="lt">ohne zugeordneten Beruf</span><span></span></div>` : "";
   return `<h2>${esc(m.titel)}</h2>` + (regel && !S.nah ? `<div class="klein">${regel}</div>` : "") + mehrFarben +
+    (bergbauOhneIndustrie(m, wahl) ? `<div class="klein">${BERGBAU_HINWEIS}</div>` : "") +
     (S.nah && wahl.length ? `<div class="lzeile fest"><span></span>${farbfleck(UEBRIGE)}<span class="lt">übrige eingetragene Personen</span><span></span></div>` : "") +
     reihen.map((w, i) => `<button type="button" class="lzeile${wahl.includes(w) ? " gewaehlt" : ""}" ${wertAttr(m, w)} aria-pressed="${wahl.includes(w)}" title="Anklicken: Wert wählen oder abwählen">` +
       `<span class="kasten" aria-hidden="true">${wahl.includes(w) ? "✓" : ""}</span>${farbfleck(wertFarbe(m, w, wahl), gruppen && i < MAX_GRUPPEN ? i + 1 : "")}` +
@@ -128,9 +129,9 @@ export function ausklappHtml(S) {
       const w = werte[c], an = wahl.includes(w), fleck = (gruppen ? an : true) && (S.farbe === m.k || !gruppen);
       const pille = `<button type="button" class="wert${an ? " gewaehlt" : ""}${zahl[c] ? "" : " null"}" ${wertAttr(m, w)} aria-pressed="${an}">` +
         `${fleck ? farbfleck(wertFarbe(m, w, wahl)) : ""}${esc(wertText(m, w, S.namen))} <small>${zahlText(zahl[c])}</small></button>`;
-      if (!m.einzeln || !S.einzelZahlen || q) return pille;
+      if (!m.einzeln || !S.einzelZahlen || q) return pille + klassenHinweis(m, w);
       const offen = S.klasse === w;
-      return `<span class="klassenzeile">${pille}${klasseSchalter(S.T, w, offen)}</span>` + (offen ? einzelHtml(S.T, { klasse: w, wahl, zahlen: S.einzelZahlen, farbfleck: (n) => (S.farbe === m.k ? farbfleck(wertFarbe(m, n, wahl)) : "") }) : "");
+      return `<span class="klassenzeile">${pille}${klasseSchalter(S.T, w, offen)}</span>` + (offen ? einzelHtml(S.T, { klasse: w, wahl, zahlen: S.einzelZahlen, farbfleck: (n) => (S.farbe === m.k ? farbfleck(wertFarbe(m, n, wahl)) : "") }) : "") + klassenHinweis(m, w);
     }).join("") : m.einzeln ? "" : `<div class="klein">Kein Wert passt zu „${esc(S.facettensuche || "")}“.</div>`) +
     (m.einzeln && S.einzelZahlen && q ? einzelHtml(S.T, { q: S.facettensuche, wahl, zahlen: S.einzelZahlen }) : "") + `</div>` +
     `<div class="afuss"><span><b>${zahlText(S.R.treffer.length)}</b> ${S.R.treffer.length === 1 ? "Haus" : "Häuser"} in der Auswahl</span><button type="button" class="fertig" data-ausklapp-zu="1">Fertig</button></div>`;
