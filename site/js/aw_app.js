@@ -193,7 +193,7 @@ function blattHtml() {
     (z.reiter === "stadtteile" ? stadtteileHtml() : verteilungHtml()) +
     `<div class="aw-laden"><span class="mgruppe">Als Datei</span><button type="button" data-csv="verteilung">Verteilung</button><button type="button" data-csv="stadtteile">Stadtteile</button>` +
     `<button type="button" data-csv="eintraege" title="Bis 5.000 Einträge die Einträge selbst, darüber die Liste der Häuser">Einträge</button>` +
-    `<select id="format" aria-label="Format der CSV-Datei"><option value="komma"${ui.format === "komma" ? " selected" : ""}>CSV mit Komma (R, Python)</option><option value="semikolon"${ui.format === "semikolon" ? " selected" : ""}>CSV mit Semikolon (Excel)</option></select></div>` +
+    `<select id="format" aria-label="Format der CSV-Datei"><option value="komma"${ui.format === "komma" ? " selected" : ""}>CSV mit Komma (R, Python)</option><option value="semikolon"${ui.format === "semikolon" ? " selected" : ""}>CSV mit Semikolon (Excel)</option></select> <a class="klein spaltenhilfe" href="ueber.html#daten" target="_blank" rel="noopener">Was steht in den Spalten?</a></div>` +
     `<div class="klein">Auswahl: ${esc(auswahlText())}. Datenstand ${esc(stand)}; nur verortete Einträge. Lizenz der Daten: CC BY-SA 4.0.</div>`;
 }
 

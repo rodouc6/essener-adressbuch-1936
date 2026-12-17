@@ -238,7 +238,7 @@ export function ergebnisHtml(S) {
       `<button type="button" data-bild="1" title="Kartenbild mit Legende, Maßstab und Quellenangabe als PNG">Als Bild</button> ` +
       `<button type="button" class="textknopf" data-merkliste="1">Merkliste${S.gemerkt ? ` (${zahlText(S.gemerkt)})` : ""} ›</button></div>` : "") +
     (n ? `<div class="exportzeile"><span class="klein">Auswahl als Datei:</span> <button type="button" data-export="komma" title="${esc(CSV_TITEL.komma)}">CSV</button> ` +
-      `<button type="button" data-export="semikolon" title="${esc(CSV_TITEL.semikolon)}">CSV für Excel</button></div>` + listeHtml(S) : "");
+      `<button type="button" data-export="semikolon" title="${esc(CSV_TITEL.semikolon)}">CSV für Excel</button> <a class="klein spaltenhilfe" href="ueber.html#daten" target="_blank" rel="noopener">Was steht in den Spalten?</a></div>` + listeHtml(S) : "");
 }
 
 // Mehrere Adressen auf einem Kartenpunkt: warum sie zusammenliegen, hängt an der Verortung jeder einzelnen (B16).

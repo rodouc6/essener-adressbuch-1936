@@ -9,6 +9,8 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
 ## Unveröffentlicht
 
 ### Neu
+- „Über das Projekt“ erklärt die Spalten der CSV-Dateien und verweist auf die offene Transkription und die Tabellen des Projekts;
+  der Verweis steht auch neben den Download-Knöpfen.
 - Suche auf Karte und Startseite: Stadtteile und die 18 Zechen mit belegtem Betrieb 1936 stehen in den Vorschlägen. Ein Stadtteil
   setzt den Filter, eine Zeche fährt die Karte hin und zeigt die Betriebsjahre. Heißt eine Person im Buch genauso („Altendorf“),
   sucht Enter weiter die Person.

@@ -457,3 +457,7 @@ footer { text-align: center; font-size: 12px; color: var(--grau); padding: 16px;
 .sprunglink { display: inline-block; margin: 6px 0 0; padding: 4px 6px; font-size: 13px; }
 .sprunglink[hidden] { display: none; }
 .sprunglink:not(:focus) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+.textseite .tabellenrahmen { overflow-x: auto; } .textseite h3 { font-size: 15px; margin: 18px 0 6px; }
+.textseite .spalten { border-collapse: collapse; width: 100%; font-size: 14px; }
+.textseite .spalten th, .textseite .spalten td { text-align: left; vertical-align: top; padding: 5px 10px 5px 0; border-bottom: 1px solid #e5e1d6; font-weight: 400; }
+.textseite .spalten thead th { font-weight: 600; } .textseite .spalten code { font-size: 13px; overflow-wrap: anywhere; } .textseite .spalten tbody th { width: 34%; }

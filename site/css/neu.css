@@ -201,3 +201,4 @@
 .einzel { flex-basis: 100%; width: 100%; display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0 8px; padding: 6px 0 2px 10px; border-left: 2px solid #d8d4cc; }
 .einzel .klein { flex-basis: 100%; }
 .einzel .wert { font-size: 12.5px; text-align: left; }
+.exportzeile .spaltenhilfe { display: block; margin-top: 4px; }
