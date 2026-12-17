@@ -1320,3 +1320,19 @@ def test_paket_mit_hauskennung(tmp_path):
     assert haus[alt] == neu
     kurz = json.loads((tmp_path / "adressen_kurz" / f"{scherbe(neu)}.json").read_text())
     assert list(kurz) == [neu] and kurz[neu][6] == "Grenzstr. 25 / Grenzstraße 25, Katernberg"
+
+
+def _eintrag_1935(i, strasse, teil="I", vorort="", firma="", **k):
+    return dict(dict(id=str(i), page=f"{teil}-1", teil=teil, stufe="haus", lat="51.45", lon="7.01", strasse_roh=strasse, strasse_norm=strasse.lower(),
+                     hausnr="5", hausnr_zusatz="", hausnr_bis="", Vorort=vorort, strasse_heute="", schl_nr="", stadtteil="Kray", herkunft="stadtplan_1935",
+                     lastname="Meier", firstname="Karl", Firmenname=firma), **k)
+
+
+def test_verschwundene_strassen_uebernehmen_keinen_eigentuemer_aus_fremden_strassen():
+    haeuser = gruppiere([_eintrag_1935(1, "Karlstraße"), _eintrag_1935(2, "Kaiserstraße", "II"), _eintrag_1935(3, "Karlstraße", "II", "Kray")], [])
+    je = {h["historisch"]: h for h in haeuser.values()}
+    assert je["Karlstraße 5"]["besitz"] == "ungeprueft" and je["Karlstraße 5"]["besitz_quelle"] == ""
+    # dieselbe verschwundene Straße in anderer Schreibung gilt weiter als dasselbe Haus
+    haeuser = gruppiere([_eintrag_1935(1, "Karlstraße"), _eintrag_1935(2, "Karlstr.", "II", strasse_norm="karlstraße")], [])
+    je = {h["historisch"]: h for h in haeuser.values()}
+    assert je["Karlstraße 5"]["besitz"] == "privatperson" and je["Karlstraße 5"]["besitz_quelle"] == "nummer"

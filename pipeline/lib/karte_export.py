@@ -129,7 +129,13 @@ def _zuordnung(e: dict, eigentuemer: dict[str, dict]) -> dict | None:
 
 
 def _strassenschluessel(e: dict) -> str:
-    return (e.get("schl_nr") or e.get("strasse_heute") or "").strip()
+    """Woran zwei Einträge als dieselbe Straße gelten. Verschwundene Straßen (nur am Stadtplan 1935 verortet) haben weder Schlüssel
+    noch heutigen Namen; dort zählen normalisierter Name und Vorort. Vorher war der Schlüssel leer und damit für alle diese Straßen
+    gleich: 196 Häuser bekamen Eigentümer gleicher Hausnummern aus fremden Straßen (behoben 2026-12-17)."""
+    s = (e.get("schl_nr") or e.get("strasse_heute") or "").strip()
+    if s or not (e.get("strasse_norm") or "").strip():
+        return s
+    return f"1935:{e['strasse_norm'].strip()}|{(e.get('Vorort') or '').strip()}"
 
 
 def hausnummernspannen(eintraege: list[dict], eigentuemer: dict[str, dict]) -> dict[str, list[dict]]:
@@ -189,7 +195,8 @@ def _besitz_aus_nummer(a: dict, nummern: dict[tuple[str, str, str], list[dict]])
     Straße, Nummer und desselben Zusatzes."""
     if _hat_teil_ii(a) or not a["eintraege"]:
         return
-    treffer = nummern.get((_strassenschluessel(a["eintraege"][0]), a["hausnr"], a["hausnr_zusatz"]))
+    strasse = _strassenschluessel(a["eintraege"][0])
+    treffer = nummern.get((strasse, a["hausnr"], a["hausnr_zusatz"])) if strasse else None
     if treffer:
         _uebernimm_besitz(a, treffer, "nummer")
 

@@ -47,6 +47,9 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
   erreichen jetzt das Kontrastmaß 4,5:1 (WCAG AA) auch über hellen Stellen des Stadtplans.
 
 ### Daten
+- Eigentümer an 208 Häusern verschwundener Straßen berichtigt: Straßen, die es heute nicht mehr gibt, galten alle als dieselbe;
+  deshalb übernahmen 196 Häuser Eigentümer gleicher Hausnummern aus fremden Straßen (seit 2026-09-26). Bei 136 Häusern ändert
+  sich die Eigentümerklasse, z. B. Bergbau 4.908 → 4.913 Häuser.
 - Neue Auswertungsebene „je Hauseigentümer“ (`site/daten/ebenen/eigentuemer.json`).
 - Personen, Stufe 1: 7.967 Eigentümerzeilen und 6.803 Gewerbezeilen mit einem Einwohnereintrag verknüpft (Feld `person` in den Hausdateien).
 - Startseite: 210 Beispieleinträge, räumlich gestreut im Ausschnitt des Stadtplans (`startseite.json`).

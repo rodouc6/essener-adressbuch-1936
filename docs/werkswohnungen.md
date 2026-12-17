@@ -12,9 +12,9 @@ Häuser verschiedener Unternehmen darin? (Forschungsfragen 8–12 der Recherche 
 
 - **Häuser:** Adressen der Besitzklassen `industrie` und `bergbau` (`kuratierung/eigentuemer.csv`, von Hand geprüft),
   einschließlich der Häuser, die das Adressbuch dem Eigentümer nur über eine Hausnummernspanne zuordnet
-  („2—84 E. …“). Stand: 7.766 Häuser Industrie, 4.908 Bergbau.
+  („2—84 E. …“). Stand: 7.789 Häuser Industrie, 4.913 Bergbau (Datenstand 2026-12-17).
 - **Unternehmen:** geprüfte, identifizierte Eigentümer (`eigentuemer_von` in `pipeline/lib/ebenen.py`, gleiche Regel
-  wie der Eigentümerindex). Krupp 3.112 Häuser, Vereinigte Stahlwerke 2.248, Hoesch Köln-Neuessen 1.431.
+  wie der Eigentümerindex). Krupp 3.115 Häuser, Vereinigte Stahlwerke 2.257, Hoesch Köln-Neuessen 1.431.
 - **Bewohner:** alle Einträge des Einwohnerverzeichnisses (Teil I) unter diesen Adressen; soziale Stellung aus
   `kuratierung/berufe.csv`, Berufsgruppe = OhdAB-Hauptgruppe.
 - **Vergleich:** dieselben Zählungen über alle Häuser einer Besitzklasse (`klasse:privatperson`,
