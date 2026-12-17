@@ -103,5 +103,5 @@
 .gegenbalken { height: 4px; margin-top: 2px; background: none; } .gegenbalken > span { background: #111827; }
 .aw-tabelle tr.duenn small { font-size: 10.5px; }
 /* Anteile auf dünner Grundlage (S10.F2): Balken blasser, Zahlen bleiben lesbar */
-.duenne-grundlage .balken > span { opacity: .4; }
+.duenne-grundlage .balken:not(.gegenbalken) > span { opacity: .4; }
 .duenne-grundlage .rz b { font-weight: 400; }
