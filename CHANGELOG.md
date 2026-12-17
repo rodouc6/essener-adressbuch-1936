@@ -6,7 +6,7 @@ nennt den Datenstand, der mit der Veröffentlichung online ging. Ältere Änderu
 Abschnitte: **Neu** (neue Funktionen), **Geändert** (sichtbar anders als vorher), **Daten** (Zählungen oder
 Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbeiten), **Behoben**.
 
-## Unveröffentlicht
+## 2026-12-17 (Datenstand 2026-12-17)
 
 Die Karte ist neu gebaut: ein Filtermodell mit Mehrfachauswahl statt Themen, dazu Auswertung und Vergleich als eigene Seiten.
 Alte Links öffnen die neue Karte. Nicht übernommen sind der Filter nach Genauigkeit der Verortung und der Schalter „Vorschläge
