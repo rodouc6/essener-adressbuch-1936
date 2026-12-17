@@ -60,6 +60,11 @@ export function einfaerbenHtml(S) {
 }
 
 // ---- Legende in der Leiste: Farbe, Name, Zahl der Häuser; jede Zeile ist zugleich der Schalter für diesen Wert ----
+// Zeile zu den grauen Häusern: in der Leiste, sobald etwas ausgeblendet wäre; im Bild (restBild gesetzt) nur, wenn sie zu sehen sind.
+export function restZeile(S) {
+  if (!S.T || !S.R || !S.R.treffer || S.R.treffer.length >= S.T.n || S.restBild === false) return "";
+  return `<div class="klein restzeile"><span class="restpunkt"></span> übriges Haus des Adressbuchs${S.restBild ? "" : ", nah herangezoomt"}</div>`;
+}
 const FORMZEILE = `<div class="klein formzeile"><span class="form voll"></span> hausgenau verortet <span class="form ungenau"></span> nur straßengenau oder nach dem Stadtplan 1935</div>`;
 // Zeile für Häuser, in denen zwei oder mehr Werte (Suchen) gleich häufig sind; nur, wenn es welche gibt.
 const gleichstandHtml = (S, was) => (S.gleichstand ? `<div class="lzeile fest"><span></span>${farbfleck(GLEICHSTAND)}<span class="lt">${was}</span><span class="lz">${zahlText(S.gleichstand)}</span></div>` : "");
@@ -67,16 +72,16 @@ const gleichstandHtml = (S, was) => (S.gleichstand ? `<div class="lzeile fest"><
 export function legendeHtml(S) {
   const groesse = `<div class="klein">Größe: ${S.marken.length ? "Treffer der Suche im Haus" : "Einträge im Haus"}.</div>`;
   if (S.farbe === "suche") {
-    if (!S.marken.length) return `<div class="klein">Noch nichts gesucht. Mehrere Suchen lassen sich mit dem + in den Vorschlägen nebeneinanderstellen.</div>` + FORMZEILE;
+    if (!S.marken.length) return `<div class="klein">Noch nichts gesucht. Mehrere Suchen lassen sich mit dem + in den Vorschlägen nebeneinanderstellen.</div>` + FORMZEILE + restZeile(S);
     return `<h2>Suche</h2>` + S.marken.map((m, i) => `<div class="lzeile fest"><span></span>${farbfleck(i < MAX_GRUPPEN ? FARBEN.gruppen[i] : GRAU, i + 1)}<span class="lt">${esc(m.text)}</span><span class="lz">${zahlText(S.R.jeMarke[i])}</span></div>`).join("") +
       gleichstandHtml(S, "gleich viele Treffer mehrerer Suchen") +
       (S.marken.length > 1 ? `<div class="klein"><span class="ringmuster"></span> dunkler Rand: mehrere Suchen im selben Haus</div>` : "") +
-      `<div class="klein">Zahl = Häuser. Weitere Suche dazustellen: + in den Vorschlägen.</div>` + groesse + FORMZEILE;
+      `<div class="klein">Zahl = Häuser. Weitere Suche dazustellen: + in den Vorschlägen.</div>` + groesse + FORMZEILE + restZeile(S);
   }
   if (!S.farbe) {
     const teile = wahlVon(S, merkmal("teil"));
     const farbe = S.marken.length ? FARBEN.neutral : teile.length === 1 ? FARBEN[teile[0]] : FARBEN.neutral;
-    return `<div class="lzeile fest"><span></span>${farbfleck(farbe)}<span class="lt">Haus der Auswahl</span><span></span></div>` + groesse + FORMZEILE;
+    return `<div class="lzeile fest"><span></span>${farbfleck(farbe)}<span class="lt">Haus der Auswahl</span><span></span></div>` + groesse + FORMZEILE + restZeile(S);
   }
   const m = merkmal(S.farbe), wahl = wahlVon(S, m), zahl = S.R.zahl[m.k], werte = werteVon(S.T, m), gruppen = mitGruppenfarben(m, wahl);
   let reihen = [];
@@ -106,7 +111,7 @@ export function legendeHtml(S) {
       `<span class="lt">${esc(wertText(m, w, S.namen))}</span><span class="lz">${zahlText(istEinzel(m, w) ? (S.einzelZahl && S.einzelZahl.get(w)) || 0 : zahl[werte.indexOf(w)])}</span></button>`).join("") + (S.nah ? "" : klassen + gleichstandHtml(S, wahl.length ? "gleich viele der gewählten Werte" : "mehrere Werte gleich häufig")) +
     (wahl.length > 1 && !S.nah ? `<div class="klein"><span class="ringmuster"></span> dunkler Rand: mehrere der gewählten Werte im selben Haus</div>` : "") +
     (m.person && reihen.length && S.nah !== false ? `<div class="klein">${S.nah ? "Ein Kuchenstück = eine eingetragene Person" : "<b>Nah herangezoomt</b> wird aus jedem Punkt ein Kuchen: ein Stück je eingetragener Person"}${wahl.length ? ", hellgrau = keiner der gewählten Werte" : ""}. Häuser an derselben Stelle sind zusammengezählt.</div>` : "") +
-    (reihen.length ? `<div class="klein">Zahl = Häuser, in denen der Wert vorkommt, ${S.nah ? "in der ganzen Auswahl, nicht nur im Ausschnitt" : "bei sonst gleicher Auswahl"}.</div>` : "") + groesse + FORMZEILE;
+    (reihen.length ? `<div class="klein">Zahl = Häuser, in denen der Wert vorkommt, ${S.nah ? "in der ganzen Auswahl, nicht nur im Ausschnitt" : "bei sonst gleicher Auswahl"}.</div>` : "") + groesse + FORMZEILE + restZeile(S);
 }
 
 // ---- Ausklappfeld: alle Werte eines Merkmals als Schalter mit Zahl ----

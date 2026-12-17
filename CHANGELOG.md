@@ -18,6 +18,8 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
   unter „Industrie“ geführt werden. Die Zuordnung selbst ist unverändert.
 
 ### Geändert
+- Karte: Wer sucht oder filtert, sieht aus der Nähe (etwa ab Stadtteilgröße) auch die übrigen Häuser, klein und grau. Ein Klick öffnet
+  sie. Auch im heruntergeladenen Bild stehen sie mit Legende; in den Blättern je Stadtteil nicht.
 - Auswertung: Haben weniger als die Hälfte der Personen eine bestimmbare Angabe oder gibt es weniger als 50 Angaben, steht das über
   den Anteilen, und die Balken sind blasser. Beispiel Witwen: 79,7 % Selbständige beruhen auf 543 von 17.651 Personen. Der Hinweis
   steht auch in der CSV.

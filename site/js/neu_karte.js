@@ -47,6 +47,10 @@ const KUCHEN_ABSTAND = ["step", ["zoom"], ka(7, 2.4, 22), 17, ka(9.5, 3.4, 31), 
 // Zahl der Häuser an einer Stelle: aus der Nähe ab zwei, sonst erst ab fünf, damit die Karte nicht mit Schrift zuläuft.
 const haeuserText = (ab) => ["case", [">=", ["get", "k"], ab], ["get", "t"], ""];
 const KUCHEN_GROESSE = ["interpolate", ["linear"], ["zoom"], 16, kr(4, 1.8, 14), 17, kr(7, 2.4, 22), 18, kr(11, 4, 36)];
+// Übrige Häuser in Grau erst aus der Nähe (Christos 2026-12-17, S13.F1), etwa ab Stadtteilgröße: In der Stadtansicht machten sie das
+// Bild unruhig. Klein, ohne Rand und durchscheinend, damit sie sich von grauen Werten der Legende unterscheiden.
+export const REST_AB = 13;
+const REST = "punkte-rest", REST_FARBE = "#8b93a1";
 const VON_KACHELN = new Set(["stadtteile-flaeche", "strassen-linie", "hex-flaeche", "adressen-haus", "adressen-ungenau", "adressen-auswahl"]);
 
 // Eigenschaften eines Kartenpunkts: h Nummer des Hauses, n Größe, c Füllfarbe, r Randfarbe, m mehrere Werte, l helle Füllung,
@@ -61,6 +65,7 @@ export class KarteNeu extends Karte {
     const q = super._eigeneQuellen();
     delete q.adressen;   // keine Adresskacheln: die Punkte kommen aus der Haustabelle
     q.punkte = { type: "geojson", data: this._punkte || LEER };
+    q[REST] = { type: "geojson", data: this._rest || LEER };
     q.kuchen = { type: "geojson", data: this._kuchen || LEER };
     q.auswahl = { type: "geojson", data: this._auswahlGeo || LEER };
     return q;
@@ -72,6 +77,8 @@ export class KarteNeu extends Karte {
       // Umriss der gewählten Stadtteile (Grenzen aus stadtteile.geojson)
       { id: "stadtteil-umriss", type: "line", source: "stadtteile", filter: this._umrissFilter(),
         paint: { "line-color": FARBEN.auswahl, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.2, 15, 2.5], "line-opacity": 0.7, "line-dasharray": [3, 2] } },
+      { id: REST, type: "circle", source: REST, minzoom: REST_AB,
+        paint: { "circle-color": REST_FARBE, "circle-opacity": 0.55, "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 1.8, 15, 3, 17, 5] } },
       { id: "punkte-haus", type: "circle", source: "punkte", filter: ["==", ["get", "u"], 0],
         paint: { "circle-radius": radiusRegel(this._minRadius || 0), "circle-color": ["to-color", ["get", "c"]], "circle-opacity": deck(0.9),
           "circle-stroke-color": ["to-color", ["get", "r"]], "circle-stroke-width": RAND, "circle-stroke-opacity": deck(0.9) } },
@@ -107,15 +114,18 @@ export class KarteNeu extends Karte {
         const h = this._naechster(e.point), z = m.getLayer("zechen") ? m.queryRenderedFeatures(e.point, { layers: ["zechen"] }) : [];
         if (h !== null && !(z.length && this._abstand(z[0], e.point) <= this._hausAbstand)) return this._melde("onKlick", h, e.lngLat);
         if (z.length) return this.zeigePopup(e.lngLat, zechePopupHtml(z[0].properties));
+        const r = this._naechster(e.point, 5, [REST]);          // graues Haus außerhalb der Auswahl
+        if (r !== null) return this._melde("onKlick", r, e.lngLat);
         this._melde("onLeerKlick");
       });
       m.on("mousemove", (e) => {
-        const h = this._naechster(e.point, 2);
+        const punkt = this._naechster(e.point, 2), h = punkt === null ? this._naechster(e.point, 2, [REST]) : punkt;
         if (h === this._ueber) return;
         this._ueber = h;
         m.getCanvas().style.cursor = h === null ? "" : "pointer";
         this._melde("onHover", h, h === null ? null : e.lngLat);
       });
+      m.on("zoom", () => this._baueRest());
       m.on("mouseout", () => { if (this._ueber !== null && this._ueber !== undefined) { this._ueber = null; m.getCanvas().style.cursor = ""; this._melde("onHover", null, null); } });
     }
     this.setzePlan(this.zustand.plan);
@@ -124,8 +134,8 @@ export class KarteNeu extends Karte {
 
   // Haus unter dem Zeiger: der nächstgelegene Punkt in einem kleinen Umkreis (kleine Punkte bleiben so treffbar).
   _abstand(f, punkt) { const p = this.map.project(f.geometry.coordinates); return (p.x - punkt.x) ** 2 + (p.y - punkt.y) ** 2; }
-  _naechster(punkt, umkreis = 5) {
-    const m = this.map, ebenen = PUNKT_EBENEN.filter((l) => m.getLayer(l));
+  _naechster(punkt, umkreis = 5, aus = PUNKT_EBENEN) {
+    const m = this.map, ebenen = aus.filter((l) => m.getLayer(l));
     if (!ebenen.length) return null;
     const f = m.queryRenderedFeatures([[punkt.x - umkreis, punkt.y - umkreis], [punkt.x + umkreis, punkt.y + umkreis]], { layers: ebenen });
     let best = null, abstand = Infinity;
@@ -136,6 +146,17 @@ export class KarteNeu extends Karte {
     this._hausAbstand = abstand;
     return best;
   }
+
+  // bauer: liefert die übrigen Häuser als [h, lng, lat]; null = keine zeigen. Gerechnet wird erst, wenn die Ebene zu sehen ist.
+  setzeRest(bauer) { this._restBauer = bauer; this._restFertig = false; if (!bauer || !this._baueRest()) this._zeigeRest(LEER); }
+  restSichtbar() { return !!this._restBauer && this.map.getZoom() >= REST_AB; }
+  _baueRest() {
+    if (this._restFertig || !this.restSichtbar()) return false;
+    this._restFertig = true;
+    this._zeigeRest({ type: "FeatureCollection", features: this._restBauer().map(([h, lng, lat]) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lng, lat] }, properties: { h } })) });
+    return true;
+  }
+  _zeigeRest(geo) { if (this._rest === geo) return; this._rest = geo; const q = this.map.getSource(REST); if (q && typeof q.setData === "function") q.setData(geo); }
 
   setzePunkte(features) {
     this._punkte = { type: "FeatureCollection", features };

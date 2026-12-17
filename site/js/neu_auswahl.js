@@ -85,6 +85,14 @@ export function summen(T, merkmale, wahl, marken, R) {
   return { eintraege, sucheTreffer, einwohner: einer ? einwohner : null, personMerkmal: einer, zweiPersonenmerkmale: personen.length > 1 };
 }
 
+// Übrige Häuser des Adressbuchs (Christos 2026-12-17, S13.F1): ein Vertreter je Kartenpunkt, an dem kein Haus der Auswahl liegt.
+export function uebrige(T, treffer) {
+  const belegt = new Uint8Array(T.amOrt.length), rest = [];
+  for (const h of treffer) belegt[T.ort[h]] = 1;
+  for (let o = 0; o < T.amOrt.length; o++) if (!belegt[o]) rest.push(T.amOrt[o][0]);
+  return rest;
+}
+
 // Kartenpunkte der Auswahl. farbe: "" (einheitlich), "suche" oder Schlüssel eines Merkmals. Je Haus der Auswahl:
 //   n         Größe: Treffer der Suche, sonst Einträge der gewählten Buchteile
 //   farbe     Füllfarbe

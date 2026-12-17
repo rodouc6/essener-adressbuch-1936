@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { entpacke, adressRang } from "../js/neu_haustabelle.js";
 import { MERKMALE, merkmal, wertText, wertFarbe, mitGruppenfarben, EINFAERBEN, MAX_GRUPPEN, GRAU, GLEICHSTAND, BRANCHE_FARBE } from "../js/neu_merkmale.js";
-import { rechne, summen, punkte, plaetze, nachAdresse, bereinige } from "../js/neu_auswahl.js";
+import { rechne, summen, punkte, uebrige, plaetze, nachAdresse, bereinige } from "../js/neu_auswahl.js";
 import { FARBEN } from "../js/konfig.js";
-import { punktArt, punktSatz } from "../js/neu_leiste.js";
+import { punktArt, punktSatz, restZeile } from "../js/neu_leiste.js";
 
 // Fünf Häuser. Spalten je Haus in der Reihenfolge der Kennungen a … e.
 //   a Katernberg  2 Bergleute (Arbeiter), Industrie
@@ -218,4 +218,18 @@ test("Punkte: Gleichstand zweier Suchen ist weiß, eine dritte häufigere hebt i
   const R = rechne(T, MERKMALE, {}, m), P = punkte(T, MERKMALE, {}, m, R, "suche");
   assert.deepEqual(P.farbe, [GLEICHSTAND, FARBEN.gruppen[1], FARBEN.gruppen[2]]);
   assert.equal(P.gleichstand, 1);
+});
+
+test("Übrige Häuser (S13.F1): ein Punkt je Stelle, keiner unter einem Treffer", () => {
+  const T = { amOrt: [[0], [1, 2], [3], [4, 5]] , ort: [0, 1, 1, 2, 3, 3] };
+  assert.deepEqual(uebrige(T, [1]), [0, 3, 4]);          // an Stelle 1 liegt ein Treffer, also auch kein graues Haus 2
+  assert.deepEqual(uebrige(T, [0, 2, 3, 5]), []);
+  assert.deepEqual(uebrige(T, []), [0, 1, 3, 4]);
+});
+test("Legende nennt die grauen Häuser nur, wenn es welche gibt; im Bild nur, wenn sie zu sehen sind", () => {
+  const S = (n, mehr = {}) => ({ T: { n: 6 }, R: { treffer: new Array(n) }, ...mehr });
+  assert.match(restZeile(S(2)), /übriges Haus des Adressbuchs, nah herangezoomt/);
+  assert.equal(restZeile(S(6)), "");
+  assert.equal(restZeile(S(2, { restBild: false })), "");
+  assert.match(restZeile(S(2, { restBild: true })), /übriges Haus des Adressbuchs<\/div>/);
 });

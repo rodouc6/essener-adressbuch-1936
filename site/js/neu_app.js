@@ -19,7 +19,7 @@ import { stufenHoehen, naechsteStufe, stufeFuerTaste, stufeNachZug, griffBeschri
 import { falte } from "./schluessel.js";
 import { adresseVon, adressZeile, hausVorschlaege, hatNummer, ladeHaustabelle } from "./neu_haustabelle.js";
 import { MERKMALE, EINFAERBEN, MAX_GRUPPEN, merkmal, wertText } from "./neu_merkmale.js";
-import { rechne, summen, punkte, nachAdresse, bereinige } from "./neu_auswahl.js";
+import { rechne, summen, punkte, uebrige, nachAdresse, bereinige } from "./neu_auswahl.js";
 import { lies, schreibe, leer, autoFarbe, setzeFarbe, ohneAusschnitt, MAX_MARKEN } from "./neu_zustand.js";
 import { dekodiereOderNull } from "./ansicht.js";
 import { linkStellung } from "./perspektiven_modell.js";
@@ -176,13 +176,14 @@ function zeigeKuchenInfo() { const an = kuchenSichtbar(); kuchenInfo.hidden = !a
 const tipp = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: "tipp", maxWidth: "260px" });
 function zeigeTipp(h, lngLat) {
   if (h === null || !T || matchMedia("(hover: none)").matches) { tipp.remove(); return; }
-  const amOrt = S ? T.amOrt[T.ort[h]].filter((x) => S.inAuswahl.has(x)) : [h];
+  const gewaehlte = S ? T.amOrt[T.ort[h]].filter((x) => S.inAuswahl.has(x)) : [h], aussen = !gewaehlte.length;
+  const amOrt = aussen ? T.amOrt[T.ort[h]] : gewaehlte;
   const st = T.code.stadtteil;
   const art = punktArt(T, amOrt);
   const text = amOrt.length > 1 ? `<b>${zahlText(amOrt.length)} Adressen an diesem Punkt</b><br>${!art.genau ? "nur straßengenau oder nach dem Stadtplan 1935 verortet" : !art.ungenau ? "hausgenau verortet, gleiche Stelle" : "zum Teil nur straßengenau verortet"}`
     : `<b>${esc(adresseVon(T, h).text)}</b><br>${esc(st.werte[st.nr[h]] || "ohne Stadtteil")}${adresseVon(T, h).heute ? `<br>heute ${esc(adresseVon(T, h).heute)}` : ""}`;
   const km = merkmal(z.farbe), kw = km ? z.wahl[km.k] : [];
-  const zeilen = kuchenMoeglich(km, kw) ? kuchenTeile(T, km, kw, amOrt).teile.map((t) => `<br><span style="display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #374151;background:${t.farbe}"></span> ${zahlText(t.n)} ${esc(t.wert ? wertText(km, t.wert, namen) : "übrige Einwohner")}`).join("") : "";
+  const zeilen = aussen ? `<br><i>${irgendwasGewaehlt() ? "nicht in der Auswahl" : ""}</i>` : kuchenMoeglich(km, kw) ? kuchenTeile(T, km, kw, amOrt).teile.map((t) => `<br><span style="display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #374151;background:${t.farbe}"></span> ${zahlText(t.n)} ${esc(t.wert ? wertText(km, t.wert, namen) : "übrige Einwohner")}`).join("") : "";
   tipp.setLngLat([T.lng[h], T.lat[h]]).setHTML(text + zeilen).addTo(karte.map);
 }
 
@@ -351,6 +352,8 @@ function neu({ push = false, einpassen = true } = {}) {
   const km = merkmal(z.farbe), kw = km ? z.wahl[km.k] : [], menge = new Set(R.treffer), kuchen = kuchenMoeglich(km, kw) ? kuchenFeatures(T, km, kw, R.treffer, menge) : [];
   if (kuchen.length) { const mit = new Set(kuchen.map((f) => T.ort[f.properties.h])); for (const f of features) if (mit.has(T.ort[f.properties.h])) f.properties.q = 1; }
   karte.setzePunkte(features);
+  const auswahl = R.treffer;
+  karte.setzeRest(auswahl.length < T.n ? () => uebrige(T, auswahl).map((h) => [h, T.lng[h], T.lat[h]]) : null);
   karte.setzeKuchen(kuchen); kuchenDa = kuchen.length > 0; zeigeKuchenInfo();
   karte.setzeUmriss(z.wahl.stadtteil);
   S = { T, R, summe: summen(T, MERKMALE, z.wahl, marken, R), liste: nachAdresse(T, R.treffer), inAuswahl: new Set(R.treffer), wahl: z.wahl, marken, farbe: z.farbe, gleichstand: P.gleichstand, hjBild, namen,
@@ -444,6 +447,7 @@ function klickPunkt(h) {
   tipp.remove();
   const amOrt = T.amOrt[T.ort[h]].filter((x) => S.inAuswahl.has(x));
   if (amOrt.length > 1) return zeigePunkt(h, true);
+  if (!amOrt.length && T.amOrt[T.ort[h]].length > 1) return zeigePunkt(h, false);   // graues Haus: alle Adressen an der Stelle
   oeffneHaus(T.id[h]);
 }
 // Liste der Häuser auf einem Kartenpunkt (B16). nurAuswahl: nur die Häuser der aktuellen Auswahl.
@@ -611,7 +615,7 @@ async function felderFuersBild() {
 function blattLegende(l, farben) {
   const gleich = (a) => { const c = document.createElement("i"); c.style.color = a; return c.style.color; }, inBalken = new Set(farben.map(gleich));
   return { ...l, titel: farben.length ? "Punkte auf der Karte" : l.titel, hinweise: [l.hinweise.filter((t) => !/^Zahl =/.test(t)).map((t) => (farben.length ? t.replace(/^Farbe: /, "Farben wie in den Balken: ") : t)).join(" ")],
-    eintraege: [...l.eintraege.filter((e) => e.form !== "voll" && !inBalken.has(gleich(e.farbe))).map(({ zahl, ...e }) => e), { form: "linie", text: "heutige Grenze des Stadtteils" }] };
+    eintraege: [...l.eintraege.filter((e) => e.form !== "voll" /* auch „übriges Haus“: im Blatt je Stadtteil fehlt die Ebene */ && !inBalken.has(gleich(e.farbe))).map(({ zahl, ...e }) => e), { form: "linie", text: "heutige Grenze des Stadtteils" }] };
 }
 let bildLaeuft = false;
 async function bildExport() {
@@ -623,13 +627,13 @@ async function bildExport() {
   try {
     const zeilen = auswahlInWorten(), heute = new Date(), zwei = (n) => String(n).padStart(2, "0");
     const legende = document.createElement("div");
-    legende.innerHTML = legendeHtml({ ...S, nah: kuchenSichtbar() });                     // dieselbe Legende wie in der Leiste
+    legende.innerHTML = legendeHtml({ ...S, nah: kuchenSichtbar(), restBild: karte.restSichtbar() });                     // dieselbe Legende wie in der Leiste
     const summe = $("#summe") ? $("#summe").textContent.replace(/\s+/g, " ").trim() : "";
     const mehr = await felderFuersBild(), ohne = ["stadtplan-1935"], datum = `${zwei(heute.getDate())}.${zwei(heute.getMonth() + 1)}.${heute.getFullYear()}`;
     const daten = `Daten: ${QUELLE}; Transkription: Verein für Computergenealogie, CC BY-SA 4.0${datenstand ? `; Datenstand ${datenstand}` : ""}.`;
     let blatt;
     if (mehr) {
-      const flaeche = await zeichneFelder(mehr.felder, { ohneEbenen: ohne }), grund = grundkartenQuellen(karte.map, ohne);
+      const flaeche = await zeichneFelder(mehr.felder, { ohneEbenen: [...ohne, "punkte-rest"] }), grund = grundkartenQuellen(karte.map, ohne);
       blatt = fasseEin(flaeche, { titel: mehr.titel, zeilen: zeilen.filter((t) => !t.startsWith("Stadtteil:")), legende: blattLegende(legendeAus(legende), (mehr.felder.find((f) => f.balken) || { balken: { reihen: [] } }).balken.reihen.map((r) => r.farbe)), schrift: flaeche.schrift,
         hinweise: hinweisBlock({ fehl: mehr.fehl, punkte: true, stand: datenstand, datum, adresse: lesbareAdresse(`${location.origin}${location.pathname}?${schreibe(ohneAusschnitt(z))}`) }),
         quelle: [quellenZeile(QUELLE, TRANSKRIPTION, grund)] });

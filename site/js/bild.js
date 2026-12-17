@@ -206,6 +206,7 @@ export function legendeAus(el, punktform = "kreis") {
       legende.eintraege.push({ form: "voll", farbe: "#6b7280", text: "hausgenau verortet" }, { form: "ungenau", farbe: "#6b7280", text: "nur straßengenau oder nach dem Stadtplan 1935" });
       continue;
     }
+    if (e.matches(".restzeile")) { legende.eintraege.push({ form: "voll", farbe: "#b9bec7", text: e.textContent.replace(/\s+/g, " ").trim() }); continue; }
     if (nurGewaehlte && e.matches("button.lzeile:not(.gewaehlt)")) continue;
     if (e.matches(".lzeile, .punktzeile")) {
       const fleck = e.querySelector(".fleck"), text = e.querySelector(".lt"), zahl = e.querySelector(".lz");
