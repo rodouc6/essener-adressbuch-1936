@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { entpacke } from "../js/neu_haustabelle.js";
 import { entpackeEintraege, MERKMALE, merkmal, spalte, wertText, EINFAERBEN, BLATT } from "../js/aw_daten.js";
-import { rechne, verteilung, flaechen, sechsecke, punkte, stellenJeHaus, einheit, bezugMerkmale } from "../js/aw_rechnen.js";
+import { rechne, verteilung, grundlage, flaechen, sechsecke, punkte, stellenJeHaus, einheit, bezugMerkmale } from "../js/aw_rechnen.js";
 
 // Drei Häuser. Einträge in der Reihenfolge der Häuser:
 //   a Katernberg, Industrie:  0 Arbeiter B21 Belegschaft Bergmann · 1 Arbeiter B24 Schlosser · 2 unbestimmt (Witwe) · 3 Eigentümer (Teil II)
@@ -206,4 +206,18 @@ test("Punkte: zwei Werte gleich häufig im Haus ergeben Platz −1 statt des ers
     const max = Math.max(0, ...Object.values(z)), vorn = Object.keys(z).filter((c) => z[c] === max);
     assert.equal(P.platz[i], vorn.length > 1 ? -1 : vorn.length ? Number(vorn[0]) : 0);
   });
+});
+
+test("Grundlage der Anteile (S10.F2): Hinweis unter der Hälfte, bei kleiner Zahl und beim Vergleichswert", () => {
+  const P = { einheit: "Einwohner" }, g = (summe, fehl, summeStadt = 0, fehlStadt = 0) => grundlage(P, { summe, fehl, summeStadt, fehlStadt });
+  assert.deepEqual(g(543, 17108).saetze, ["Nur 543 von 17.651 eingetragenen Personen (3 %) haben eine bestimmbare Angabe. Die Anteile gelten nur für sie."]);
+  assert.deepEqual(g(500, 500).saetze, []);                       // genau die Hälfte trägt
+  assert.equal(g(499, 501).duenn, true);
+  assert.match(g(3, 0).saetze[0], /Kleine Grundlage.* nur 3 Angaben/);
+  assert.equal(g(50, 0).klein, false);
+  assert.equal(g(2, 998).saetze.length, 1);                       // dünn geht vor klein, kein doppelter Hinweis
+  assert.match(g(2, 998).saetze[0], /unter 1 %/);
+  assert.deepEqual(g(0, 10).saetze, []);                          // keine Anteile, kein Vorbehalt
+  assert.equal(g(900, 100, 3, 97).satzStadt, "Der Vergleichswert beruht auf nur 3 von 100 eingetragenen Personen (3 %).");
+  assert.equal(g(900, 100, 900, 100).satzStadt, "");
 });

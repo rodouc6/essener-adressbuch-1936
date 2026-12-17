@@ -13,7 +13,7 @@ import { ladeHaustabelle } from "./neu_haustabelle.js";
 import { ladeEintraege, MERKMALE, merkmal, spalte, wertText, wertFarbe, EINFAERBEN, BLATT, FORMEN } from "./aw_daten.js";
 import { GLEICHSTAND } from "./neu_merkmale.js";
 import { schraffurEinrichten } from "./schraffur.js";
-import { rechne, verteilung, flaechen, sechsecke, punkte, stellenJeHaus, einheit, bezugMerkmale } from "./aw_rechnen.js";
+import { rechne, verteilung, grundlage, flaechen, sechsecke, punkte, stellenJeHaus, einheit, bezugMerkmale } from "./aw_rechnen.js";
 import { lies, schreibe, bereinige, ausKarte } from "./aw_zustand.js";
 import { lies as kLies } from "./neu_zustand.js";
 import { loeseMarke } from "./neu_marken.js";
@@ -106,7 +106,9 @@ function kopfHtml() {
   // „mit bestimmter Angabe zu …“ nur für Merkmale, die den Nenner einengen; der Stand tut das nicht (ohne Vermerk zählt mit).
   const wozu = bezugMerkmale(MERKMALE, z.wahl).map((m) => esc(m.titel)).join(" und ");
   return kopf + `<div class="aw-anteil"><b>${prozent(s.auswahl, s.bezug)}</b> der ${zahlText(s.bezug)} ${esc(e[2] === "Einträgen" || e[2] === "Betrieben" ? e[1] : e[2])}${wozu ? ` mit bestimmter Angabe zu ${wozu}` : ""}` +
-    (R.stadtteilAktiv ? ` in ${z.wahl.stadtteil.length === 1 ? esc(z.wahl.stadtteil[0]) : "den gewählten Stadtteilen"}<span class="stadt">Ganze Stadt: <b style="font-size:inherit">${prozent(s.auswahlStadt, s.bezugStadt)}</b> (${zahlText(s.auswahlStadt)} von ${zahlText(s.bezugStadt)})</span>` : "") + `</div>`;
+    (R.stadtteilAktiv ? ` in ${z.wahl.stadtteil.length === 1 ? esc(z.wahl.stadtteil[0]) : "den gewählten Stadtteilen"}<span class="stadt">Ganze Stadt: <b style="font-size:inherit">${prozent(s.auswahlStadt, s.bezugStadt)}</b> (${zahlText(s.auswahlStadt)} von ${zahlText(s.bezugStadt)})</span>` : "") + `</div>` +
+    // Der Nenner oben sind nur die Einträge mit bestimmter Angabe; sind das wenige, steht es dabei (S10.F2).
+    bezugMerkmale(MERKMALE, z.wahl).filter((m) => m.fehl).map((m) => grundlage(m, verteilung(E, m, R, 0)).saetze.join(" ")).filter(Boolean).map((t) => `<div class="hinweis warn">${esc(t)}</div>`).join("");
 }
 // ---- Gegenüberstellung: ein Vergleichswert je Zeile (Christos 2026-12-14, S08.F2 und S08.F3) ----
 // G = { art, name, kurz, R } oder null. Ohne eigene Wahl: mit Stadtteil dieselbe Auswahl in der ganzen Stadt, sonst die ganze Stadt.
@@ -150,9 +152,10 @@ function blockHtml(k, max) {
   let groesste = 0;
   for (const r of v.zeilen) groesste = Math.max(groesste, r.anteil, mitStadt ? r.stadt : 0);
   const fehlText = m.fehl ? text(m, m.fehl) : "";
-  const nenner = v.summe + v.fehl;
-  return `<section class="block"><h2>${esc(m.titel)}</h2>` +
+  const nenner = v.summe + v.fehl, g = grundlage(m, v), vorbehalt = [...g.saetze, mitStadt ? g.satzStadt : ""].filter(Boolean).join(" ");
+  return `<section class="block${g.duenn || g.klein ? " duenne-grundlage" : ""}"><h2>${esc(m.titel)}</h2>` +
     `<div class="klein">${zahlText(v.summe)} ${esc(m.einheit === "Einwohner" ? "eingetragene Personen" : m.einheit)}${m.fehl ? " mit bestimmter Angabe" : ""}${max && v.alle > max ? `; die ${max} häufigsten von ${v.alle} Werten` : ""}</div>` +
+    (vorbehalt ? `<div class="hinweis warn">${esc(vorbehalt)}</div>` : "") +
     v.zeilen.map((r) => `<button type="button" class="reihe${wahl.includes(r.wert) ? " gewaehlt" : ""}" ${wertAttr(m, r.wert)} aria-pressed="${wahl.includes(r.wert)}" title="Anklicken: als Filter setzen oder aufheben">` +
       `<span class="rt">${m.farbe ? farbfleck(wertFarbe(m, r.wert)) : ""}${esc(text(m, r.wert))}</span>` +
       `<span class="rz">${zahlText(r.n)} · <b>${prozentWert(r.anteil)}</b>${mitStadt ? `<span class="stadtwert" title="${esc(G.name)}: ${zahlText(r.nStadt)}">${G.kurz} ${prozentWert(r.stadt)}</span>` : ""}</span>` +
@@ -363,7 +366,8 @@ async function csv(art) {
     const zeilen = [];
     const gn = G ? G.name : "", gz = (a, s) => (G && s ? dezimal(a / s) : ""), gi = (n) => (G ? n : "");
     for (const [k] of BLATT) { const m = merkmal(k), v = verteilung(E, m, R, 0, G ? G.zahl[k] : undefined);
-      for (const r of v.zeilen) zeilen.push([m.titel, text(m, r.wert), r.n, m.einheit, dezimal(r.anteil), gn, gi(r.nStadt), gz(r.nStadt, v.summeStadt), ""]);
+      const gr = grundlage(m, v), vorbehalt = [...gr.saetze, G ? gr.satzStadt : ""].filter(Boolean).join(" ");
+      for (const r of v.zeilen) zeilen.push([m.titel, text(m, r.wert), r.n, m.einheit, dezimal(r.anteil), gn, gi(r.nStadt), gz(r.nStadt, v.summeStadt), vorbehalt]);
       if (v.leer) zeilen.push([m.titel, v.leerText, v.leer, m.einheit, dezimal(v.leer / v.summe), gn, gi(v.leerStadt), gz(v.leerStadt, v.summeStadt), "in den Anteilen mitgezählt"]);
       if (v.fehl) zeilen.push([m.titel, text(m, m.fehl), v.fehl, m.einheit, "", gn, gi(v.fehlStadt), "", "nicht bestimmbar; in den Anteilen nicht enthalten"]); }
     return ladeCsv("verteilung", ["merkmal", "wert", "anzahl", "einheit", "anteil_an_bestimmten", "vergleich_mit", "vergleich_anzahl", "vergleich_anteil", "hinweis"], zeilen);

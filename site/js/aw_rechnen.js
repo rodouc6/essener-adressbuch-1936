@@ -122,6 +122,23 @@ export function verteilung(E, m, R, max = 0, gegen = R.stadt[m.k]) {
     zeilen: reihen.map((c) => ({ wert: werte[c], n: zahl[c], anteil: summe ? zahl[c] / summe : 0, nStadt: stadt[c], stadt: summeStadt ? stadt[c] / summeStadt : null })) };
 }
 
+// Grundlage der Anteile eines Blocks (Christos 2026-12-17, S10.F2): „79,7 % Selbständige“ bei den Witwen beruht auf 543 von 17.651.
+//   duenn   weniger als die Hälfte hat eine bestimmbare Angabe (Grenze: Festlegung Claude)
+//   klein   weniger als 50 Angaben, wie „kleine Grundlage“ in der Tabelle der Stadtteile (S08.F4)
+// duennStadt: dasselbe für den Vergleichswert. Gibt Sätze zurück; leer = die Anteile tragen.
+export const DUENN = 0.5, KLEINE_ZAHL = 50;
+const DATIV = { Einwohner: "eingetragenen Personen", Häuser: "Häusern", Betriebe: "Betrieben", Einträge: "Einträgen" };
+const zahlDe = (n) => Number(n).toLocaleString("de-DE");
+const prozentDe = (a, b) => { const p = 100 * a / b; return p < 1 ? "unter 1 %" : `${Math.round(p)} %`; };
+export function grundlage(m, v) {
+  const alle = v.summe + v.fehl, alleStadt = v.summeStadt + v.fehlStadt, wer = DATIV[m.einheit] || m.einheit;
+  const duenn = v.fehl > 0 && v.summe > 0 && v.summe < DUENN * alle, klein = v.summe > 0 && v.summe < KLEINE_ZAHL;
+  const duennStadt = v.fehlStadt > 0 && v.summeStadt > 0 && v.summeStadt < DUENN * alleStadt, saetze = [];
+  if (duenn) saetze.push(`Nur ${zahlDe(v.summe)} von ${zahlDe(alle)} ${wer} (${prozentDe(v.summe, alle)}) ${v.summe === 1 ? "hat" : "haben"} eine bestimmbare Angabe. Die Anteile gelten nur für sie.`);
+  else if (klein) saetze.push(`Kleine Grundlage: Die Anteile beruhen auf nur ${zahlDe(v.summe)} ${v.summe === 1 ? "Angabe" : "Angaben"}.`);
+  return { duenn, klein, duennStadt, saetze, satzStadt: duennStadt ? `Der Vergleichswert beruht auf nur ${zahlDe(v.summeStadt)} von ${zahlDe(alleStadt)} ${wer} (${prozentDe(v.summeStadt, alleStadt)}).` : "" };
+}
+
 // ---- Flächen: Auswahl und Bezug je Feld (Stadtteil oder Sechseck), fünf gleich stark besetzte Klassen ----
 // feldVon[h]: Feld des Hauses h (−1 = keines), felder: Zahl der Felder, min: Mindestzahl im Nenner für einen Anteil.
 // anteil: mit engerer Auswahl der Anteil der Auswahl am Bezug, sonst die Zahl der Einträge.

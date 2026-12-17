@@ -12,6 +12,11 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
 - Karte und Auswertung: An der Eigentümerklasse „Bergbau“ steht, dass Häuser von Montankonzernen wie den Vereinigten Stahlwerken
   unter „Industrie“ geführt werden. Die Zuordnung selbst ist unverändert.
 
+### Geändert
+- Auswertung: Haben weniger als die Hälfte der Personen eine bestimmbare Angabe oder gibt es weniger als 50 Angaben, steht das über
+  den Anteilen, und die Balken sind blasser. Beispiel Witwen: 79,7 % Selbständige beruhen auf 543 von 17.651 Personen. Der Hinweis
+  steht auch in der CSV.
+
 ### Behoben
 - Auswertung: In den Feldern Stadtteil, Verortung und Eigentümer stand „Zahl = Einträge“; gezählt sind Häuser.
 
