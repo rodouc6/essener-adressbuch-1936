@@ -20,7 +20,7 @@ export function hinweisHJ(q, personen = []) {
 
 function person(z) {
   return { art: "person", text: `${z[1]}, ${z[2]}`.replace(/, $/, ""), untertitel: [z[3], z[4]].filter(Boolean).join(" · "),
-           eintragId: z[5], adressId: z[6], teil: z[7], q: z[1], nachname: z[1], vorname: z[2] };
+           eintragId: z[5], adressId: z[6], teil: z[7], beruf: z[3], q: z[1], nachname: z[1], vorname: z[2] };
 }
 
 // ---- Personensuche (B02, B09) ----
@@ -121,7 +121,8 @@ export async function vorschlaege(q, lader, alle = {}) {
   if (k.length < 2) return leer;
   const [namen, firmen, strassen, berufe, berufeNorm, eigentuemer, rubriken] = await Promise.all([
     personenSuche(q, lader), lader.firmen(praefix2(k)), lader.strassen(), lader.berufe(), lader.berufeNorm(), lader.eigentuemer(), lader.rubriken()]);
-  const alleP = namen.zeilen.map(person);
+  // Einträge ohne Vornamen ans Ende, wie in der Trefferliste (Prüfszenario S01): sonst füllen sie die fünf Plätze der Vorschläge.
+  const alleP = namen.zeilen.map(person).sort((a, b) => (a.vorname ? 0 : 1) - (b.vorname ? 0 : 1));
   let alleS = (strassen || []).filter((s) => s.schluessel.startsWith(k)).sort(strassenFolge).map((s) => strasse(s));
   // Adresse mit Hausnummer (B03): Nummer abtrennen, Straßen zum Anfang des Namens vorschlagen, je Vorschlag mit der Nummer.
   const adr = zerlegeAdresse(q);
@@ -138,7 +139,9 @@ export async function vorschlaege(q, lader, alle = {}) {
     ...(berufe || []).filter((z) => z[0].startsWith(k))
       .map((z) => ({ art: "beruf", text: z[1], untertitel: anzahl(z[2], "Eintrag", "Einträge"), beruf: z[1] })),
   ];
-  const alleE = (eigentuemer || []).filter((z) => z[0].startsWith(k))
+  // Eigentümer: Die Suche darf an jedem Wortanfang des Namens ansetzen („Krupp“ findet „Fried. Krupp AG“), die Eigentümer
+  // mit den meisten Häusern stehen zuerst (Prüfszenario S06: Die Firma mit 3.112 Häusern fehlte unter „Krupp“).
+  const alleE = (eigentuemer || []).filter((z) => ` ${z[0]}`.includes(` ${k}`)).sort((a, b) => b[2] - a[2])
     .map((z) => ({ art: "eigentuemer", text: z[1], untertitel: `${anzahl(z[2], "Haus", "Häuser")} · ${KATEGORIEN[z[3]] || z[3]}`, name: z[1] }));
   // Gewerberubriken (Teil III, Index suche/rubriken.json): Vorschlagsart "rubrik" → Vergleich rub:<Rubrik>
   const alleR = (rubriken || []).filter((z) => z[0].startsWith(k))

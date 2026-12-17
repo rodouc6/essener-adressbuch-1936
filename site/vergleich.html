@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essen 1936 – Vergleich</title>
+<!-- Vergleich: zwei bis vier gemerkte Auswahlen von Karte und Auswertung als Ebenen (js/vg_app.js). Punkte liegen in einer
+     Karte übereinander, Flächenkarten stehen nebeneinander. Noch nicht verlinkt und für Suchmaschinen gesperrt. -->
+<meta name="description" content="Zwei bis vier Auswahlen aus dem Essener Adressbuch 1936 als Ebenen einer Karte oder als Flächenkarten nebeneinander.">
+<link rel="icon" href="bilder/favicon.svg" type="image/svg+xml"><link rel="icon" href="bilder/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="bilder/favicon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="css/stil.css">
+<link rel="stylesheet" href="css/neu.css">
+<link rel="stylesheet" href="css/auswertung.css">
+<link rel="stylesheet" href="css/merkliste.css">
+<link rel="stylesheet" href="css/vergleich.css">
+</head>
+<body class="neu vergleichsseite">
+<header class="aw-kopf">
+  <a class="logo" href="index.html">Essen 1936</a><h1>Vergleich</h1>
+  <nav aria-label="Seiten"><a href="karte.html" id="zur-karte">‹ zur Karte</a><a href="auswertung.html">Auswertung</a><a href="schlaglichter.html">Schlaglichter</a><a href="ueber.html">Über das Projekt</a></nav>
+</header>
+<aside id="leiste" class="aw-leiste vg-leiste" aria-label="Ebenen des Vergleichs"><div class="hinweis laden">Ebenen werden gerechnet …</div></aside>
+<main id="mitte" class="aw-mitte" aria-label="Karten des Vergleichs">
+  <div class="aw-werkzeug">
+    <span class="mgruppe" id="form-titel">Darstellung</span><span id="form" class="aw-schalter" role="group" aria-labelledby="form-titel"></span>
+    <span id="feldwahl" class="vg-wahl" hidden><span class="mgruppe" id="feld-titel">Felder</span><span id="feld" class="aw-schalter" role="group" aria-labelledby="feld-titel"></span></span>
+    <span id="skalawahl" class="vg-wahl" hidden><span class="mgruppe" id="skala-titel">Farbklassen</span><span id="skala" class="aw-schalter" role="group" aria-labelledby="skala-titel"></span></span>
+    <span class="merkzeile"><button type="button" id="merken" title="Diesen Vergleich mit Namen und Notiz in die Merkliste legen">Merken</button><button type="button" id="bild" title="Karten mit Legende, Maßstab und Quellenangabe als PNG">Als Bild</button><button type="button" class="textknopf" id="merkliste-auf">Merkliste ›</button></span>
+  </div>
+  <div id="punktflaeche" class="aw-karte">
+    <div id="karte" class="vg-vollkarte" role="region" aria-label="Karte mit allen Ebenen"></div>
+    <div id="kartenlegende" class="aw-legende" role="region" aria-label="Legende der Karte"></div>
+  </div>
+  <div id="felder" class="vg-felder" hidden></div>
+</main>
+<div id="ansage" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<script src="vendor/maplibre-gl.js"></script>
+<script type="module" src="js/vg_app.js"></script>
+</body>
+</html>

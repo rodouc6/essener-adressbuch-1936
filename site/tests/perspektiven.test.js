@@ -23,9 +23,21 @@ test("fuellePlatzhalter aus kennzahlen", () => {
   assert.equal(fuellePlatzhalter("{stellung_geprueft_prozent}", kz), "{stellung_geprueft_prozent}");
 });
 
-test("linkKarte kodiert die Ansicht, formFuer bildet ab", () => {
+test("linkKarte: Stellung führt in die Auswertung, Eigentum und Gewerbe haben dort kein gleiches Maß (S16.F1)", () => {
+  const such = (a) => { const l = linkKarte(normalisiere(a)); return l === null ? null : [l.split("?")[0], Object.fromEntries(new URLSearchParams(l.split("?")[1] || ""))]; };
+  const zwei = (name, aus) => [{ name, aus, farbe: "#e69f00" }, { name: "übrige bestimmte", aus: ["ohne_erwerb"], farbe: "#c8c8c8" }];
+  assert.deepEqual(such({ form: "stadtteilkarte", gruppen: zwei("Arbeiter", ["arbeiter"]), bezug: "Arbeiter" }), ["auswertung.html", { stellung: "arbeiter" }]);
+  assert.deepEqual(such({ form: "rangliste", gruppen: zwei("Arbeiter", ["arbeiter"]), bezug: "Arbeiter" }), ["auswertung.html", { stellung: "arbeiter", reiter: "stadtteile" }]);
+  // alle Stellungen zugleich: kein Wert gewählt, das Blatt zeigt die Verteilung
+  assert.deepEqual(such({ form: "balken" }), ["auswertung.html", {}]);
+  // Kaufleute den Angestellten zugerechnet: dann gehören sie auch in die Auswahl
+  assert.deepEqual(such({ form: "stadtteilkarte", kaufleute: "angestellte", gruppen: zwei("Bürgertum", ["beamte", "angestellte"]), bezug: "Bürgertum" }), ["auswertung.html", { stellung: "beamte|angestellte|kaufleute" }]);
+  // ein Balken je Stadtteil: Die Auswertung würde sie zusammenzählen, die Karte zeigt sie getrennt
+  assert.deepEqual(such({ form: "balken", mass: "mischung", filter: { je_einheit: true, stadtteil: ["Stadtkern", "Katernberg"] } }), ["karte.html", { stadtteil: "Stadtkern|Katernberg", farbe: "stellung" }]);
+  for (const daten of ["besitz", "gewerbe"]) for (const form of ["balken", "rangliste", "stadtteilkarte"]) assert.equal(such({ daten, form }), null, `${daten} ${form}`);
+});
+test("formFuer bildet ab", () => {
   const a = normalisiere({ daten: "besitz", ebene: "stadtteil", form: "karte" });
-  assert.match(linkKarte(a), /^karte\.html\?ansicht=[A-Za-z0-9_-]+$/);
   assert.equal(formFuer(a), "stadtteilkarte");
   assert.equal(formFuer(normalisiere({ form: "multiples" })), "balken");
   assert.equal(formFuer(normalisiere({ form: "bubbles" })), "bubbles");
@@ -268,7 +280,6 @@ test("formFuer punktkarte; linkKarte führt Punktkarten auf das Thema Bergbau mi
   assert.equal(linkKarte(a), "karte.html?thema=bergbau");
   assert.equal(linkKarte({ ...a, punkte: { zustand: "karten", hervor: ["Leitung und Beamte"] } }), "karte.html?thema=bergbau&klassen=leitung");
   assert.equal(linkKarte({ ...a, daten: "besitz", punkte: { zustand: "haeuser", hervor: [] } }), null);
-  assert.match(linkKarte(normalisiere({ daten: "besitz", ebene: "stadtteil", gruppen: g })), /^karte\.html\?ansicht=/);
 });
 
 import { punktKontext } from "../js/perspektiven_modell.js";

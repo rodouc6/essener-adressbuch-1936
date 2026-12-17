@@ -63,7 +63,22 @@ export function linkKarte(ansicht) {
     const eig = ((ansicht.filter && ansicht.filter.einheiten) || []).filter((id) => !String(id).startsWith("klasse:")).slice(0, 5);
     return eig.length ? `karte.html?${new URLSearchParams({ vergleich: eig.map((id) => `eig:${id}`).join("|") })}` : null;
   }
-  return `karte.html?ansicht=${kodiere(ansicht)}`;
+  return linkStellung(ansicht);
+}
+// Ansichten nach Stadtteil (Christos 2026-12-17, S16.F1): Die Stellung zeigt die Auswertung mit demselben Nenner (eingetragene
+// Personen mit bestimmter Stellung, Mindestzahl 200). Für Eigentum (Anteil der Häuser) und Gewerbe (Betriebe je 1.000 Einträge)
+// hat sie kein gleiches Maß; dort lieber kein Verweis (null) als einer auf andere Zahlen.
+export function linkStellung(a) {
+  if (!a || (a.daten || "stellung") !== "stellung" || (a.ebene || "stadtteil") !== "stadtteil") return null;
+  const ziel = (seite, p) => { const q = new URLSearchParams(p).toString(); return seite + (q ? `?${q}` : ""); };
+  const f = a.filter || {};
+  // Ein Balken je Stadtteil: Die Auswertung zählte die Stadtteile zusammen, die Karte zeigt sie getrennt.
+  if (f.je_einheit) return (f.stadtteil || []).length ? ziel("karte.html", { stadtteil: f.stadtteil.join("|"), farbe: "stellung" }) : null;
+  if (a.form === "balken") return ziel("auswertung.html", {});
+  const werte = [...((a.gruppen.find((g) => g.name === a.bezug) || { aus: [] }).aus)];
+  if (!werte.length) return null;
+  if (a.kaufleute && werte.includes(a.kaufleute) && !werte.includes("kaufleute")) werte.push("kaufleute");
+  return ziel("auswertung.html", { stellung: werte.join("|"), ...(a.form === "rangliste" ? { reiter: "stadtteile" } : {}) });
 }
 export const linkWerkstatt = (ansicht) => `werkstatt.html?ansicht=${kodiere(ansicht)}`;
 

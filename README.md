@@ -15,7 +15,7 @@ gegliedert. Dazu die Datenaufbereitung, mit der die Karte entsteht.
 > type of owner, and tells the findings in short chapters. Automatic
 > assignments are marked as such throughout. The project is work in progress.
 
-![Die Karte mit dem Thema Berufe: Punkte in den Farben der sozialen Stellung, links die Suche und der Themenbaum, rechts die Legende](docs/bilder/karte-berufe.jpg)
+![Die Karte, eingefärbt nach Stellung im Beruf: ein Punkt je Haus, links Suche, Filter und Legende](docs/bilder/karte-stellung_2026-12.jpg)
 
 ## Worum es geht
 
@@ -43,12 +43,16 @@ Dieses Projekt legt die Transkription auf die heutige Stadtkarte:
 
 Die Karte bietet Suche nach Namen, Straßen, Berufen und Firmen, eine
 Hausansicht mit allen Einträgen und dem Verweis auf die Seite der Vorlage,
-drei Themen (Bergbau, Berufe nach Stellung, Besitz) mit ein- und
-ausschaltbaren Gruppen, den Vergleich von bis zu fünf Berufen oder
-Eigentümern und einen CSV-Export der Treffer. Die Seite „Schlaglichter“
+Filter und Färbung nach Stadtteil, Stellung, Berufsgruppe, Rang im Bergbau,
+Eigentümer und Branche, bis zu fünf Suchen nebeneinander, dazu Export als
+CSV und als Bild. Die Auswertung rechnet dieselbe Auswahl als Anteile,
+Flächenkarte und Tabelle je Stadtteil, der Vergleich stellt zwei bis vier
+gemerkte Auswahlen nebeneinander. Die Seite „Schlaglichter“
 erzählt in vier Kapiteln, was sich aus den Daten lesen lässt.
 
-![Die Hausansicht: ein Haus an der Alfredstraße mit Eigentümer, Bewohnern und Beruf, der Vergleichstreffer farbig hervorgehoben](docs/bilder/hausansicht.jpg)
+![Die Hausansicht: das Haus Grendplatz 3 in Steele mit seinen Einträgen, darunter jeweils abgesetzt die Einordnung des Projekts](docs/bilder/hausansicht_2026-12.jpg)
+
+![Die Auswertung: Arbeiteranteil je Stadtteil als Flächenkarte, rechts die Verteilung mit dem Wert der ganzen Stadt](docs/bilder/auswertung_2026-12.jpg)
 
 ## Die Daten
 
@@ -131,7 +135,7 @@ stehen in [`docs/datenquelle_lizenz.md`](docs/datenquelle_lizenz.md).
 ## Aufbau des Repositorys
 
 ```
-site/            Website: Karte, Schlaglichter, Über, Impressum (site/daten/ wird erzeugt)
+site/            Website: Karte, Auswertung, Vergleich, Schlaglichter, Über, Impressum (site/daten/ wird erzeugt)
 pipeline/        Schritte 01–06 und Bibliothek (pipeline/lib/)
 kuratierung/     von Hand gepflegte Tabellen: Eigentümer, Berufe, Gewerbe, Zechen, Themen, Kapitel
 werkzeuge/       Prüf- und Kuratierungswerkzeuge (Browser-Editoren, Abgleiche, Deploy)

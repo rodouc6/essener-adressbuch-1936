@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Prüfszenarien: neue Karte, Auswertung, Vergleich</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Durchspielen der Prüfszenarien für karte-neu.html, auswertung.html und vergleich.html. Christos und Claude sind die
+  Tester: Jedes Szenario gibt eine Rolle und ein Anliegen vor; gespielt wird in einem zweiten Tab.
+  Start: bash werkzeuge/karte_neu_starten.sh  →  http://localhost:8768/werkzeuge/pruefszenarien.html
+         (Claude trägt mit ?wer=claude ein.)
+  Daten: werkzeuge/pruefszenarien.json (Szenarien und Erwartungswerte; Nachrechnung: werkzeuge/pruefszenarien_zahlen.py).
+  Speichert jedes Urteil sofort nach docs/pruefszenarien_ergebnisse.csv (POST /speichern/pruefszenarien.csv).
+-->
+<style>
+html,body{height:100%;margin:0;font:15px/1.5 system-ui,sans-serif;color:#1f2328}
+body{display:grid;grid-template-rows:auto 1fr;grid-template-columns:330px 1fr;height:100vh}
+header{grid-column:1/3;display:flex;gap:14px;align-items:center;padding:7px 14px;background:#f3f3f3;border-bottom:1px solid #ccc;flex-wrap:wrap;font-size:14px}
+header .status{margin-left:auto;color:#555}header .status.fehler{color:#b00020;font-weight:600}
+header button{font:inherit;padding:3px 10px;border:1px solid #999;border-radius:4px;background:#fff;cursor:pointer}
+nav{overflow:auto;border-right:1px solid #ccc;font-size:13.5px}
+nav .grp{background:#e5e7eb;font-weight:600;color:#444;font-size:12px;padding:4px 10px}
+nav button{display:grid;grid-template-columns:34px 1fr auto;gap:6px;align-items:baseline;width:100%;text-align:left;font:inherit;padding:6px 10px;border:0;border-bottom:1px solid #f0f0f0;background:#fff;cursor:pointer}
+nav button:hover{background:#f7f7f7}nav button.aktiv{background:#fff7d6}
+nav .nr{font-weight:600}nav .kern{color:#92400e;font-size:11px;font-weight:600;margin-left:4px}
+nav .chips{display:flex;gap:3px}
+.chip{font-size:11px;padding:0 5px;border-radius:3px;background:#e5e7eb;color:#374151;white-space:nowrap}
+.u-geht,.u-passt{background:#d1fae5;color:#065f46}.u-umweg,.u-offen{background:#fde68a;color:#78350f}
+.u-geht_nicht,.u-aendern{background:#fed7aa;color:#7c2d12}.u-fehler{background:#fecaca;color:#7f1d1d}
+main{overflow:auto;padding:16px 26px 60px}
+main>*{max-width:860px}
+h1{font-size:21px;margin:0 0 2px}
+h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:#555;margin:22px 0 6px}
+.meta{color:#555;font-size:13px;margin-bottom:10px}.meta span{margin-right:12px}
+.rolle{margin:10px 0 0;color:#333}
+blockquote{margin:8px 0 0;padding:10px 14px;background:#f6f8fa;border-left:4px solid #9aa4b2;font-size:16px}
+ol,ul{margin:4px 0;padding-left:22px}li{margin:3px 0}
+.start a{display:inline-block;margin:0 8px 6px 0;padding:5px 12px;border:1px solid #1d4ed8;border-radius:4px;color:#1d4ed8;text-decoration:none;background:#fff}
+.start a:hover{background:#eff6ff}
+details{margin-top:18px;border:1px solid #d0d7de;border-radius:6px;padding:8px 14px;background:#fcfcfd}
+details summary{cursor:pointer;font-weight:600}
+details .start a{border-color:#6b7280;color:#374151}
+.q{display:inline-block;min-width:16px;text-align:center;font-size:11px;font-weight:700;border-radius:3px;padding:0 4px;margin-right:6px;color:#fff}
+.q-R{background:#047857}.q-A{background:#6b7280}
+.klein{font-size:12.5px;color:#555}
+.urteil{margin-top:8px;padding:10px 12px;border:1px solid #d0d7de;border-radius:6px;background:#fff}
+.urteil .knoepfe{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.urteil button{font:inherit;padding:5px 12px;border:1px solid #999;border-radius:4px;background:#fff;cursor:pointer}
+.urteil button[aria-pressed=true]{outline:3px solid #111;outline-offset:1px}
+.urteil button[data-u=geht],.urteil button[data-u=passt]{background:#d1fae5}
+.urteil button[data-u=umweg],.urteil button[data-u=offen]{background:#fde68a}
+.urteil button[data-u=geht_nicht],.urteil button[data-u=aendern]{background:#fed7aa}
+.urteil button[data-u=fehler]{background:#fecaca}
+.urteil textarea{width:100%;min-height:54px;font:inherit;box-sizing:border-box;margin-top:2px}
+.urteil .frage{font-weight:600}
+.anderer{margin-top:6px;padding:6px 10px;background:#f6f8fa;border-radius:4px;font-size:13.5px;white-space:pre-wrap}
+.leer{color:#777;padding:20px}
+@media (max-width:800px){body{grid-template-columns:1fr;grid-template-rows:auto 220px 1fr}header{grid-column:1}nav{border-right:0;border-bottom:1px solid #ccc}}
+</style></head>
+<body>
+<header>
+  <b>Prüfszenarien</b>
+  <span id="fortschritt"></span>
+  <label><input type="checkbox" id="nurKern"> nur Kernrunde</label>
+  <label><input type="checkbox" id="nurOffen"> nur offene</label>
+  <button type="button" id="protokoll" title="Alle Urteile und Notizen als Markdown-Datei, zum Ablegen im Vault">Protokoll laden</button>
+  <span class="klein">↑/↓ blättern</span>
+  <span class="status" id="status"></span>
+</header>
+<nav id="liste" aria-label="Szenarien"></nav>
+<main id="detail"><div class="leer">Lade …</div></main>
+<script>
+"use strict";
+const WER = new URLSearchParams(location.search).get("wer") === "claude" ? "claude" : "christos";
+const ANDERER = WER === "claude" ? "christos" : "claude";
+const NAME = { christos: "Christos", claude: "Claude" };
+const URTEILE = { szenario: [["geht", "geht"], ["umweg", "geht mit Umweg"], ["geht_nicht", "geht nicht"], ["fehler", "Fehler gefunden"]],
+                  frage: [["passt", "so lassen"], ["aendern", "ändern"], ["offen", "noch offen"]] };
+const TEXT = Object.fromEntries([...URTEILE.szenario, ...URTEILE.frage]);
+const QUELLE = { R: "am Datenpaket nachgerechnet (pruefszenarien_zahlen.py)", A: "von Claude am 14.12.2026 in der Anwendung abgelesen" };
+const WARTE = "essen1936.pruefszenarien.ungespeichert";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = (id) => document.getElementById(id);
+const tag = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? iso.split("-").reverse().join(".") : iso || "");
+
+let D = null, aktiv = "", ergebnisse = {};   // ergebnisse["S01|christos"] = { urteil, notiz, datum }
+const schluessel = (punkt, wer) => `${punkt}|${wer}`;
+const von = (punkt, wer) => ergebnisse[schluessel(punkt, wer)] || { urteil: "", notiz: "" };
+
+// Kleine CSV-Lesung (Anführungszeichen, Zeilenumbrüche in Feldern) für docs/pruefszenarien_ergebnisse.csv.
+function liesCsv(text) {
+  const zeilen = []; let feld = "", zeile = [], inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) { if (c === '"') { if (text[i + 1] === '"') { feld += '"'; i++; } else inQ = false; } else feld += c; }
+    else if (c === '"') inQ = true;
+    else if (c === ",") { zeile.push(feld); feld = ""; }
+    else if (c === "\n") { zeile.push(feld); zeilen.push(zeile); zeile = []; feld = ""; }
+    else if (c !== "\r") feld += c;
+  }
+  if (feld || zeile.length) { zeile.push(feld); zeilen.push(zeile); }
+  const kopf = zeilen.shift() || [];
+  return zeilen.filter((z) => z.length === kopf.length).map((z) => Object.fromEntries(kopf.map((k, i) => [k, z[i]])));
+}
+
+function status(text, fehler = false) { const s = $("status"); s.textContent = text; s.classList.toggle("fehler", fehler); }
+
+async function sende(zeile) {
+  const r = await fetch("/speichern/pruefszenarien.csv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ zeile }) });
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+}
+// Was der Server nicht angenommen hat, bleibt im Browser liegen und geht beim nächsten Speichern mit.
+const wartend = () => { try { return JSON.parse(localStorage.getItem(WARTE) || "{}"); } catch { return {}; } };
+async function speichere(punkt, art, titel) {
+  const e = von(punkt, WER), zeile = { punkt, wer: WER, art, titel, urteil: e.urteil, notiz: e.notiz };
+  const offen = { ...wartend(), [schluessel(punkt, WER)]: zeile };
+  for (const [k, z] of Object.entries(offen)) {
+    try { await sende(z); delete offen[k]; }
+    catch (f) { localStorage.setItem(WARTE, JSON.stringify(offen)); status(`Nicht gespeichert (${f.message}). Läuft der Server aus werkzeuge/karte_neu_starten.sh? Die Eingabe bleibt in diesem Browser liegen.`, true); return; }
+  }
+  localStorage.removeItem(WARTE);
+  status(`gespeichert ${new Date().toLocaleTimeString("de-DE")} · docs/pruefszenarien_ergebnisse.csv`);
+}
+
+function setze(punkt, art, titel, aenderung) {
+  ergebnisse[schluessel(punkt, WER)] = { ...von(punkt, WER), ...aenderung };
+  speichere(punkt, art, titel);
+  zeigeListe(); zeigeFortschritt();
+}
+
+const chip = (punkt, wer) => { const u = von(punkt, wer).urteil; return u ? `<span class="chip u-${u}" title="${NAME[wer]}: ${esc(TEXT[u])}">${NAME[wer][0]}${wer === "claude" ? "l" : "h"}</span>` : ""; };
+function sichtbar() {
+  return D.szenarien.filter((s) => (!$("nurKern").checked || s.kern) && (!$("nurOffen").checked || !von(s.id, WER).urteil || s.fragen.some((f) => !von(f.id, WER).urteil)));
+}
+function zeigeListe() {
+  let gruppe = "", html = "";
+  for (const s of sichtbar()) {
+    if (s.gruppe !== gruppe) { gruppe = s.gruppe; html += `<div class="grp">${esc(gruppe)}</div>`; }
+    html += `<button type="button" data-id="${s.id}" class="${s.id === aktiv ? "aktiv" : ""}"><span class="nr">${s.id}</span><span>${esc(s.titel)}${s.kern ? `<span class="kern">Kern</span>` : ""}</span><span class="chips">${chip(s.id, "christos")}${chip(s.id, "claude")}</span></button>`;
+  }
+  $("liste").innerHTML = html || `<div class="leer">Nichts mehr offen.</div>`;
+}
+function zeigeFortschritt() {
+  const fragen = D.szenarien.flatMap((s) => s.fragen), fertig = (liste) => liste.filter((x) => von(x.id, WER).urteil).length;
+  const kern = D.szenarien.filter((s) => s.kern);
+  $("fortschritt").textContent = `${NAME[WER]}: ${fertig(D.szenarien)} von ${D.szenarien.length} Szenarien (Kernrunde ${fertig(kern)} von ${kern.length}), ${fertig(fragen)} von ${fragen.length} Fragen`;
+}
+
+function urteilBlock(punkt, art, titel, frage = "", hintergrund = "") {
+  const e = von(punkt, WER), a = von(punkt, ANDERER);
+  return `<div class="urteil" data-punkt="${punkt}" data-art="${art}" data-titel="${esc(titel)}">` +
+    (frage ? `<div class="frage">${esc(frage)}</div>${hintergrund ? `<div class="klein">${esc(hintergrund)}</div>` : ""}<div class="klein">„so lassen“ = der heutige Stand bleibt; „ändern“ = es soll anders werden (wie, in die Notiz).</div>` : "") +
+    `<div class="knoepfe">${URTEILE[art].map(([u, t]) => `<button type="button" data-u="${u}" aria-pressed="${e.urteil === u}">${esc(t)}</button>`).join("")}</div>` +
+    `<textarea aria-label="Notiz zu ${esc(titel)}" placeholder="${frage ? "Begründung, andere Lösung …" : "Wo hakte es? Was fiel auf? Was fehlt?"}">${esc(e.notiz)}</textarea>` +
+    (a.urteil || a.notiz ? `<div class="anderer"><b>${NAME[ANDERER]}${a.datum ? `, ${esc(tag(a.datum))}` : ""}:</b> ${a.urteil ? `<span class="chip u-${a.urteil}">${esc(TEXT[a.urteil])}</span> ` : ""}${esc(a.notiz)}</div>` : "") +
+    `</div>`;
+}
+const links = (liste) => liste.map((l) => `<a href="${esc(l.url)}" target="essen1936-pruefung">${esc(l.text)} ↗</a>`).join("");
+function zeigeDetail() {
+  const s = D.szenarien.find((x) => x.id === aktiv);
+  if (!s) { $("detail").innerHTML = `<div class="leer">Links ein Szenario wählen.</div>`; return; }
+  const start = s.start.filter((l) => !l.loesung), loesung = s.start.filter((l) => l.loesung);
+  $("detail").innerHTML =
+    `<h1>${s.id} ${esc(s.titel)}</h1>` +
+    `<div class="meta"><span>${esc(s.gruppe)}</span><span>etwa ${s.minuten} Minuten</span><span>${esc(s.seiten.join(", "))}</span><span>Anwendungsfälle ${esc(s.faelle.join(", "))}</span>${s.kern ? "<span><b>Kernrunde</b></span>" : ""}</div>` +
+    `<p class="rolle"><b>Wer du bist:</b> ${esc(s.rolle)}</p><blockquote>${esc(s.anliegen)}</blockquote>` +
+    `<h2>Start</h2><div class="start">${links(start)}</div><div class="klein">Öffnet einen zweiten Tab; dieser hier bleibt für die Notizen.</div>` +
+    `<h2>Was du erreichen willst</h2><ol>${s.schritte.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` +
+    `<h2>Worauf achten</h2><ul>${s.achten.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` +
+    `<details><summary>Was herauskommen sollte (erst nach dem eigenen Versuch aufklappen)</summary>` +
+      `<ul>${s.erwartet.map((e) => `<li><span class="q q-${e.q}" title="${esc(QUELLE[e.q])}">${e.q}</span>${esc(e.t)}</li>`).join("")}</ul>` +
+      (loesung.length ? `<div class="start">${links(loesung)}</div>` : "") +
+      `<div class="klein"><span class="q q-R">R</span>${esc(QUELLE.R)} · <span class="q q-A">A</span>${esc(QUELLE.A)} · Datenstand ${esc(D.datenstand)}</div>` +
+      (s.bekannt.length ? `<p class="klein"><b>Schon bekannt, muss nicht neu gemeldet werden:</b> ${s.bekannt.map(esc).join(" ")}</p>` : "") +
+    `</details>` +
+    `<h2>Dein Urteil zum Szenario</h2>${urteilBlock(s.id, "szenario", s.titel)}` +
+    (s.fragen.length ? `<h2>Zu entscheiden</h2>${s.fragen.map((f) => urteilBlock(f.id, "frage", f.t.slice(0, 80), f.t, f.hintergrund)).join("")}` : "");
+  $("detail").scrollTop = 0;
+}
+
+function waehle(id) { aktiv = id; history.replaceState(null, "", `${location.pathname}${location.search}#${id}`); zeigeListe(); zeigeDetail(); }
+$("liste").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) waehle(b.dataset.id); });
+$("detail").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-u]"); if (!b) return;
+  const block = b.closest(".urteil"), punkt = block.dataset.punkt, neu = von(punkt, WER).urteil === b.dataset.u ? "" : b.dataset.u;
+  setze(punkt, block.dataset.art, block.dataset.titel, { urteil: neu });
+  for (const x of block.querySelectorAll("button[data-u]")) x.setAttribute("aria-pressed", String(x.dataset.u === neu));
+});
+$("detail").addEventListener("change", (e) => {
+  if (e.target.tagName !== "TEXTAREA") return;
+  const block = e.target.closest(".urteil");
+  setze(block.dataset.punkt, block.dataset.art, block.dataset.titel, { notiz: e.target.value.trim() });
+});
+for (const id of ["nurKern", "nurOffen"]) $(id).addEventListener("change", zeigeListe);
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowDown", "ArrowUp"].includes(e.key) || ["TEXTAREA", "INPUT", "SUMMARY"].includes(document.activeElement.tagName)) return;
+  const liste = sichtbar(), i = liste.findIndex((s) => s.id === aktiv), ziel = liste[i + (e.key === "ArrowDown" ? 1 : -1)];
+  if (ziel) { e.preventDefault(); waehle(ziel.id); }
+});
+
+// Protokoll als Markdown: alle Urteile beider Prüfer, zum Ablegen im Vault.
+function protokoll() {
+  const zeile = (punkt, wer) => { const e = von(punkt, wer); return e.urteil || e.notiz ? `  - ${NAME[wer]}${e.datum ? ` (${tag(e.datum)})` : ""}: ${e.urteil ? `**${TEXT[e.urteil]}**` : "ohne Urteil"}${e.notiz ? `. ${e.notiz.replace(/\s*\n\s*/g, " ")}` : ""}` : ""; };
+  const teile = [`# Prüfszenarien: Protokoll`, ``, `Stand ${new Date().toLocaleDateString("de-DE")} · Datenstand ${D.datenstand} · Szenarien: werkzeuge/pruefszenarien.json · Rohdaten: docs/pruefszenarien_ergebnisse.csv`, ``];
+  for (const s of D.szenarien) {
+    teile.push(`## ${s.id} ${s.titel}`, ``, `- Szenario`, ...["christos", "claude"].map((w) => zeile(s.id, w)).filter(Boolean));
+    for (const f of s.fragen) teile.push(`- ${f.id}: ${f.t}`, ...["christos", "claude"].map((w) => zeile(f.id, w)).filter(Boolean));
+    teile.push(``);
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([teile.join("\n")], { type: "text/markdown;charset=utf-8" }));
+  a.download = `Pruefszenarien-Protokoll_${new Date().toISOString().slice(0, 10)}.md`;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+$("protokoll").addEventListener("click", protokoll);
+// Ein Verweis wie pruefszenarien.html#S08 springt auch bei schon geöffneter Seite zum Szenario.
+window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (D && id !== aktiv && D.szenarien.some((s) => s.id === id)) waehle(id); });
+
+(async function start() {
+  try {
+    D = await (await fetch("pruefszenarien.json", { cache: "no-store" })).json();
+    const r = await fetch("../docs/pruefszenarien_ergebnisse.csv", { cache: "no-store" });
+    if (r.ok) for (const z of liesCsv(await r.text())) ergebnisse[schluessel(z.punkt, z.wer)] = { urteil: z.urteil, notiz: z.notiz, datum: z.datum };
+    for (const z of Object.values(wartend())) ergebnisse[schluessel(z.punkt, z.wer)] = { urteil: z.urteil, notiz: z.notiz };
+    if (Object.keys(wartend()).length) status("Es liegen ungespeicherte Eingaben in diesem Browser; sie gehen mit dem nächsten Urteil zum Server.", true);
+    else status(`Es trägt ein: ${NAME[WER]}`);
+  } catch (f) { $("detail").innerHTML = `<div class="leer">Laden fehlgeschlagen: ${esc(f.message)}</div>`; return; }
+  const wunsch = location.hash.slice(1);
+  zeigeFortschritt();
+  waehle(D.szenarien.some((s) => s.id === wunsch) ? wunsch : D.szenarien[0].id);
+})();
+</script>
+</body></html>

@@ -17,6 +17,9 @@ from pipeline.lib.ebenen import EBENEN, aggregiere, hex_polygon, hex_zelle, zaeh
 from pipeline.lib.eigentuemer import KATEGORIEN as BESITZ_KATEGORIEN, hausnummernspanne, identitaet_sicher, lade_kuratierung, mit_stadtteil, person_nach_regel, schreibweise_von
 from pipeline.lib.gewerbe import gewerbe_quelle, betriebsschluessel, gewerbe_export, lade_gewerbe, rubrik_von
 from pipeline.lib.gruppen import fehlende_bezeichnungen, hauptgruppe, lade_hauptgruppen
+from pipeline.lib.eintragstabelle import schreibe_eintragstabelle
+from pipeline.lib.haustabelle import schreibe_haustabelle
+from pipeline.lib.hauszusatz import baue_hauszusatz, belege, belegseiten_nummer, belegseiten_spannen, schreibe_hauszusatz
 from pipeline.lib.io import schreib_csv
 from pipeline.lib.layout import beeswarm, packe_gruppen, packe_kreise, radius
 from pipeline.lib.merkmale import Regel, merkmale_fuer
@@ -153,7 +156,7 @@ def hausnummernspannen(eintraege: list[dict], eigentuemer: dict[str, dict]) -> d
             continue
         von, bis, seite = spanne
         text = f"{_historisch(dict(e, hausnr=f'{von}–{e['hausnr_bis']}', hausnr_zusatz=''))} · {schreibweise_von(e)[0]}"
-        spannen[strasse].append(dict(z, von=von, bis=bis, seite=seite, text=text))
+        spannen[strasse].append(dict(z, von=von, bis=bis, seite=seite, text=text, buchseite=e.get("page") or ""))
     return dict(spannen)
 
 
@@ -1333,10 +1336,18 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
     if offen_pfad is not None:
         schreib_csv(offen_pfad, personen_offen, OFFEN_FELDER)
     nd = normdaten_export(personen_normdaten or [])
-    for name, inhalt in baue_scherben(adressen, haus_ids, personen, nd).items():
+    haus_scherben = baue_scherben(adressen, haus_ids, personen, nd)
+    for name, inhalt in haus_scherben.items():
         _json(ausgabe / "haus" / f"{name}.json", inhalt)
-    for name, inhalt in baue_adressscherben(adressen).items():
+    adress_scherben = baue_adressscherben(adressen)
+    for name, inhalt in adress_scherben.items():
         _json(ausgabe / "adressen" / f"{name}.json", inhalt)
+    # Haustabelle für die Karte mit Mehrfachauswahl (karte.html): dieselben Eigenschaften, alle Häuser in zwei Dateien.
+    schreibe_haustabelle(ausgabe, {aid: p for inhalt in adress_scherben.values() for aid, p in inhalt.items()})
+    # Eintragstabelle für die Auswertung (auswertung.html): dieselben Einträge wie in den Hausscherben, mit den genauen
+    # Betriebsschlüsseln. Zählt sie anders als die Haustabelle, bricht der Export ab (eine Zählregel für Karte und Auswertung).
+    schreibe_eintragstabelle(ausgabe, {aid: es for inhalt in haus_scherben.values() for aid, es in inhalt.items() if isinstance(es, list)}, bb_tabelle,
+                             betriebe={e["id"]: e["_gewerbe"]["schluessel"] for a in adressen.values() for e in a["eintraege"] if e.get("_gewerbe")})
     for name, inhalt in baue_adressen_kurz(adressen).items():
         _json(ausgabe / "adressen_kurz" / f"{name}.json", inhalt)
     _json(ausgabe / "stapel.json", baue_stapel(adressen))
@@ -1361,6 +1372,13 @@ def schreibe_paket(ausgabe: Path, eintraege: list[dict], regeln: list[Regel], ze
     _json(ausgabe / "suche" / "eigentuemer.json", liste)
     for name, inhalt in scherben.items():
         _json(ausgabe / "suche" / "eigentuemer" / f"{name}.json", inhalt)
+    # Zusatz zur Haustabelle: Adressen von 1936, benannte Eigentümer je Haus, Buchseiten abgeleiteter Eigentümer.
+    punkte_alle = {aid: p for inhalt in adress_scherben.values() for aid, p in inhalt.items()}
+    haeuser_alle = {aid: es for inhalt in haus_scherben.values() for aid, es in inhalt.items() if isinstance(es, list)}
+    seiten = belege(punkte_alle, belegseiten_spannen(hausnummernspannen(eintraege, lade_kuratierung(eigentuemer or []))),
+                    belegseiten_nummer(punkte_alle, haeuser_alle))
+    ids = sorted(i for i, p in punkte_alle.items() if p.get("lat") is not None and p.get("lon") is not None)
+    schreibe_hauszusatz(ausgabe, baue_hauszusatz(ids, punkte_alle, liste, scherben, seiten))
     liste, scherben = baue_rubrikindex(adressen)
     _json(ausgabe / "suche" / "rubriken.json", liste)
     for name, inhalt in scherben.items():

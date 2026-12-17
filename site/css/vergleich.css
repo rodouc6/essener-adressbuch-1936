@@ -1,0 +1,63 @@
+/* Vergleich (vergleich.html): links die Ebenen, rechts eine Karte mit Punkten aller Ebenen oder Flächenkarten nebeneinander.
+   Kopf, Werkzeugband, Schalter und Legendenzeilen kommen aus auswertung.css. */
+.vergleichsseite { margin: 0; height: 100vh; overflow: hidden; display: grid; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: 44px minmax(0, 1fr); background: #fff; }
+.vg-leiste { padding-bottom: 10px; gap: 8px; }
+/* auswertung.css stapelt seine drei Spalten schon unter 1100 Punkten; der Vergleich hat nur zwei und bleibt bis 900 nebeneinander. */
+.vergleichsseite .aw-mitte { height: auto; border-bottom: 0; }
+.vergleichsseite .aw-leiste { overflow: auto; border-right: 1px solid var(--rand); border-bottom: 0; }
+.vergleichsseite .aw-kopf { position: static; }
+.vg-leiste h2 { margin: 2px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); font-weight: 400; }
+.vg-ebenen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.vg-ebenen li { border: 1px solid var(--rand); border-radius: 8px; padding: 8px 9px; }
+.vg-ebenen li.aus { opacity: .6; }
+.vg-ek { display: flex; align-items: flex-start; gap: 7px; }
+.vg-ek b { flex: 1; min-width: 0; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+.vg-nummer { flex: none; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; font-style: normal; }
+.vg-ek .weg { font: inherit; font-size: 13px; border: 0; background: none; cursor: pointer; padding: 2px 6px; border-radius: 6px; color: var(--text); }
+.vg-ek .weg:hover { background: #eef0f3; }
+.vg-zahl { font-size: 13px; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.vg-fuss { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 12px; }
+.vg-fuss label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.vg-fuss a { color: var(--blau); text-decoration: none; } .vg-fuss a:hover { text-decoration: underline; }
+.vg-notiz { font-size: 12px; margin: 4px 0 0; padding: 4px 7px; background: #f6f4ee; border-radius: 6px; }
+.vg-leiste .hinweis.warn { font-size: 12px; margin: 4px 0 0; }
+.vg-knopf { font: inherit; font-size: 13px; padding: 6px 11px; border: 1px solid #b9b5ab; border-radius: 8px; background: #fff; cursor: pointer; color: var(--text); align-self: flex-start; }
+.vg-knopf:hover { background: #f3f4f6; }
+.vg-schnitt { font-size: 13px; }
+.vg-schnitt table { border-collapse: collapse; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.vg-schnitt td { padding: 2px 10px 2px 0; vertical-align: middle; }
+.vg-schnitt td:last-child { text-align: right; padding-right: 0; }
+.vg-schnitt .vg-nummer { width: 16px; height: 16px; font-size: 10px; }
+.vg-leer { font-size: 14px; line-height: 1.5; }
+
+.vg-wahl { display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; } .vg-wahl[hidden] { display: none; }
+.aw-schalter button:disabled { color: #9aa0a6; cursor: default; }
+.vg-vollkarte { position: absolute; inset: 0; }
+#punktflaeche[hidden], .vg-felder[hidden] { display: none; }
+.vergleichsseite .aw-legende { top: 10px; }
+.vergleichsseite .aw-legende .ringbild { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+
+/* Flächenkarten nebeneinander: zwei Spalten, bei einer oder zwei Ebenen eine Reihe */
+.vg-felder { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 1px; background: var(--rand); overflow: hidden; }
+.vg-felder.eins { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1300px) { .vg-felder.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.vg-feld { background: #fff; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.vg-feld header { flex: none; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; padding: 6px 10px 4px; }
+.vg-feld header b { font-size: 14px; }
+.vg-stadt { font-size: 17px; margin-left: auto; font-variant-numeric: tabular-nums; } .vg-stadt:empty { display: none; }
+.vg-feld header .vg-feldkopf { flex-basis: 100%; }
+.vg-feld header .vg-nummer { align-self: center; }
+.vg-feldkarte { position: relative; flex: 1 1 auto; min-height: 120px; }
+.vg-feld .aw-legende { position: static; max-width: none; box-shadow: none; border-radius: 0; border-top: 1px solid var(--rand); padding: 5px 10px 7px; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; }
+.vg-feld .aw-legende .klein { flex-basis: 100%; }
+.vg-feld .aw-legende b { display: none; }
+
+@media (max-width: 899px) {
+  .vergleichsseite { height: auto; min-height: 100vh; overflow: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; }
+  .vergleichsseite .aw-kopf { flex-wrap: wrap; padding: 8px 12px; gap: 6px 14px; }
+  .vergleichsseite .aw-leiste { overflow: visible; border-right: 0; border-bottom: 1px solid var(--rand); }
+  .vergleichsseite .aw-mitte { min-height: 80vh; }
+  #punktflaeche { min-height: 70vh; }
+  .vg-felder { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 70vh; overflow: visible; }
+}
+.vg-feld .aw-legende b.vg-spanne { display: inline; color: var(--text); }

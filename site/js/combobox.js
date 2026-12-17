@@ -53,9 +53,12 @@ export function vorschlagAnsage(n) {
 // Verhalten am Suchfeld. eingabe: <input>, liste: Container der Optionen.
 // opt.schliesse(): Liste schließen (Seite blendet aus und ruft aktualisiere()).
 // opt.escape: Escape hier behandeln (Startseite); auf der Karte entscheidet app.js der Reihe nach.
+// opt.auswahl: Selektor der Optionen, die die Pfeiltasten ansteuern (neue Karte: ohne die „+“ neben den Vorschlägen).
+// opt.dazu(el): Umschalt+Enter auf der markierten Option; true = erledigt (neue Karte: Vorschlag dazustellen).
 // opt.bleibtOffen(el): Fokuswechsel auf el lässt die Liste offen (Karte: Knopf „Suche leeren“, Griff des Blatts).
 export class Combobox {
-  constructor(eingabe, liste, { schliesse, escape = false, bleibtOffen = () => false } = {}) {
+  constructor(eingabe, liste, { schliesse, escape = false, auswahl = '[role="option"]', dazu = null, bleibtOffen = () => false } = {}) {
+    this.auswahl = auswahl; this.dazu = dazu;
     this.eingabe = eingabe; this.liste = liste; this.i = -1; this.schliesse = schliesse || (() => {});
     eingabe.setAttribute("role", "combobox");
     eingabe.setAttribute("aria-autocomplete", "list");
@@ -72,7 +75,7 @@ export class Combobox {
       if (z && z !== eingabe && !liste.contains(z) && !bleibtOffen(z) && !liste.hidden) this.schliesse();
     });
   }
-  optionen() { return this.liste.hidden ? [] : [...this.liste.querySelectorAll('[role="option"]')]; }
+  optionen() { return this.liste.hidden ? [] : [...this.liste.querySelectorAll(this.auswahl)]; }
   // Nach jedem Neuzeichnen oder Ausblenden der Liste: Markierung weg, aria-expanded nachziehen.
   aktualisiere() {
     this.i = -1;
@@ -97,7 +100,7 @@ export class Combobox {
       this.markiere(naechsterIndex(this.i, o.length, ev.key));
     } else if (ev.key === "Enter" && this.aktiveOption()) {
       ev.preventDefault();   // app.js/start.js prüfen defaultPrevented: keine freie Suche über die Wahl hinweg
-      this.aktiveOption().click();
+      if (!(ev.shiftKey && this.dazu && this.dazu(this.aktiveOption()))) this.aktiveOption().click();
     } else if (ev.key === "Escape" && escape && o.length) {
       ev.preventDefault();
       this.schliesse();

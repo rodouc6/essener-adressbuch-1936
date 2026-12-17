@@ -4,7 +4,7 @@ import { hell } from "./kontur.js";
 
 // Statustexte der Berufsangabe (mehrere, durch ";" getrennt, einzeln übersetzt und mit ", " verbunden).
 const STATUS_TEXT = { ruhestand: "Ruhestand", invalide: "Invalide", witwe: "Witwe", gewerbe: "Gewerbebetrieb" };
-function statusText(status) {
+export function statusText(status) {
   return status.split(";").map((s) => STATUS_TEXT[s] || s).join(", ");
 }
 
@@ -35,7 +35,8 @@ export function gruppenMarke(i, farbe) {
 }
 
 // Zahl mit Wort in Einzahl oder Mehrzahl (B12): „1 Eintrag“, „5 Einträge“.
-export function anzahl(n, einzahl, mehrzahl) { return `${n} ${Number(n) === 1 ? einzahl : mehrzahl}`; }
+// Zahl mit Tausenderpunkt („3.112 Häuser“); was keine Zahl ist, bleibt, wie es kommt.
+export function anzahl(n, einzahl, mehrzahl) { return `${Number.isFinite(Number(n)) && n !== "" && n !== null ? Number(n).toLocaleString("de-DE") : n} ${Number(n) === 1 ? einzahl : mehrzahl}`; }
 
 export function praezisionText(stufe) { return PRAEZISION[stufe] || stufe; }
 
@@ -44,7 +45,7 @@ export function praezisionText(stufe) { return PRAEZISION[stufe] || stufe; }
 export function faksimileUrl(bild) { return bild ? `${DIGIBIB_WERK}${bild}/` : null; }
 
 // eintragId: Hausansicht — daneben „Zitat kopieren“ (B46); sidebar.js baut den Text (zitat.js) und kopiert ihn.
-function quelleHtml(seite, bild, eintragId = null) {
+export function quelleHtml(seite, bild, eintragId = null) {
   const url = faksimileUrl(bild);
   const link = url ? `<a href="${url}" target="_blank" rel="noopener">Faksimile in der DigiBib</a>`
                    : `<span class="kein-bild">im Digitalisat nicht vorhanden</span>`;
@@ -53,7 +54,7 @@ function quelleHtml(seite, bild, eintragId = null) {
 }
 
 const BESITZ_HERKUNFT = { spanne: "Hausnummernspanne", nummer: "gleiche Hausnummer, andere Schreibung" };
-const FLAGTEXT = { nummer_unsicher: "Hausnummer unsicher (Straße neu gezählt)", zeitlich_abweichend: "Straßenname zeitlich abweichend belegt", mehrdeutig: "Zuordnung mehrdeutig" };
+export const FLAGTEXT = { nummer_unsicher: "Hausnummer unsicher (Straße neu gezählt)", zeitlich_abweichend: "Straßenname zeitlich abweichend belegt", mehrdeutig: "Zuordnung mehrdeutig" };
 
 // Verschiedene Buchschreibungen der Einträge eines Hauses (B37): nur in zusammengeführten Häusern tragen die Einträge
 // `schreibung`; sonst leer.
@@ -114,8 +115,8 @@ function popupZusatz(e, mitStellung = false) {
 // Vergleichsknopf (Spec Themenbaum §3): app.js hängt den Klick an (alle Häuser / zum Vergleich). Eigentümer nur geprüft
 // (eigentuemer_kanon), Berufe nur mit Norm und OhdAB-Schlüssel.
 function vergleichKnopf(schluessel, name) { return `<button class="eiglink" data-schluessel="${esc(schluessel)}">${esc(name)}</button>`; }
-const eigKnopf = (name) => vergleichKnopf(`eig:${name}`, name);
-const normKnopf = (e) => e.beruf_norm && e.ohdab ? vergleichKnopf(`norm:${e.ohdab}`, e.beruf_norm) : esc(e.beruf_norm || "");
+export const eigKnopf = (name) => vergleichKnopf(`eig:${name}`, name);
+export const normKnopf = (e) => e.beruf_norm && e.ohdab ? vergleichKnopf(`norm:${e.ohdab}`, e.beruf_norm) : esc(e.beruf_norm || "");
 
 // Name als Knopf (B59): Klick, Enter oder Leertaste öffnen die Hausansicht bei diesem Eintrag (der Klick geht an die Zeile, app.js).
 // Ein geprüfter Eigentümer ist schon ein Vergleichsknopf — dann öffnet „Haus im Detail ›“ das Haus.

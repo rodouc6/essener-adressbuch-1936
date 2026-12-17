@@ -65,17 +65,18 @@ def test_startseite_sucht_und_verlinkt(basis, browser):
     assert s.fehler == []
 
 
+GELADEN = "window.__neu && window.__neu.R"   # ?debug=1 legt Zustand und Karte auf window
+
+
 def test_kartenseite_zeigt_punkte_und_hausansicht(basis, browser):
     s = _seite(browser)
-    s.goto(basis + "karte.html?z=15&c=7.045,51.486")
-    s.wait_for_function("window.karte && window.karte.map && window.karte.map.loaded && window.karte.map.loaded()", timeout=20000)
-    s.wait_for_timeout(1500)
-    n = s.evaluate("karte.map.queryRenderedFeatures({layers:['adressen-haus','adressen-ungenau']}).length")
-    assert n > 20
-    # "Sepan" (Karlstr. 70, Kray) ist ein Stadtplan-1935-Punkt ohne heutige Straße.
+    s.goto(basis + "karte.html?debug=1&z=15&c=7.045,51.486")
+    s.wait_for_function(GELADEN, timeout=20000)
+    s.wait_for_function("window.__karte.map.loaded() && window.__karte.map.queryRenderedFeatures({layers:['punkte-haus']}).length > 20", timeout=20000)
+    # „Sepan“ (Karlstr. 70, Kray) ist ein Stadtplan-1935-Punkt ohne heutige Straße.
     s.fill("#suche", "Sepan")
-    s.wait_for_selector("#vorschlaege .eintrag", timeout=5000)
-    s.click("#vorschlaege .eintrag")
+    s.wait_for_selector("#vorschlaege [role=option].vwahl", timeout=5000)
+    s.click("#vorschlaege .vwahl")
     s.wait_for_selector(".haus-kopf", timeout=8000)
     assert "Stadtplan 1935" in s.inner_text("#inhalt")
     assert "Faksimile" in s.inner_text("#inhalt")
@@ -83,66 +84,73 @@ def test_kartenseite_zeigt_punkte_und_hausansicht(basis, browser):
     assert s.fehler == []
 
 
-def test_urlzustand_und_stilwechsel(basis, browser):
+def test_alte_links_und_stilwechsel(basis, browser):
+    """Links der früheren Karte: ebene, thema und klassen werden übersetzt; der Grundkartenwechsel behält die Punkte."""
     s = _seite(browser)
-    s.goto(basis + "karte.html?ebene=II&karte=liberty&z=14&c=7.01,51.45")
-    s.wait_for_function("window.karte && window.karte.map && window.karte.map.loaded && window.karte.map.loaded()", timeout=20000)
-    assert s.get_attribute(".pill.II", "aria-pressed") == "true"
-    assert s.get_attribute(".pill.I", "aria-pressed") == "false"
-    s.click("#steuerung [data-karte]")
-    s.wait_for_function("window.karte.map.getLayer('adressen-haus')", timeout=15000)
+    s.goto(basis + "karte.html?debug=1&ebene=II&karte=liberty&z=14&c=7.01,51.45")
+    s.wait_for_function(GELADEN, timeout=20000)
+    assert s.evaluate("__neu.z.wahl.teil") == ["II"]
+    s.click("#steuerung [data-feld]")
+    s.click("#steuerung [data-karte=positron]")
+    s.wait_for_function("window.__karte.map.getLayer('punkte-haus')", timeout=15000)
     assert "karte=liberty" not in s.url
-    assert s.evaluate("!!karte.map.getLayer('adressen-haus')")
+    s.goto(basis + "karte.html?debug=1&thema=berufe&klassen=beamte,angestellte&stadtteil=Werden&praez=haus")
+    s.wait_for_function(GELADEN, timeout=20000)
+    s.wait_for_selector("#kartenmeldungen [data-meldung=entfallen]")
+    assert s.evaluate("__neu.z.wahl.stellung") == ["beamte", "angestellte"]
+    assert s.evaluate("__neu.z.wahl.stadtteil") == ["Werden"]
+    assert s.fehler == []
+
+
+def test_startseite_oeffnet_haus_und_stadtteilwahl(basis, browser):
+    s = _seite(browser)
+    s.goto(basis + "karte.html?q=" + urllib.parse.quote("Schützenbahn 56 (Ostviertel)"))
+    s.wait_for_selector(".haus-kopf", timeout=20000)
+    assert "Schützenbahn 56" in s.inner_text(".haus-kopf")
+    s.goto(basis + "index.html")
+    s.goto(basis + "karte.html#stadtteil")
+    s.wait_for_selector("#ausklapp-titel", timeout=20000)
+    assert "Stadtteil" in s.inner_text("#ausklapp-titel")
+    assert s.fehler == []
+
+
+def test_zurueck_nimmt_jeden_schritt_einzeln(basis, browser):
+    s = _seite(browser)
+    s.goto(basis + "karte.html?debug=1&stadtteil=Werden")
+    s.wait_for_function(GELADEN, timeout=20000)
+    s.click("#einfaerben [data-farbe=besitz]")
+    s.wait_for_function("location.search.includes('farbe=besitz')")
+    s.click("[data-merkmal=stellung]")
+    s.wait_for_selector("#ausklapp-titel")
+    s.go_back()                                                       # schließt nur das Feld
+    s.wait_for_function("document.querySelector('#ausklapp').hidden")
+    assert "farbe=besitz" in s.url
+    s.go_back()
+    s.wait_for_function("!location.search.includes('farbe=besitz')")
+    assert "stadtteil=Werden" in s.url
     assert s.fehler == []
 
 
 def test_mobil_sheet(basis, browser):
     s = _seite(browser, breite=390)
-    s.goto(basis + "karte.html")
-    s.wait_for_function("window.karte && window.karte.map && window.karte.map.loaded && window.karte.map.loaded()", timeout=20000)
+    s.goto(basis + "karte.html")                                      # ohne ?debug=1: jede Angabe im Link öffnet das Blatt halb
+    s.wait_for_selector(".einstieg", state="attached", timeout=20000)
     assert s.get_attribute("#sidebar", "data-stufe") == "griff"
     s.click("#griff")
     assert s.get_attribute("#sidebar", "data-stufe") == "halb"
+    s.click("#suche")                                                 # Vorschläge über der Bildschirmtastatur
+    assert s.get_attribute("#sidebar", "data-stufe") == "voll"
     assert s.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert s.fehler == []
 
 
-def test_thema_besitz_legende_und_hausansicht(basis, browser):
-    """Thema Besitz: Legende zeigt Kategorien; ein Haus mit geprüftem Eigentümer zeigt „Zugeordnet“."""
-    import json
+def test_auswertung_und_vergleich_laden(basis, browser):
     s = _seite(browser)
-    s.goto(basis + "karte.html?thema=besitz")
-    s.wait_for_selector("#legende .zeile")
-    legende = s.locator("#legende").inner_text()
-    assert "Industrie" in legende and "ungeprüft" in legende
-    liste = json.loads((W / "site" / "daten" / "suche" / "eigentuemer.json").read_text(encoding="utf-8"))
-    if not liste:
-        pytest.skip("noch kein geprüfter Eigentümer im Datenpaket")
-    name = liste[0][1]
-    s.goto(basis + "karte.html?thema=besitz&eigentuemer=" + urllib.parse.quote(name, safe=""))
-    s.wait_for_selector(".treffer")
-    s.locator(".treffer").first.click()
-    s.wait_for_selector(".eintrag")
-    assert "Zugeordnet" in s.locator("#inhalt").inner_text()
-    assert s.fehler == []
-
-
-def test_thema_berufe_legende_und_hausansicht(basis, browser):
-    """Thema Berufe: Legende zeigt Niveaus; ein Haus mit geprüfter Berufszuordnung zeigt „→“."""
-    import json
-    s = _seite(browser)
-    s.goto(basis + "karte.html?thema=berufe")
-    s.wait_for_selector("#legende .zeile")
-    legende = s.locator("#legende").inner_text()
-    assert "Fachliche Tätigkeit" in legende and "ungeprüft" in legende
-    liste = json.loads((W / "site" / "daten" / "suche" / "berufe_norm.json").read_text(encoding="utf-8"))
-    if not liste:
-        pytest.skip("noch keine geprüfte Berufszuordnung im Datenpaket")
-    s.goto(basis + "karte.html?thema=berufe&ohdab=" + urllib.parse.quote(liste[0][2], safe=""))
-    s.wait_for_selector(".treffer")
-    s.locator(".treffer").first.click()
-    s.wait_for_selector(".eintrag")
-    assert "→" in s.locator("#inhalt").inner_text()
+    s.goto(basis + "auswertung.html?stellung=arbeiter")
+    s.wait_for_selector(".aw-anteil", timeout=20000)
+    assert "%" in s.inner_text(".aw-anteil")
+    s.goto(basis + "vergleich.html?e=k:bergbau=belegschaft&n=A&e=k:s=rub:Schankwirt&n=B")
+    s.wait_for_function("/in beiden/.test(document.querySelector('#leiste').innerText)", timeout=20000)
     assert s.fehler == []
 
 

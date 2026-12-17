@@ -282,3 +282,37 @@ test("Straßenvorschläge: heutiger Name zuerst, 1936 mit heutigem Namen, Hausnu
   assert.deepEqual(n.strassen.map((s) => [s.text, s.nr]), [["Alfredstraße 48 (Rüttenscheid)", "48"], ["Alfredstraße 48 (Bredeney)", "48"], ["Alfredstr. 48 (Rüttenscheid)", "48"]]);
   assert.equal(n.strassen[0].untertitel, "heutiger Name · Haus Nr. 48 suchen");
 });
+
+// ---- Prüfszenarien 2026-12-14: Eigentümervorschläge (S06), Reihenfolge der Personenvorschläge (S01) ----
+const DATEIEN_S06 = {
+  "daten/suche/eigentuemer.json": [
+    ["fried krupp ag", "Fried. Krupp AG", 3112, "industrie"],
+    ["krupp v bohlen u halbach", "Krupp v. Bohlen u. Halbach", 36, "privatperson"],
+    ["krupp v bohlen u halbach bertha", "Krupp v. Bohlen u. Halbach, Bertha", 35, "privatperson"],
+    ["krupp v bohlen u halbach dr gustav", "Krupp v. Bohlen u. Halbach, Dr., Gustav", 19, "privatperson"],
+    ["skrupp", "Skrupp", 4000, "sonstige"],
+  ],
+  "daten/suche/namen/wi.json": [
+    ["wieseler", "Wieseler", "", "", "Raumerstraße 38, Frohnhausen", "1", "w1", "I"],
+    ["wieseler", "Wieseler", "", "", "Steeler Straße 133, Südostviertel", "2", "w2", "I"],
+    ["wieseler anna", "Wieseler", "Anna", "", "Bolsterbaum 42, Katernberg", "3", "w3", "I"],
+    ["wieseler anton", "Wieseler", "Anton", "Schneidermstr.", "Matthias-Erzberger-Straße 81, Schonnebeck", "4", "w4", "I"],
+  ],
+};
+const laderS06 = () => new Lader("daten/", async (url) => ({ ok: url in DATEIEN_S06, status: url in DATEIEN_S06 ? 200 : 404, json: async () => DATEIEN_S06[url] }));
+
+test("Eigentümervorschläge: ein Wort mitten im Namen zählt, die meisten Häuser zuerst (Fried. Krupp AG bei „Krupp“)", async () => {
+  const v = await vorschlaege("Krupp", laderS06());
+  assert.deepEqual(v.eigentuemer.map((e) => e.text), ["Fried. Krupp AG", "Krupp v. Bohlen u. Halbach", "Krupp v. Bohlen u. Halbach, Bertha"]);
+  assert.equal(v.gesamt_eigentuemer, 4);   // „Skrupp“ nicht: gezählt wird der Anfang eines Worts, nicht irgendeine Stelle
+});
+
+test("Eigentümervorschläge: mehrere Wörter passen auch mitten im Namen, Häuserzahl mit Tausenderpunkt", async () => {
+  const v = await vorschlaege("krupp ag", laderS06());
+  assert.deepEqual(v.eigentuemer.map((e) => [e.text, e.untertitel]), [["Fried. Krupp AG", "3.112 Häuser · Industrie"]]);
+});
+
+test("Personenvorschläge: Einträge ohne Vornamen stehen am Ende, wie in der Trefferliste", async () => {
+  const v = await vorschlaege("Wieseler", laderS06());
+  assert.deepEqual(v.personen.map((p) => p.text), ["Wieseler, Anna", "Wieseler, Anton", "Wieseler", "Wieseler"]);
+});

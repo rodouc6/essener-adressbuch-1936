@@ -81,6 +81,10 @@ export function exportFortschritt(zeige, { nach = 300, uhr = UHR } = {}) {
 
 // opt (B46, B47): { maxEintraege, trenner, faksimile (Seite → Bildnummer), karte (URL von karte.html),
 // fortschritt(fertig, gesamt) — nach jedem Haus, Nachtrag B45 }; eine Zahl gilt als maxEintraege.
+// Über maxEintraege liefert csvAusTreffern die Häuserliste; zu erkennen an der Kopfzeile.
+export const nurHaeuser = (csv) => !csv.slice(0, 40).includes("eintrag_id");
+export const HAEUSER_HINWEIS = "Mehr als 5.000 Einträge: Die Datei enthält die Liste der Häuser, nicht die einzelnen Einträge. Für die Einträge die Auswahl verkleinern.";
+
 // Welche Einträge eines Hauses in die Datei kommen (B45): bei der Namenssuche die gefundenen Personen, beim Beruf (Rohtext) die
 // Einträge mit genau dieser Schreibung, im Vergleich die Einträge, deren Schlüssel zur Gruppe passt — nicht mehr alle Bewohner.
 export async function csvAusTreffern(ergebnis, lader, eig, opt = {}) {
@@ -97,7 +101,8 @@ export async function csvAusTreffern(ergebnis, lader, eig, opt = {}) {
   const bloecke = ergebnis.gruppen
     ? ergebnis.gruppen.map((g) => ({ ids: g.adressIds, zaehler: g.zaehler, gruppe: g.name, passt: (e) => eintragPasst(e, g.schluessel), eig: schluessel(g.schluessel || "").typ === "eig" }))
     : [{ ids: ergebnis.adressIds, zaehler: ergebnis.zaehler, gruppe: null,
-         passt: nurIds ? (e) => nurIds.has(e.id) : ergebnis.beruf ? (e) => e.beruf === ergebnis.beruf && !e.ohdab : () => true }];
+         // ergebnis.passt: eigene Regel des Aufrufers (Karte mit Mehrfachauswahl, neu_export.js)
+         passt: ergebnis.passt || (nurIds ? (e) => nurIds.has(e.id) : ergebnis.beruf ? (e) => e.beruf === ergebnis.beruf && !e.ohdab : () => true) }];
   const kopfZusatz = ergebnis.gruppen ? ["gruppe", "hinweis"] : [];
   const haeuser = bloecke.reduce((s, b) => s + b.ids.length, 0);
   let fertig = 0;
@@ -105,7 +110,7 @@ export async function csvAusTreffern(ergebnis, lader, eig, opt = {}) {
     zeilen.push(zeile([...KOPF_E, ...kopfZusatz]));
     if (fortschritt) fortschritt(0, haeuser);
     for (const b of bloecke) for (const id of b.ids) {
-      const eintraege = ((await lader.scherbe(id)) || []).filter(b.passt);
+      const eintraege = ((await lader.scherbe(id)) || []).filter((e) => b.passt(e, id));   // id: Haus des Eintrags, für Regeln je Haus
       for (const e of eintraege) {
         zeilen.push(zeile([e.id, e.teil, e.seite, e.name, e.vorname, e.firma, e.beruf, e.stellung, e.stellung_quelle, e.etage, e.stand, ...adr(id, e), (e.flags || []).join(";"),
           idText(id), fak(e.seite), kartenUrl(id, e.id), ...(b.gruppe != null ? [b.gruppe, ""] : [])]));

@@ -322,6 +322,32 @@ def test_ux_entscheidung_legt_datei_an_und_ersetzt_nach_befund(server):
     assert list(rows[0].keys())[0] == "befund"
 
 
+def test_pruefszenarien_ersetzt_nach_punkt_und_pruefer(server):
+    url, _ = server
+    ziel = Handler.wurzel / "docs" / "pruefszenarien_ergebnisse.csv"
+    zeile = {"punkt": "S08", "wer": "christos", "art": "szenario", "titel": "Bewohner nach Eigentümer", "urteil": "umweg", "notiz": "Stadtwert fehlt"}
+    for z in (zeile, zeile | {"urteil": "geht"}, zeile | {"wer": "claude", "urteil": "fehler"},
+              {"punkt": "S08.F2", "wer": "christos", "art": "frage", "titel": "Gültige Prozente", "urteil": "passt", "notiz": ""}):
+        with post(url + "/speichern/pruefszenarien.csv", {"zeile": z}) as r:
+            assert r.status == 200
+    rows = lies(ziel)
+    assert [(r["punkt"], r["wer"], r["urteil"]) for r in rows] == [("S08", "christos", "geht"), ("S08", "claude", "fehler"), ("S08.F2", "christos", "passt")]
+    assert rows[0]["notiz"] == "Stadtwert fehlt" and rows[0]["datum"] and list(rows[0].keys())[0] == "punkt"
+
+
+@pytest.mark.parametrize("zeile", [{"punkt": "S08", "wer": "christos", "art": "szenario", "urteil": "passt"},
+                                   {"punkt": "S08.F1", "wer": "christos", "art": "szenario", "urteil": "geht"},
+                                   {"punkt": "S08", "wer": "jemand", "art": "szenario", "urteil": "geht"},
+                                   {"punkt": "../x", "wer": "christos", "art": "szenario", "urteil": "geht"},
+                                   {"punkt": "S08.F1", "wer": "claude", "art": "frage", "urteil": "geht"}])
+def test_pruefszenarien_lehnt_fremdes_ab(server, zeile):
+    url, _ = server
+    with pytest.raises(urllib.error.HTTPError) as e:
+        post(url + "/speichern/pruefszenarien.csv", {"zeile": zeile})
+    assert e.value.code == 400
+    assert not (Handler.wurzel / "docs" / "pruefszenarien_ergebnisse.csv").exists()
+
+
 @pytest.mark.parametrize("zeile", [{"befund": "B59", "entscheidung": "vielleicht"},
                                    {"befund": "../x", "entscheidung": "umsetzen"},
                                    {"befund": "B5", "entscheidung": ""}])

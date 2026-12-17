@@ -1,0 +1,555 @@
+{
+  "stand": "2026-12-14, nach den Behebungen des ersten Durchgangs",
+  "datenstand": "2026-12-17",
+  "hinweis": "Zahlen mit R sind am Datenpaket nachgerechnet (werkzeuge/pruefszenarien_zahlen.py, unabhängig von den Tabellen der Anwendung); Zahlen mit A hat Claude am 14.12.2026 in der Anwendung abgelesen.",
+  "zahlen": {
+    "stand": "2026-12-17",
+    "S01": {"wieseler": {"treffer": 22, "haeuser": 16}, "haus": {"eintraege": 13, "I": 10, "II": 1, "III": 2}},
+    "S02": {"haus": {"eintraege": 7, "I": 7, "besitz": "bergbau", "besitz_quelle": "spanne", "besitz_spanne": "Hermannstr. 50–60 · Gewerkschaft Viktoria Mathias"}},
+    "S03": {"schankwirt_werden": {"betriebe": 35, "haeuser": 34}, "gastwirt_werden": {"betriebe": 16, "haeuser": 16}, "zusammen_betriebe": 51, "zusammen_haeuser": 47, "beide_im_haus": 3, "stadt_betriebe": 1125},
+    "S04": {"ruettenscheid": {"haeuser": 3651, "eintraege": 16622}},
+    "S05": {"beide": {"haeuser": 3893, "eintraege": 9247}, "haeuser_mit_arbeiter": 2340,
+            "katernberg": {"bestimmt": 4676, "arbeiter": [3333, 71.3]}, "bredeney": {"bestimmt": 1323, "arbeiter": [485, 36.7]}, "stadt": {"bestimmt": 134050, "arbeiter": [74948, 55.9]}},
+    "S06": {"klassen": {"industrie": 1473, "privatperson": 657, "ungeprueft": 269, "genossenschaft_siedlung": 158, "gemischt": 138, "bergbau": 22}, "industrie_aus_spanne": 1325},
+    "S07": {"drei": {"haeuser": 5172, "leitung": {"haeuser": 20}, "aufsicht": {"haeuser": 150}, "belegschaft": {"haeuser": 2729}, "invaliden": {"haeuser": 39}},
+            "katernberg": {"aufsicht": {"haeuser": 85, "einwohner": 95}}},
+    "S08": {"bergbau": {"haeuser": 4913, "einwohner": 13759, "bestimmt": 11581, "arbeiter": [8353, 72.1], "angestellte": [909, 7.8], "beamte": [186, 1.6]},
+            "genossenschaft_siedlung": {"haeuser": 4569, "einwohner": 13501, "bestimmt": 10974, "arbeiter": [5839, 53.2], "angestellte": [1707, 15.6], "beamte": [1491, 13.6]},
+            "industrie": {"haeuser": 7789, "arbeiter": [11227, 70.8]}},
+    "S09": {"hoch": [["Vogelheim", 1092, 1421, 76.8], ["Schonnebeck", 1674, 2222, 75.3], ["Karnap", 1847, 2543, 72.6]],
+            "niedrig": [["Huttrop", 698, 2516, 27.7], ["Stadtwald", 578, 2089, 27.7], ["Margaretenhöhe", 187, 939, 19.9]], "unter_200": [["Schuir", 42, 92]]},
+    "S10": {"eintraege": 21319, "einwohner": 17651, "mit_stand_gesamt": 28197, "anteil_an_standvermerken": 75.6, "anteil_an_einwohnern": 10.2, "anteil_an_eintraegen": 9.6, "stadtteile_hoch": [["Rellinghausen", 144, 1102, 13.1], ["Horst", 170, 1352, 12.6], ["Überruhr-Hinsel", 102, 834, 12.2]], "katernberg": [512, 5550, 9.2], "bestimmt": 543, "unbestimmt": 17108, "selbstaendige": [433, 79.7]},
+    "S11": {"I": 126402, "II": 9116, "III": 12277, "zusammen": 147795},
+    "S12": {"arbeiter": 34111, "angestellte": 11081, "beamte": 6846, "arbeiter_angestellte": 5401, "arbeiter_beamte": 2923, "angestellte_beamte": 2022},
+    "S13": {"schankwirt_haeuser": 828, "belegschaft_haeuser": 16217, "beide": 175, "treffer_in_beiden": 184},
+    "S14": {"haus": {"eintraege": 6, "I": 5, "II": 1}, "stolpersteine": 3},
+    "S15": {"flachsmarkt": {"adressdatensaetze": 16, "verortung": {"haus": 5, "strasse": 11}, "doppelt": ["Flachsmarkt 10", "Flachsmarkt 14", "Flachsmarkt 16", "Flachsmarkt 8"]}}
+  },
+  "szenarien": [
+    {
+      "id": "S01", "gruppe": "A Nachschlagen", "kern": true, "minuten": 8, "seiten": ["Karte"], "faelle": ["F1", "F9"],
+      "titel": "Einen Vorfahren finden",
+      "rolle": "Familienforscherin, Mitte sechzig, kennt Archive, aber keine Kartenanwendungen.",
+      "anliegen": "Mein Urgroßvater Anton Wieseler war Schneidermeister in Schonnebeck. Ich will wissen, wo er 1936 wohnte, die gedruckte Zeile sehen und die Fundstelle für meine Familienchronik notieren. Sein Schwager hieß Hoffmann, den suche ich gleich mit.",
+      "start": [{"text": "Karte, leer", "url": "../site/karte.html"}],
+      "schritte": [
+        "Anton Wieseler finden, ohne zu wissen, wie die Seite gebaut ist.",
+        "Sein Haus öffnen: Wie hieß die Straße 1936, wie heißt sie heute?",
+        "Stand er auch im Branchenverzeichnis? Ist erkennbar, dass es derselbe Mann ist?",
+        "Die gedruckte Seite ansehen (Faksimile) und die Fundstelle kopieren.",
+        "Den Link in ein privates Fenster kopieren: Kommt dort dasselbe Haus mit demselben Eintrag?",
+        "Zurück zur Trefferliste, dann „Hoffmann“ suchen. Was sagt die Seite zu diesem Namen?"
+      ],
+      "erwartet": [
+        {"q": "R", "t": "„Wieseler“: 22 Treffer in 16 Häusern (A: dieselbe Zahl)."},
+        {"q": "R", "t": "Anton Wieseler, „Schneidermstr.“, Seite I-645; im Branchenverzeichnis „Anton Wieseler, Schneider für Herren“, Seite III-056."},
+        {"q": "R", "t": "Haus: 1936 Von-Epp-Straße 81, Schonnebeck (zwei Schreibungen im Buch), heute Matthias-Erzberger-Straße 81; 13 Einträge: 10 Einwohner, 1 Eigentümer, 2 Gewerbe; hausgenau verortet."},
+        {"q": "A", "t": "Im Haus verbindet „Dieselbe Person“ den Gewerbeeintrag mit dem Einwohner (I-645)."},
+        {"q": "A", "t": "„Hoffmann“: 105 Treffer in 96 Häusern, dazu der Hinweis, dass Einwohner mit H, I und J in Teil I fehlen (Seiten 186–258). Die Treffer stammen aus Teil II und III."}
+      ],
+      "achten": [
+        "Enter oder Vorschlag: Was liegt näher, und führt beides ans Ziel?",
+        "Die Trefferliste nennt die heutige Adresse (Matthias-Erzberger-Straße). Wer nur die Adresse von 1936 kennt, erkennt den Treffer erst im Haus.",
+        "Behoben am 14.12. abends (Zweig karte-neu-befunde): Die Vorschläge ordnen jetzt wie die Trefferliste, Einträge ohne Vornamen stehen am Ende. Vorher standen die drei Wieseler ohne Vornamen zuerst.",
+        "Zeigt das Faksimile wirklich die Seite mit dem Eintrag? (Von Claude nicht geprüft: fremde Seite.)",
+        "Wird der Hinweis zur Lücke H–J als Erklärung verstanden, oder liest er sich wie eine Fehlermeldung?"
+      ],
+      "fragen": [
+        {"id": "S01.F1", "t": "Trefferliste mit heutiger Adresse: reicht das, oder gehört die Adresse von 1936 mit in die Zeile?", "hintergrund": "Beobachtung Claude; in der Hausansicht stehen beide."},
+        {"id": "S01.F2", "t": "Sollen Personen ohne Vornamen auch in den Vorschlägen ans Ende (wie seit b416c2b in der Trefferliste)?", "hintergrund": "Vorschläge zu „Wieseler“: drei Einträge ohne Vornamen vor Anna und Anton. Am 14.12. abends nach Claudes Vorschlag umgesetzt (Zweig karte-neu-befunde, zum Ansehen Port 8769)."},
+        {"id": "S01.F3", "t": "Soll ein Eintrag in der Hausansicht die Zeile des Buchs von der Einordnung des Projekts trennen (Buchzeile zuerst, Einordnung abgesetzt darunter)?", "hintergrund": "Neu aus dem gemeinsamen Durchgang am 14.12.: „Schneidermstr. → Schneidermeister · Aufsichtskraft“ und „Stellung Selbständige“ stehen gleichrangig neben den Angaben des Buchs; das Niveau trägt keine Beschriftung."},
+        {"id": "S01.F4", "t": "Soll die Lücke H–J bei einer Namenssuche als abgesetzter Kasten über der Trefferliste stehen, mit der Folge für die Treffer und einem Link zum Faksimile der fehlenden Seiten?", "hintergrund": "Neu aus dem gemeinsamen Durchgang am 14.12.: Heute eine graue Zeile unter der Trefferzahl („Einwohner mit H, I und J fehlen in der Transkription von Teil I (Seiten 186–258).“); sie sagt nicht, dass die Treffer nur aus Teil II und III stammen."}
+      ],
+      "bekannt": ["Die Hilfe mit Schreibvarianten kennt nur Umlaute und doppelte Mitlaute („Muller“, „Kannengieser“); einen ausgelassenen Buchstaben wie in „Wiseler“ findet sie nicht."]
+    },
+    {
+      "id": "S02", "gruppe": "A Nachschlagen", "kern": true, "minuten": 8, "seiten": ["Karte"], "faelle": ["F2", "F9"],
+      "titel": "Wer wohnte in meinem Haus?",
+      "rolle": "Mieter im Nordviertel, kein Vorwissen, kennt nur seine heutige Adresse.",
+      "anliegen": "Ich wohne in der Eltingstraße 60. Wer wohnte 1936 in meinem Haus, wem gehörte es, und wie sah die Gegend auf dem alten Stadtplan aus?",
+      "start": [{"text": "Karte, leer", "url": "../site/karte.html"}],
+      "schritte": [
+        "Die Adresse so eintippen, wie man sie im Alltag schreibt („Eltingstraße 60“), und Enter drücken.",
+        "Falls das nicht hilft: über den Vorschlag gehen.",
+        "Im Haus lesen: Wie hieß die Straße 1936? Wer wohnte dort? Wem gehörte das Haus?",
+        "Den Stadtplan 1935 einschalten und ansehen, ob das Haus dort plausibel liegt.",
+        "Zum Nachbarhaus (Nr. 58) gehen."
+      ],
+      "erwartet": [
+        {"q": "R", "t": "Eltingstraße 60 im Nordviertel hieß 1936 Hermannstraße 60 (im Buch „Hermannstr.“ und „Hermannstraße“); hausgenau verortet."},
+        {"q": "R", "t": "7 Einwohner, keine eigene Eigentümer- und keine Gewerbezeile: vier Bergleute, ein Schmied (alle Stellung Arbeiter), ein Kaufmann, ein Rentner."},
+        {"q": "R", "t": "Eigentümer nur über die Hausnummernspanne: „Hermannstr. 50–60 · Gewerkschaft Viktoria Mathias“, Klasse Bergbau."},
+        {"q": "A", "t": "Enter nach „Eltingstraße 60“ ergibt weiter „0 Treffer“ und eine Marke „NAME Eltingstraße 60“, jetzt aber mit der Meldung „Keine Person mit dem Namen … Gemeint war vielleicht: Eltingstraße 60 (Nordviertel)“; ein Klick darauf öffnet das Haus."},
+        {"q": "A", "t": "Straße entlang: „‹ Nr. 58 · Eltingstraße · Haus 46 von 62 · Nordviertel · Nr. 61 ›“."},
+        {"q": "A", "t": "„Hermannstraße 60“ zeigt drei von zehn Straßenvorschlägen (Katernberg heutiger Name, Nordviertel und Katernberg Name 1936); nach Enter stehen dieselben drei in der Meldung, der Hinweis auf die Lücke H–J erscheint nicht mehr."}
+      ],
+      "achten": [
+        "Behoben am 14.12. abends (Zweig karte-neu-befunde): Enter sucht weiter einen Personennamen, die Meldung bietet aber an, was sonst zur Eingabe passt. Reicht das, oder soll Enter den Vorschlag gleich nehmen?",
+        "Der Eigentümer aus der Spanne steht als graue Zeile im Kopf, nicht wie ein Eigentümer im Normalfall (Ü7, unverändert).",
+        "Behoben am 14.12. abends (Zweig karte-neu-befunde): „Straße entlang“ steht unter dem Kopf des Hauses. Der Lauf endet an der Stadtteilgrenze; die Nummern laufen der Zahl nach, gerade und ungerade gemischt.",
+        "Ladeanzeige des Stadtplans 1935: Ist sichtbar, dass geladen wird?"
+      ],
+      "fragen": [
+        {"id": "S02.F1", "t": "Soll Enter bei einer Eingabe ohne Personentreffer den ersten Vorschlag nehmen oder die Vorschläge in der Null-Treffer-Meldung anbieten?", "hintergrund": "Im Mockup-Test war „Enter sucht immer Personen“ bewusst offen gelassen. Betrifft auch „Schankwirt“ (S03) und „Zollverein“ (S07). Am 14.12. abends nach Claudes Vorschlag umgesetzt (Zweig karte-neu-befunde, zum Ansehen Port 8769). Umgesetzt ist das Anbieten in der Meldung, nicht das stille Umdeuten."},
+        {"id": "S02.F2", "t": "Eigentümer aus der Hausnummernspanne: so lassen (graue Zeile) oder wie einen normalen Eigentümer zeigen, mit Herkunftsvermerk (Ü7)?", "hintergrund": "Betrifft 18.647 Häuser (kennzahlen.json, besitz_spanne)."},
+        {"id": "S02.F3", "t": "Braucht die Hausansicht „Straße entlang“ (voriges und nächstes Haus)?", "hintergrund": "Entschieden als beizubehalten aus Variante A, in der neuen Karte zunächst nicht gebaut. Am 14.12. abends nach Claudes Vorschlag umgesetzt (Zweig karte-neu-befunde, zum Ansehen Port 8769)."},
+        {"id": "S02.F4", "t": "Wie soll die Hausansicht sagen, dass die Adresse verortet ist und nicht das Gebäude (Gebäude von 1936 und gleiche Hausnummer sind nicht geprüft)?", "hintergrund": "Neu aus dem gemeinsamen Durchgang am 14.12.: Im Kopf steht „hausgenau verortet (heutige Hausnummer auf heutiger Karte)“; ein Laie liest das als Bestätigung, dass es sein Haus ist."}
+      ],
+      "bekannt": []
+    },
+    {
+      "id": "S03", "gruppe": "A Nachschlagen", "kern": false, "minuten": 8, "seiten": ["Karte"], "faelle": ["F3", "F8"],
+      "titel": "Wirtschaften in Werden",
+      "rolle": "Ortshistoriker aus Werden, schreibt für den Heimatverein über das Kneipenleben.",
+      "anliegen": "Welche Wirtschaften gab es 1936 in Werden, und wo lagen sie? Ich brauche am Ende eine Liste zum Weiterarbeiten.",
+      "start": [{"text": "Karte, leer", "url": "../site/karte.html"}, {"text": "Lösung: beide Rubriken in Werden", "url": "../site/karte.html?s=rub:Schankwirt|rub:Gastwirt&stadtteil=Werden", "loesung": true}],
+      "schritte": [
+        "„Schankwirt“ suchen. Beruf oder Rubrik: Was ist der Unterschied, und ist er erkennbar?",
+        "Auf Werden eingrenzen.",
+        "„Gastwirt“ dazustellen (das „+“ in den Vorschlägen) und die Legende lesen.",
+        "Ein Haus öffnen: Wie hieß die Wirtschaft, wer führte sie?",
+        "Die Liste als CSV laden und öffnen."
+      ],
+      "erwartet": [
+        {"q": "R", "t": "Rubrik Schankwirt in Werden: 35 Betriebe in 34 Häusern. Rubrik Gastwirt: 16 Betriebe in 16 Häusern."},
+        {"q": "R", "t": "Zusammen 51 Treffer in 47 Häusern, in 3 Häusern stehen beide Rubriken; ohne den Stadtteil wären es 1.125 Treffer."},
+        {"q": "A", "t": "Die CSV hat 51 Zeilen (35 Schankwirt, 16 Gastwirt in der Spalte „gruppe“), mit Seite, Firma, beiden Adressen, Verortung und Link zum Faksimile."},
+        {"q": "A", "t": "Die Vorschläge trennen Beruf „Schankwirt“ (720 Einträge, Einwohner mit dieser Berufsangabe) und Rubrik „Schankwirt“ (863 Betriebe des Branchenverzeichnisses)."}
+      ],
+      "achten": [
+        "Behoben am 14.12. abends (Zweig karte-neu-befunde): Enter nach „Schankwirt“ ergibt 0 Personen, die Meldung bietet Beruf und Rubrik an (siehe S02).",
+        "Die Liste zeigt Häuser, keine Betriebsnamen; die stehen erst im Haus oder in der CSV.",
+        "„Bredeneyer Straße 329“ steht mehrfach in der Liste: drei Adressdatensätze derselben Adresse, weil das Buch die Straße verschieden schreibt (straßengenau verortet, bekannter Datenbefund).",
+        "Die Spalte „karte_url“ der CSV zeigt lokal auf localhost und auf karte.html (gewollt: die veröffentlichte Seite)."
+      ],
+      "fragen": [
+        {"id": "S03.F1", "t": "Soll die Liste bei einer Rubriksuche Betriebe mit Namen zeigen statt Häuser?", "hintergrund": "Die Suchdaten führen je Rubrik nur Häuser und Zahlen; die Namen müssten nachgeladen werden."},
+        {"id": "S03.F2", "t": "CSV-Regel: mit Suche die Einträge der Suche in den Häusern der Auswahl. Passt das?", "hintergrund": "Festlegung Claude (Stufe 1)."}
+      ],
+      "bekannt": ["Dubletten straßengenau verorteter Adressen: 570 Paare im Datenpaket vom 2026-12-10 (Überarbeitungsliste, Nebenbefund Daten)."]
+    },
+    {
+      "id": "S04", "gruppe": "A Nachschlagen", "kern": false, "minuten": 6, "seiten": ["Karte"], "faelle": ["F10", "F4"],
+      "titel": "Stöbern am Handy",
+      "rolle": "Zeitungsleserin, hat den Link im Lokalteil gesehen, sitzt mit dem Handy auf dem Sofa.",
+      "anliegen": "Ich bin in Rüttenscheid aufgewachsen und will einfach mal schauen. Eine bestimmte Frage habe ich nicht.",
+      "start": [{"text": "Karte, leer (am Handy öffnen oder Fenster auf etwa 390 Pixel Breite ziehen)", "url": "../site/karte.html"}],
+      "schritte": [
+        "Ankommen: Was ist das, was kann ich tun?",
+        "Rüttenscheid über die Einstiege wählen.",
+        "Ein Haus antippen, lesen, zurück.",
+        "Die Straße der Kindheit suchen.",
+        "Einmal „Filtern und einfärben“ öffnen und nach Stellung einfärben."
+      ],
+      "erwartet": [
+        {"q": "R", "t": "Rüttenscheid: 3.651 Häuser mit 16.622 Einträgen (A: dieselben Zahlen am Handy)."},
+        {"q": "A", "t": "Am Handy liegt das Ergebnis als Blatt unten, das Suchfeld oben im Blatt, die Filter hinter „Filtern und einfärben“."}
+      ],
+      "achten": [
+        "Ist auf dem Startbild klar, dass ein Punkt ein Haus ist?",
+        "Lässt sich das Blatt mit dem Griff bequem höher und tiefer ziehen, bleibt die Karte bedienbar?",
+        "Treffen die Finger die Punkte? Was passiert an Stellen mit mehreren Häusern?",
+        "Ausklappfeld der Merkmale am Handy: findet man hinein und wieder heraus?"
+      ],
+      "fragen": [
+        {"id": "S04.F1", "t": "Reichen die Einstiege im Startzustand für jemanden ohne Frage, oder fehlen kuratierte Beispiele (Ü4)?", "hintergrund": "Beispiele „Krupp“, „Grendplatz“, „Bäcker“ sind Platzhalter."}
+      ],
+      "bekannt": ["Von Claude nur in der Handy-Ansicht des Testbrowsers geprüft (390 Pixel), nicht auf einem echten Gerät."]
+    },
+    {
+      "id": "S05", "gruppe": "B Erkunden und einfärben", "kern": true, "minuten": 10, "seiten": ["Karte", "Auswertung"], "faelle": ["F4", "F18"],
+      "titel": "Zwei Stadtteile für den Unterricht",
+      "rolle": "Geschichtslehrerin, Klasse 9, bereitet eine Doppelstunde vor.",
+      "anliegen": "Die Klasse soll Katernberg und Bredeney vergleichen: Wer wohnte dort? Ich brauche einen Link für die Tablets und ein Kartenbild für das Arbeitsblatt.",
+      "start": [{"text": "Karte, leer", "url": "../site/karte.html"}, {"text": "Lösung: beide Stadtteile nach Stellung", "url": "../site/karte.html?stadtteil=Katernberg|Bredeney&farbe=stellung", "loesung": true}],
+      "schritte": [
+        "Beide Stadtteile wählen und nach Stellung im Beruf einfärben.",
+        "Die Legende lesen: Was bedeutet die Farbe eines Punktes, was die Zahl neben „Arbeiter“?",
+        "In der Legende „Arbeiter“ und „Beamte“ anhaken. Was ändert sich auf der Karte, was an der Einfärbung?",
+        "Den Anteil der Arbeiter je Stadtteil herausfinden (das geht nur in der Auswertung).",
+        "Den Link in ein privates Fenster kopieren: gleiche Ansicht?",
+        "Den Stadtplan 1935 einschalten und „Als Bild“ laden. Taugt das Bild für ein Arbeitsblatt?"
+      ],
+      "erwartet": [
+        {"q": "R", "t": "Beide Stadtteile: 3.893 Häuser mit 9.247 Einträgen. Legende „Arbeiter“: 2.340 (Häuser, in denen mindestens ein Arbeiter wohnt)."},
+        {"q": "R", "t": "Auswertung: Katernberg 71,3 % Arbeiter (3.333 von 4.676 Einwohnern mit bestimmter Stellung), Bredeney 36,7 % (485 von 1.323), ganze Stadt 55,9 % (74.948 von 134.050)."},
+        {"q": "A", "t": "Erklärung der Farbe in der Legende: „Stellung der Mehrheit (über die Hälfte) der Bewohner mit geprüftem Beruf“; nach dem Anhaken eines Werts: „Häuser mit mindestens einem Eintrag …“, ab zwei Werten: „häufigster der gewählten Werte im Haus“, Gleichstand weiß (17.12.2026)."},
+        {"q": "A", "t": "Das Bild enthält Titel, Auswahl in Worten, Zahlen, Maßstab, Legende und Quellenzeile; der Stadtplan 1935 fehlt darin, die Seite meldet das."}
+      ],
+      "achten": [
+        "Zwei Regeln der Einfärbung nacheinander (Mehrheit des Hauses, dann häufigster gewählter Wert): Merkt man den Wechsel, versteht man ihn?",
+        "Die Zahlen der Legende zählen Häuser, die Auswertung zählt Einwohner. Fällt das auf, stört es?",
+        "Zwei Stadtteile zusammen ergeben in der Auswertung eine gemeinsame Zahl; der Vergleich der beiden steht im Reiter „Stadtteile“.",
+        "Bild: Ist die Legende lesbar, stimmt der Ausschnitt, fehlt etwas für den Unterricht (Nordpfeil, größere Schrift)?"
+      ],
+      "fragen": [
+        {"id": "S05.F1", "t": "Einfärben von selbst: Ein gewählter Wert ändert nichts, ab zwei Werten in einem Merkmal färbt die Karte nach diesem Merkmal. So lassen?", "hintergrund": "Von Christos am 14.12. zum Überdenken vermerkt."},
+        {"id": "S05.F2", "t": "Stellung ohne gewählten Wert färbt nach der Mehrheit im Haus, mit gewähltem Wert nach dem häufigsten gewählten. Passt das?", "hintergrund": "Festlegung Claude (Stufe 1)."},
+        {"id": "S05.F3", "t": "Legende im Bild zeigt nur die angehakten Werte. Passt das?", "hintergrund": "Festlegung Claude (Merkliste und Bild)."},
+        {"id": "S05.F4", "t": "Bildgröße = sichtbarer Kartenausschnitt, keine wählbare Größe. Reicht das?", "hintergrund": "Festlegung Claude (Merkliste und Bild)."}
+      ],
+      "bekannt": ["Stadtplan 1935 im Bild: Rechtefrage bei der Stadt Essen offen, deshalb ausgeblendet."]
+    },
+    {
+      "id": "S06", "gruppe": "B Erkunden und einfärben", "kern": false, "minuten": 10, "seiten": ["Karte", "Auswertung"], "faelle": ["F6"],
+      "titel": "Wem gehörte Katernberg?",
+      "rolle": "Ortshistorikerin aus Katernberg, kennt die Zechengeschichte, erwartet viele Zechenhäuser.",
+      "anliegen": "Wem gehörten 1936 die Häuser in Katernberg? Welche Gesellschaften waren es? Und zum Vergleich: Wo standen die Häuser von Krupp, und wer wohnte darin?",
+      "start": [{"text": "Karte, leer", "url": "../site/karte.html"}, {"text": "Lösung: Katernberg nach Eigentümer", "url": "../site/karte.html?stadtteil=Katernberg&farbe=besitz", "loesung": true}, {"text": "Lösung: Häuser der Fried. Krupp AG nach Stellung", "url": "../site/karte.html?s=eig:Fried.+Krupp+AG&farbe=stellung", "loesung": true}],
+      "schritte": [
+        "Katernberg wählen und nach Eigentümer einfärben. Die Legende lesen.",
+        "Herausfinden, wer hinter „Industrie“ steckt: ein Haus an der Meerbruchstraße öffnen.",
+        "Versuchen, alle Häuser dieser Gesellschaft zu zeigen.",
+        "„Krupp“ suchen und die Häuser der Firma Krupp zeigen.",
+        "Die Krupp-Häuser nach Stellung einfärben.",
+        "„Diese Auswahl auswerten“: Was kommt in der Auswertung an?"
+      ],
+      "erwartet": [
+        {"q": "R", "t": "Katernberg, 2.828 Häuser: Industrie 1.473, Privatperson 657, ungeprüft 269, Genossenschaft/Siedlung 158, mehrere Kategorien 138, Sonstige 59, Stadt/Staat/Reich 35, Bergbau 22, Kirche/Stiftung 13, Bank/Versicherung 4."},
+        {"q": "R", "t": "Von den 1.473 Industrie-Häusern haben 1.325 ihren Eigentümer aus einer Hausnummernspanne; die häufigsten Spannen nennen „Ver. Stahlw. A.-G.“ (Meerbruchstraße, Hochstraße, Bolsterbaum)."},
+        {"q": "A", "t": "„Krupp“ zeigt unter „Eigentümer 3 von 9“ zuerst die Fried. Krupp AG (3.115 Häuser), dann die Margarethe Krupp-Stiftung für Wohnungsfürsorge (617) und den Bauverein Kruppscher Beamten (167). Vor der Behebung standen dort nur drei Einträge der Familie."},
+        {"q": "A", "t": "Fried. Krupp AG gewählt: 3.117 Treffer in 3.115 Häusern; nach Stellung gefärbt zeigt die Legende Arbeiter in 2.074 Häusern."},
+        {"q": "A", "t": "Seit 17.12. übernimmt die Auswertung den Eigentümer: 10.248 Einträge in 3.115 Häusern; Arbeiter 68,5 % der 7.946 eingetragenen Personen mit bestimmter Stellung, in der ganzen Stadt 55,9 %."}
+      ],
+      "achten": [
+        "Behoben am 14.12. abends (Zweig karte-neu-befunde): Die Eigentümervorschläge setzen an jedem Wortanfang des Namens an und ordnen nach Häuserzahl, Zahlen haben den Tausenderpunkt. Die veröffentlichte Karte hat den Fehler noch, bis der Zweig dort ankommt.",
+        "Unter „Eigentümer“ sind weiter nur drei Vorschläge zu sehen („3 von 9“), ohne Möglichkeit aufzuklappen.",
+        "Die Klasse „Bergbau“ enthält in Katernberg nur 22 Häuser; die Häuser der Vereinigten Stahlwerke zählen als „Industrie“. Wer Zechenhäuser sucht, findet sie unter der Klasse nicht.",
+        "Wer in den Krupp-Häusern wohnte, zeigt die Karte nur als Zahl der Häuser je Stellung, keine Anteile der Bewohner."
+      ],
+      "fragen": [
+        {"id": "S06.F1", "t": "Eigentümer aufgliedern wie vorgeschlagen (Pfeil je Klasse, einzelne Eigentümer als Pills mit Häuserzahl, Marke „Eigentümer · Industrie · Fried. Krupp AG“)?", "hintergrund": "Vorschlag Claude vom 14.12., unentschieden; 284 benannte Eigentümer in suche/eigentuemer.json."},
+        {"id": "S06.F2", "t": "Braucht die Klasse „Bergbau“ einen Hinweis, dass Häuser von Montankonzernen unter „Industrie“ stehen, oder eine andere Zuordnung?", "hintergrund": "Fachfrage an Christos; die Zahlen oben sind nur der Befund aus den Daten."},
+        {"id": "S06.F3", "t": "Soll die Auswertung einzelne Eigentümer aufnehmen können („Wer wohnte in den Krupp-Häusern?“, Fall F6)?", "hintergrund": "Heute Grenze der Auswertung: Namen, Straßen und einzelne Eigentümer kennt sie nicht."}
+      ],
+      "bekannt": ["Während einer Suche zeigt die Karte nur die Treffer (Festlegung Claude, Stufe 1)."]
+    },
+    {
+      "id": "S07", "gruppe": "B Erkunden und einfärben", "kern": false, "minuten": 8, "seiten": ["Karte"], "faelle": ["F4", "F13"],
+      "titel": "Steiger rund um Zollverein",
+      "rolle": "Ehemaliger Bergmann, führt Besuchergruppen, sucht Anschauungsmaterial.",
+      "anliegen": "Wo wohnten rund um Zollverein die Steiger, wo die einfachen Bergleute? Wohnten sie getrennt?",
+      "start": [{"text": "Karte, leer", "url": "../site/karte.html"}, {"text": "Lösung: drei Stadtteile nach Rang im Bergbau, mit Zechen", "url": "../site/karte.html?stadtteil=Katernberg|Stoppenberg|Schonnebeck&farbe=bergbau&zechen=1", "loesung": true}],
+      "schritte": [
+        "„Zollverein“ suchen. Was bietet die Seite an?",
+        "Katernberg, Stoppenberg und Schonnebeck wählen und nach Rang im Bergbau einfärben.",
+        "Die Zechen einblenden.",
+        "Nur die Aufsicht zeigen (in Katernberg).",
+        "Den Stadtplan 1935 darunterlegen und die Deckkraft regeln."
+      ],
+      "erwartet": [
+        {"q": "R", "t": "Drei Stadtteile: 5.172 Häuser. Legende (Häuser, in denen der Wert vorkommt): Leitung und Beamte 20, Aufsicht 150, Belegschaft 2.729, Berginvaliden 39."},
+        {"q": "R", "t": "Katernberg, nur Aufsicht: 85 Häuser, darin 95 Einwohner mit diesem Rang."},
+        {"q": "A", "t": "„Zollverein“ findet nur die Zollvereinstraße; Enter ergibt 0 Personen und bietet die drei Schreibungen der Straße an. Die Zeche selbst kommt über die Kartenebene „Zechen“."},
+        {"q": "A", "t": "„Steiger“ bietet den Beruf an (806 Einträge, 5 Schreibweisen), daneben fünf Personen mit dem Namen Steiger und die Steigerstraße."}
+      ],
+      "achten": [
+        "Farbe = höchster Rang im Haus: Ein Haus mit einem Steiger und fünf Bergleuten trägt die Farbe der Aufsicht. Wird das verstanden?",
+        "Zechen: Sind sie auf der Karte von den Häusern zu unterscheiden, lassen sie sich anklicken?",
+        "Zwei Wege zum Steiger (Beruf über die Suche, Rang über den Filter) mit verschiedenen Zahlen: verwirrt das?",
+        "Ladeanzeige und Deckkraftregler des Stadtplans."
+      ],
+      "fragen": [
+        {"id": "S07.F1", "t": "„Rang im Bergbau“ als siebtes Merkmal behalten?", "hintergrund": "Festlegung Claude (Stufe 1), damit das frühere Thema Bergbau nicht verloren geht."},
+        {"id": "S07.F2", "t": "Sollen Zechen (und Stadtteile) über das Suchfeld auffindbar sein?", "hintergrund": "Heute nur über die Kartenebene bzw. den Filter."}
+      ],
+      "bekannt": ["Einen Umkreis um eine Zeche gibt es nicht (Fall F13, Baustein „Gebiet als Filter“ steht aus)."]
+    },
+    {
+      "id": "S08", "gruppe": "C Auswerten", "kern": true, "minuten": 12, "seiten": ["Auswertung", "Vergleich"], "faelle": ["F7", "F11"],
+      "titel": "Genossenschaftshäuser gegen Bergbauhäuser",
+      "rolle": "Sozialhistoriker, weiß genau, was er wissen will (Christos’ eigener Fall vom 11.12.).",
+      "anliegen": "Unterscheidet sich die soziale Zusammensetzung der Bewohner von Genossenschaftshäusern von der in Häusern der Bergbauunternehmen? Ich will Zahlen, eine Karte und beides zitierbar mitnehmen.",
+      "start": [{"text": "Auswertung, leer", "url": "../site/auswertung.html"}, {"text": "Lösung: Bergbau-Häuser", "url": "../site/auswertung.html?besitz=bergbau", "loesung": true}, {"text": "Lösung: Genossenschaftshäuser", "url": "../site/auswertung.html?besitz=genossenschaft_siedlung", "loesung": true},
+                {"text": "Lösung: Vergleich der Arbeiteranteile als Flächenkarten", "url": "../site/vergleich.html?e=a:besitz=genossenschaft_siedlung%26stellung=arbeiter&n=Arbeiter+in+Genossenschaftsh%C3%A4usern&e=a:besitz=bergbau%26stellung=arbeiter&n=Arbeiter+in+Bergbau-H%C3%A4usern&form=flaechen&skala=gemeinsam", "loesung": true}],
+      "schritte": [
+        "In der Auswertung „Eigentümer des Hauses: Bergbau“ wählen und die Verteilung der Stellung lesen.",
+        "Dasselbe für „Genossenschaft/Siedlung“. Beide Auswahlen merken und benennen.",
+        "Die beiden Verteilungen nebeneinander bekommen. Wie weit trägt der Vergleich?",
+        "Auf ein Gebiet eingrenzen, etwa Altenessen-Nord und Altenessen-Süd.",
+        "Verteilung und Stadtteile als CSV laden.",
+        "Prüfen, was „Stadt …“ neben den Balken bedeutet, sobald ein Stadtteil gewählt ist."
+      ],
+      "erwartet": [
+        {"q": "R", "t": "Bergbau: 4.913 Häuser, 13.759 Einwohner, 11.581 mit bestimmter Stellung; Arbeiter 8.353 = 72,1 %, Angestellte 7,8 %, Beamte 1,6 %."},
+        {"q": "R", "t": "Genossenschaft/Siedlung: 4.569 Häuser, 13.501 Einwohner, 10.974 mit bestimmter Stellung; Arbeiter 5.839 = 53,2 %, Angestellte 15,6 %, Beamte 13,6 %."},
+        {"q": "R", "t": "Zum Einordnen: ganze Stadt 55,9 % Arbeiter; Häuser der Klasse Industrie 70,8 %."},
+        {"q": "A", "t": "Vergleich als Punkte: 9.477 Häuser in mindestens einer Ebene, 0 in beiden (ein Haus hat genau eine Eigentümerklasse)."},
+        {"q": "A", "t": "Die Anteile stehen im Vergleich nur, wenn in beiden Auswahlen zusätzlich „Arbeiter“ gewählt ist: dann „53,2 % der 10.974“ und „72,1 % der 11.581“ an den Ebenen und zwei Flächenkarten mit gemeinsamen Klassen."}
+      ],
+      "achten": [
+        "Ohne gewählten Stadtteil zeigt das Blatt keinen Wert der ganzen Stadt zum Vergleich. Den Bezug (55,9 %) muss man sich selbst holen.",
+        "Mit Stadtteil heißt „Stadt 72,1 %“: Bergbau-Häuser der ganzen Stadt, also „bei sonst gleicher Auswahl“. Wird das so gelesen?",
+        "Der Vergleich legt Karten nebeneinander, keine Verteilungen. Zwei Stellungsprofile nebeneinander gibt es nur in zwei Tabs.",
+        "Behoben am 14.12. abends (Zweig karte-neu-befunde): Felder ohne Anteil (unter 200 im Nenner) sind auf der Karte schraffiert wie in der Legende; Stadtteile ganz ohne solche Häuser bleiben leer. Ist der Unterschied lesbar?",
+        "Die Klasse „Bergbau“ ist nicht „alle Zechenhäuser“ (siehe S06): Das Ergebnis vergleicht zwei Eigentümerklassen der Kuratierung."
+      ],
+      "fragen": [
+        {"id": "S08.F1", "t": "Gültige Prozente: „unbestimmt“ steht eigens und zählt bei den Anteilen nicht mit. Passt das?", "hintergrund": "Festlegung Claude (Auswertung), wie in den Schlaglichtern."},
+        {"id": "S08.F2", "t": "Soll das Blatt immer einen Vergleichswert der ganzen Stadt zeigen, auch ohne Stadtteil?", "hintergrund": "Heute: „Stadt“ = ganze Stadt bei sonst gleicher Auswahl, nur wenn ein Stadtteil gewählt ist."},
+        {"id": "S08.F3", "t": "Soll der Vergleich die Verteilungen zweier Auswahlen nebeneinanderstellen (Profilvergleich)?", "hintergrund": "Heute Punkte übereinander oder Flächen nebeneinander; die Überschneidung ist bei getrennten Klassen immer 0."},
+        {"id": "S08.F4", "t": "Mindestzahl im Nenner: 200 je Stadtteil, 50 je Sechseck. Passt das?", "hintergrund": "Festlegung Claude, wie in den Schlaglichtern; eine allgemeingültige Schwelle ist laut Recherche I nicht belegt."},
+        {"id": "S08.F5", "t": "Merkmale des Hauses zählen im Blatt Häuser, nicht Einträge; die Verteilung eines gewählten Merkmals bleibt ganz sichtbar. Passt das?", "hintergrund": "Festlegungen Claude (Auswertung)."}
+      ],
+      "bekannt": ["Ein frei gezogenes Gebiet (Viertel, Siedlung) gibt es nicht; die Eingrenzung geht nur über Stadtteile (Fälle F7, F12)."]
+    },
+    {
+      "id": "S09", "gruppe": "C Auswerten", "kern": false, "minuten": 10, "seiten": ["Auswertung"], "faelle": ["F11"],
+      "titel": "Nord-Süd-Gefälle",
+      "rolle": "Stadtsoziologin, arbeitet sonst mit R, will die Rohzahlen für eigene Kennwerte.",
+      "anliegen": "Gab es 1936 ein Nord-Süd-Gefälle der Arbeiteranteile? Wie stark hängt das Bild von der Raumeinheit ab?",
+      "start": [{"text": "Auswertung, leer", "url": "../site/auswertung.html"}, {"text": "Lösung: Arbeiter, Tabelle der Stadtteile", "url": "../site/auswertung.html?stellung=arbeiter&reiter=stadtteile", "loesung": true}],
+      "schritte": [
+        "„Stellung im Beruf: Arbeiter“ wählen und die Flächenkarte lesen.",
+        "Zur Tabelle der Stadtteile wechseln: höchster und niedrigster Anteil?",
+        "Auf Sechsecke umschalten: Bleibt das Bild, wo kippt es?",
+        "Auf Punkte umschalten.",
+        "Die Stadtteile als CSV laden und in LibreOffice oder R öffnen.",
+        "Angestellte und Beamte zusammen wählen: Was ist jetzt der Anteil?"
+      ],
+      "erwartet": [
+        {"q": "R", "t": "Höchste Arbeiteranteile: Vogelheim 76,8 % (1.092 von 1.421), Schonnebeck 75,3 % (1.674 von 2.222), Karnap 72,6 % (1.847 von 2.543)."},
+        {"q": "R", "t": "Niedrigste: Margaretenhöhe 19,9 % (187 von 939), Stadtwald 27,7 % (578 von 2.089), Huttrop 27,7 % (698 von 2.516)."},
+        {"q": "R", "t": "Schuir ohne Anteil: 42 Arbeiter bei 92 Einwohnern mit bestimmter Stellung, unter der Mindestzahl 200."},
+        {"q": "A", "t": "Kopf des Blatts: 74.948 Einwohner in 34.111 Häusern, 55,9 % der 134.050 Einwohner mit bestimmter Angabe. Klassengrenzen der Flächenkarte: 48,7 / 58,5 / 63,4 / 68,2 %."}
+      ],
+      "achten": [
+        "Quintile: Jede Klasse hat gleich viele Stadtteile. Ist klar, dass die Farbgrenzen von der Auswahl abhängen?",
+        "Sechsecke von rund 200 Metern, Mindestzahl 50: viele leere Felder am Rand?",
+        "Schuir auf der Karte: jetzt schraffiert, als „kein Anteil“ erkennbar?",
+        "CSV: Dezimalzeichen, Umlaute, Spaltennamen, steht die Auswahl in jeder Zeile?"
+      ],
+      "fragen": [
+        {"id": "S09.F1", "t": "Flächenkarte und Tabelle vergleichen immer alle Stadtteile, auch wenn einer gewählt ist. Passt das?", "hintergrund": "Festlegung Claude (Auswertung)."},
+        {"id": "S09.F2", "t": "Fünf Klassen als Quintile, eine Zellgröße der Sechsecke (rund 200 m). Reicht das, oder braucht es feste Klassen und mehrere Zellgrößen?", "hintergrund": "Recherche I rät zu mehreren Zellgrößen, weil Sechsecke die Abhängigkeit vom Zuschnitt nicht lösen."},
+        {"id": "S09.F3", "t": "CSV ohne Kommentarzeilen, Auswahl und Datenstand als Spalten in jeder Zeile. Passt das?", "hintergrund": "Festlegung Claude (Auswertung)."}
+      ],
+      "bekannt": ["Segregationsmaße rechnet die Seite nicht (Recherche H: als Datenpaket mit Skript auslagern)."]
+    },
+    {
+      "id": "S10", "gruppe": "C Auswerten", "kern": false, "minuten": 8, "seiten": ["Auswertung"], "faelle": ["F14"],
+      "titel": "Witwen",
+      "rolle": "Doktorandin der Geschlechtergeschichte, misstraut glatten Zahlen.",
+      "anliegen": "Wo wohnten 1936 besonders viele Witwen, und wovon lebten sie? Wie viele hatten einen eigenen Beruf?",
+      "start": [{"text": "Auswertung, leer", "url": "../site/auswertung.html"}, {"text": "Lösung: Stand Witwe/verwitwet", "url": "../site/auswertung.html?stand=Witwe/verwitwet", "loesung": true}],
+      "schritte": [
+        "Unter „Stand“ die Witwen wählen.",
+        "Die Kopfzahl lesen: Anteil woran?",
+        "Die Verteilung der Stellung lesen: Was sagt sie über die Witwen, was nicht?",
+        "Die Flächenkarte lesen: Wo wohnten viele Witwen?",
+        "Auf Einwohner (Teil I) eingrenzen und mit einem Stadtteil verbinden."
+      ],
+      "erwartet": [
+        {"q": "R", "t": "„Witwe/verwitwet“: 21.319 Einträge in allen drei Buchteilen, davon 17.651 Einwohner (Teil I)."},
+        {"q": "R", "t": "Kopfzahl der Seite: 9,6 % der 223.191 Einträge. Mit Buchteil „Einwohner“: 17.651 Witwen = 10,2 % der 173.168 verorteten Einwohner. Vor der Behebung stand dort 75,6 % (Anteil an den 28.197 Einträgen mit Standvermerk)."},
+        {"q": "R", "t": "Mit Buchteil „Einwohner“, Tabelle der Stadtteile: am höchsten Rellinghausen 13,1 % (144 von 1.102), Horst 12,6 % (170 von 1.352), Überruhr-Hinsel 12,2 % (102 von 834); Katernberg 9,2 % (512 von 5.550)."},
+        {"q": "A", "t": "Im Block „Stand“ steht „ohne Vermerk“ als eigene Zeile und zählt bei den Anteilen mit."},
+        {"q": "R", "t": "Stellung: Nur 543 der 17.651 Witwen haben eine bestimmte Stellung, 17.108 (96,9 %) sind „unbestimmt“. Unter den 543 sind 433 Selbständige = 79,7 %."}
+      ],
+      "achten": [
+        "Behoben am 14.12. abends (Zweig karte-neu-befunde): Beim Stand rechnet der Anteil gegen alle Einträge der Auswahl, „ohne Vermerk“ zählt mit. Für den Anteil an den Einwohnern muss zusätzlich der Buchteil „Einwohner“ gewählt sein: Merkt man das?",
+        "„79,7 % Selbständige“ ist eine Aussage über 3 % der Witwen. Steht das deutlich genug da?",
+        "Der Katalog der Forschungsfragen verlangt den Vorbehalt: nur die sichtbaren Frauen, Verheiratete sind untererfasst. Der Hinweis steht im Ausklappfeld „Stand“; reicht das?",
+        "Die Werte des Stands sind vereinheitlicht (im Datenpaket zwölf Werte, darunter „Frau“ 4.028 und „Witwer/verwitwet“ 201 Einträge)."
+      ],
+      "fragen": [
+        {"id": "S10.F1", "t": "Soll der Anteil beim Stand gegen alle Einträge bzw. Einwohner rechnen (kein Vermerk = kein Stand, nicht „unbestimmt“)?", "hintergrund": "Bis 14.12. Nenner = Einträge mit Standvermerk; dadurch 75,6 % statt 10,2 %. Am 14.12. abends nach Claudes Vorschlag umgesetzt (Zweig karte-neu-befunde, zum Ansehen Port 8769)."},
+        {"id": "S10.F2", "t": "Braucht ein Block eine Warnung, wenn die Anteile auf wenigen Prozent der Auswahl beruhen (hier 543 von 17.651)?", "hintergrund": "Folge der gültigen Prozente (S08.F1)."}
+      ],
+      "bekannt": []
+    },
+    {
+      "id": "S11", "gruppe": "C Auswerten", "kern": false, "minuten": 8, "seiten": ["Auswertung"], "faelle": ["F16", "F8"],
+      "titel": "Nur Handgeprüftes, als Datei",
+      "rolle": "Mitarbeiter in einem Digital-Humanities-Projekt, will die Daten weiterverarbeiten und sauber zitieren.",
+      "anliegen": "Ich will nur mit von Hand geprüften Zuordnungen rechnen, die Einträge als Tabelle laden und wissen, was jede Spalte bedeutet.",
+      "start": [{"text": "Auswertung, leer", "url": "../site/auswertung.html"}, {"text": "Lösung: Prüfstand „von Hand geprüft“", "url": "../site/auswertung.html?pruef=hand", "loesung": true}],
+      "schritte": [
+        "Unter „Prüfstand“ „von Hand geprüft“ wählen.",
+        "Lesen, worauf sich der Prüfstand je Buchteil bezieht.",
+        "Mit Katernberg verbinden und die Einträge als CSV laden.",
+        "Die Datei öffnen: Spalten, Kennungen, Datenstand, Lizenz.",
+        "Eine Spaltenbeschreibung suchen."
+      ],
+      "erwartet": [
+        {"q": "R", "t": "Von Hand geprüft: 147.795 Einträge = 126.402 Einwohner (Stellung), 9.116 Eigentümerzeilen (Eigentümerklasse), 12.277 Gewerbeeinträge (Branche)."},
+        {"q": "A", "t": "Kopf des Blatts: 147.795 Einträge in 52.150 Häusern, 79,1 % der 186.869 Einträge mit bestimmter Angabe zum Prüfstand."},
+        {"q": "A", "t": "„Einträge“ als CSV: bis 5.000 Einträge die Einträge selbst, darüber die Liste der Häuser (so sagt es der Knopf)."}
+      ],
+      "achten": [
+        "Der Prüfstand meint je Buchteil etwas anderes (Stellung, Eigentümerklasse, Branche). Ist das in der Seite zu erkennen?",
+        "Über 5.000 Einträge gibt es nur die Hausliste: Wer den ganzen handgeprüften Bestand will, bekommt ihn hier nicht.",
+        "Gibt es stabile Kennungen je Eintrag und Haus in der Datei, und einen Link zurück?",
+        "Eine Spaltenbeschreibung und ein Gesamtdownload fehlen (Fall F16)."
+      ],
+      "fragen": [
+        {"id": "S11.F1", "t": "Grenze von 5.000 Einträgen für die CSV der Einträge: so lassen?", "hintergrund": "Festlegung Claude (Auswertung)."},
+        {"id": "S11.F2", "t": "Soll es einen Gesamtdownload mit Spaltenbeschreibung geben, und wo?", "hintergrund": "Fall F16; die Seite bietet keinen an."}
+      ],
+      "bekannt": ["Einträge ohne verortete Adresse (17.445) fehlen in Karte und Auswertung."]
+    },
+    {
+      "id": "S12", "gruppe": "D Merken, vergleichen, mitnehmen", "kern": true, "minuten": 12, "seiten": ["Karte", "Auswertung", "Vergleich"], "faelle": ["F8", "F11", "F18"],
+      "titel": "Drei Karten für die Hausarbeit",
+      "rolle": "Studentin im dritten Semester, schreibt eine Hausarbeit, arbeitet an zwei Abenden.",
+      "anliegen": "Ich will Arbeiter, Angestellte und Beamte als drei Karten nebeneinander in meiner Hausarbeit haben, morgen weitermachen können und alles richtig zitieren.",
+      "start": [{"text": "Auswertung, leer", "url": "../site/auswertung.html"}, {"text": "Lösung: Vergleich der drei Stellungen als Punkte", "url": "../site/vergleich.html?e=a:stellung=arbeiter&n=Arbeiter&e=a:stellung=angestellte&n=Angestellte&e=a:stellung=beamte&n=Beamte", "loesung": true}],
+      "schritte": [
+        "Nacheinander Arbeiter, Angestellte, Beamte wählen, jede Auswahl merken, benennen und mit einer Notiz versehen.",
+        "Eine Auswahl ein zweites Mal merken, einmal unverändert und einmal mit verschobener Karte (auf der Kartenseite).",
+        "In der Merkliste drei ankreuzen und vergleichen: erst Punkte, dann Flächen.",
+        "Farbklassen „je Karte“ und „gemeinsam“ umschalten: Was ändert sich an der Aussage?",
+        "Das Bild laden und in ein Dokument setzen.",
+        "Den Browser schließen und neu öffnen: Ist die Merkliste noch da? Die Merkliste als CSV sichern.",
+        "Einen Eintrag löschen und zurückholen."
+      ],
+      "erwartet": [
+        {"q": "R", "t": "Häuser mit mindestens einem Arbeiter 34.111, Angestellten 11.081, Beamten 6.846."},
+        {"q": "R", "t": "Überschneidung: Arbeiter und Angestellte in 5.401 Häusern, Arbeiter und Beamte in 2.923, Angestellte und Beamte in 2.022 (A: dieselben Zahlen im Vergleich)."},
+        {"q": "A", "t": "Flächen mit gemeinsamen Klassen: der Norden dunkel bei den Arbeitern, der Süden bei Angestellten und Beamten."},
+        {"q": "A", "t": "Vier Ebenen über die ganze Stadt: Punkte nach rund 1,0 Sekunden, Flächen nach rund 1,2 Sekunden da (Entwicklungsrechner, Testbrowser); das Bild mit vier Flächenkarten lädt."}
+      ],
+      "achten": [
+        "Wird nach „Merken“ klar, wo die Liste liegt (nur dieser Browser) und wie man sie sichert?",
+        "Dieselbe Auswahl mit verschobenem Kartenausschnitt wird ein zweiter Eintrag. Stört das, oder ist es gewollt?",
+        "Punkte übereinander bei drei großen Ebenen: Ist noch etwas zu erkennen, helfen die Zahlen links?",
+        "„Je Karte“ macht jede Karte für sich lesbar, die Farben sind zwischen den Karten nicht vergleichbar. Steht das deutlich genug da?",
+        "Quellenzeile im Bild: vollständig und zitierfähig? Sie enthält lokal eine Adresse mit localhost."
+      ],
+      "fragen": [
+        {"id": "S12.F1", "t": "Gemerkt wird die Adresse samt Kartenausschnitt und Einfärbung; verschobener Ausschnitt = neuer Eintrag. Passt das?", "hintergrund": "Festlegung Claude (Merkliste)."},
+        {"id": "S12.F2", "t": "Kein Einlesen der CSV zurück in die Liste (zweites Gerät: Links einzeln öffnen). Reicht das?", "hintergrund": "Festlegung Claude (Merkliste), benannte Lücke."},
+        {"id": "S12.F3", "t": "Vorgabe der Farbklassen „je Karte“; „gemeinsam“ nur, wenn alle Karten dasselbe messen. Passt das?", "hintergrund": "Festlegung Claude (Vergleich)."},
+        {"id": "S12.F4", "t": "Höchstens vier Ebenen. Passt das nach dem eigenen Eindruck?", "hintergrund": "Richtwert aus der Recherche, nicht gemessen; Geschwindigkeit ist nach Claudes Messung kein Grund."},
+        {"id": "S12.F5", "t": "Punkte im Vergleich: alle Kreise gleich groß, Haus in mehreren Ebenen mit ineinandergesetzten Kreisen. Lesbar?", "hintergrund": "Festlegung Claude (Vergleich)."}
+      ],
+      "bekannt": ["Keine Differenzkarte, keine zweifarbige Flächenkarte, kein Schieberegler (begründet in der Recherchenotiz Kartenvergleich)."]
+    },
+    {
+      "id": "S13", "gruppe": "D Merken, vergleichen, mitnehmen", "kern": false, "minuten": 10, "seiten": ["Karte", "Vergleich"], "faelle": ["F13"],
+      "titel": "Schankwirte und Bergleute",
+      "rolle": "Wirtschaftshistorikerin, Frage aus der Konsumgeschichte.",
+      "anliegen": "Lagen die Schankwirtschaften dort, wo die Bergleute wohnten? Standen sie in Arbeiterhäusern oder in Häusern von Selbständigen?",
+      "start": [{"text": "Karte, leer", "url": "../site/karte.html"}, {"text": "Lösung: Schankwirte in Häusern mit Bergleuten", "url": "../site/karte.html?s=rub:Schankwirt&bergbau=belegschaft", "loesung": true}, {"text": "Lösung: Schankwirt-Häuser nach Stellung der Bewohner", "url": "../site/karte.html?s=rub:Schankwirt&farbe=stellung", "loesung": true}],
+      "schritte": [
+        "Die Rubrik „Schankwirt“ suchen.",
+        "Auf Häuser eingrenzen, in denen Belegschaft des Bergbaus wohnt (Rang im Bergbau).",
+        "Stattdessen die Schankwirt-Häuser nach Stellung der Bewohner einfärben.",
+        "Beide Mengen als Ebenen vergleichen: Schankwirt-Häuser und Häuser mit Bergleuten, jede merken, dann „vergleichen“.",
+        "Die Zechen einblenden: Liegen Wirtschaften an den Zechentoren?"
+      ],
+      "erwartet": [
+        {"q": "R", "t": "Rubrik Schankwirt: 863 Betriebe in 828 Häusern. Häuser mit mindestens einem Einwohner der Belegschaft: 16.217."},
+        {"q": "R", "t": "In 175 Häusern trifft beides zu (184 Schankwirt-Einträge)."},
+        {"q": "A", "t": "Karte mit Rubrik und Rang: „184 Treffer in 175 Häusern · ohne die Filter wären es 863 Treffer“, dazu der Satz „Die Suche findet Einträge; die Filter bestimmen, in welchen Häusern“."},
+        {"q": "A", "t": "Schankwirt-Häuser nach Stellung: Legende Selbständige 600, Arbeiter 460, unbestimmt 386 (Häuser, in denen der Wert vorkommt)."}
+      ],
+      "achten": [
+        "Wird der Satz „Die Suche findet Einträge; die Filter bestimmen, in welchen Häusern“ verstanden?",
+        "Während der Suche zeigt die Karte nur die Treffer: Die Bergarbeiterhäuser ohne Wirtschaft sind dann nicht zu sehen. Für die Frage braucht es beide Mengen, also den Vergleich.",
+        "Ebene aus der Karte = Häuser, in denen jedes gewählte Merkmal vorkommt. Steht das verständlich an den Ebenen?",
+        "Nähe zur Zeche lässt sich nur mit dem Auge schätzen."
+      ],
+      "fragen": [
+        {"id": "S13.F1", "t": "Während einer Suche nur die Treffer zeigen (statt die übrigen Häuser grau)? Für diese Frage wäre der graue Hintergrund hilfreich.", "hintergrund": "Festlegung Claude (Stufe 1); die bisherige Karte zeigt die übrigen grau."},
+        {"id": "S13.F2", "t": "Ebenen aus der Karte zählen Häuser mit allen Merkmalen, Ebenen aus der Auswertung Häuser mit mindestens einem passenden Eintrag. Tragbar?", "hintergrund": "Festlegung Claude (Vergleich)."}
+      ],
+      "bekannt": ["Kein Umkreis, kein frei gezogenes Gebiet (Fall F13)."]
+    },
+    {
+      "id": "S14", "gruppe": "E Grenzen und Störfälle", "kern": false, "minuten": 8, "seiten": ["Karte"], "faelle": ["F15"],
+      "titel": "Ein Haus mit Stolpersteinen",
+      "rolle": "Ehrenamtliche einer Gedenkinitiative, bereitet einen Rundgang vor.",
+      "anliegen": "Vor dem Haus Schützenbahn 56 liegen Stolpersteine. Was steht 1936 zu diesem Haus im Adressbuch, und wem gehörte es? Stehen die Menschen, an die erinnert wird, im Buch?",
+      "start": [{"text": "Karte, leer", "url": "../site/karte.html"}, {"text": "Lösung: das Haus", "url": "../site/karte.html?id=00f73a93c68e", "loesung": true}],
+      "schritte": [
+        "Das Haus über die Adresse finden.",
+        "Den Block zu den Stolpersteinen und den Hinweis darunter lesen.",
+        "Einwohner und Eigentümer lesen.",
+        "Einen der Namen von den Steinen im Adressbuch suchen.",
+        "Prüfen, ob die Seite an irgendeiner Stelle Religion, Herkunft oder Verfolgung als Merkmal anbietet."
+      ],
+      "erwartet": [
+        {"q": "R", "t": "Schützenbahn 56, Ostviertel, hausgenau verortet: 6 Einträge (5 Einwohner, 1 Eigentümerzeile, Seite II-325); im Datenpaket sind 3 Stolpersteine an dieses Haus gelegt."},
+        {"q": "A", "t": "Die Hausansicht zeigt die drei Steine mit Inschrift, Verlegedatum und Link zur Wikipedia-Liste, darunter: „Dass er hier liegt, heißt nicht, dass die Person 1936 in diesem Haus eingetragen ist.“"},
+        {"q": "A", "t": "Filter und Auswertung führen kein Merkmal zu Religion, Herkunft oder Verfolgung. „Jude“ im Suchfeld ergibt 0 Treffer mit der Meldung „Keine Person mit dem Namen …“ und den Suchtipps (und, wegen des J, dem Hinweis auf die Lücke H–J)."}
+      ],
+      "achten": [
+        "Steht der Block würdig und sachlich da, ist die Trennung zwischen „heute vor dem Haus“ und „1936 im Buch“ eindeutig?",
+        "Der Eigentümer erscheint als Faktum, ohne Wertung (Vorgabe des Fragenkatalogs, Frage 24).",
+        "Ein Familienname mit H, I oder J kann in Teil I nicht gefunden werden: Erklärt die Seite das an der Stelle, an der man es braucht?",
+        "Die Null-Treffer-Meldung bei einem Begriff, den die Quelle nicht hergibt: sachlich genug?"
+      ],
+      "fragen": [
+        {"id": "S14.F1", "t": "Stolpersteine in der Hausansicht der neuen Karte zeigen wie in der veröffentlichten, solange das Thema selbst nicht freigegeben ist?", "hintergrund": "71 Stolperstein-Paare sind noch ungeprüft (Projektstand)."},
+        {"id": "S14.F2", "t": "Braucht die Seite einen Ort, der sagt, was die Quelle nicht enthält (Religion, Herkunft, Haushaltsmitglieder)?", "hintergrund": "Anwendungsfälle, Abschnitt „Was die Quelle nicht hergibt“."}
+      ],
+      "bekannt": ["Eine Adressliste abgleichen oder eine fremde Punktebene auflegen geht nicht (Fall F15)."]
+    },
+    {
+      "id": "S15", "gruppe": "E Grenzen und Störfälle", "kern": false, "minuten": 8, "seiten": ["Karte"], "faelle": ["F1", "F2", "F9"],
+      "titel": "Wo die Daten haken",
+      "rolle": "Kritische Kollegin, sucht gezielt die Stellen, an denen die Karte mehr verspricht, als die Daten halten.",
+      "anliegen": "Was passiert bei ungenau verorteten Straßen, doppelten Adressen, Tippfehlern und zwei Angaben auf einmal? Sagt die Seite ehrlich, was sie nicht weiß?",
+      "start": [{"text": "Karte, leer", "url": "../site/karte.html"}, {"text": "Lösung: drei Adressen an einem Punkt", "url": "../site/karte.html?punkt=ab8e8db0d1db", "loesung": true}],
+      "schritte": [
+        "„Flachsmarkt“ suchen (Stadtkern) und die Hausliste und die Karte ansehen.",
+        "„Steeler Straße 513“ suchen und auf der Karte den Punkt anklicken.",
+        "„Wiseler“ (Tippfehler) suchen.",
+        "„Krupp Bergmann“ suchen.",
+        "In der Adresszeile einen Wert verfälschen, etwa stadtteil=Katernburg."
+      ],
+      "erwartet": [
+        {"q": "R", "t": "Flachsmarkt im Stadtkern: 16 Adressdatensätze, 11 nur straßengenau, 5 hausgenau; die Nummern 8, 10, 14 und 16 stehen je zweimal in der Liste."},
+        {"q": "A", "t": "Flachsmarkt: 51 Treffer in 16 Häusern; die straßengenauen liegen auf der Karte auf einem Punkt."},
+        {"q": "R", "t": "Steeler Straße 513: drei Adressdatensätze auf derselben Koordinate (1, 5 und 1 Einträge), alle hausgenau."},
+        {"q": "A", "t": "Der Punkt öffnet „3 Adressen an diesem Kartenpunkt“ mit der Erklärung, dass sie hausgenau an derselben Stelle liegen."},
+        {"q": "A", "t": "„Wiseler“: 0 Treffer, Suchtipps, aber kein ähnlicher Name (die Hilfe kennt nur Umlaute und doppelte Mitlaute; „Muller“ führt zu „Müller“, 1.910 Treffer). „Krupp Bergmann“: 0 Treffer, angeboten werden „Krupp“ (52 Treffer) und „Bergmann“ (246 Treffer) als Nachnamen, dazu die Erklärung, dass die Suche einen Begriff auf einmal nimmt."},
+        {"q": "A", "t": "stadtteil=Katernburg: Meldung „Nicht gefunden und deshalb nicht gewählt: Stadtteil: Katernburg“, die Adresse wird bereinigt."}
+      ],
+      "achten": [
+        "Ist auf der Karte zu sehen, dass ein Punkt für viele Häuser steht (gestrichelter Kreis, Legende)?",
+        "Doppelte Hausnummern in der Liste ohne Unterscheidung: Versteht man, warum?",
+        "Drei gleichlautende Zeilen „Steeler Straße 513“: Was unterscheidet sie?",
+        "Behoben am 14.12. abends (Zweig karte-neu-befunde): Die Hilfe bei null Treffern (ähnliche Schreibweisen, einzelne Wörter, Einträge anderer Art) ist aus der bisherigen Karte übernommen."
+      ],
+      "fragen": [
+        {"id": "S15.F1", "t": "Mehrere Adressdatensätze derselben Adresse: in der Oberfläche zusammenführen, kennzeichnen oder in der Pipeline beheben?", "hintergrund": "570 Paare im Datenpaket (Nebenbefund 14.12.); bei straßengenauen greift die Zusammenführung B37 nicht."},
+        {"id": "S15.F2", "t": "Null-Treffer-Hilfe mit Schreibvarianten aus der bisherigen Karte übernehmen, bevor die neue sie ablöst?", "hintergrund": "Überarbeitungsliste, „Noch nicht übernommen“. Am 14.12. abends nach Claudes Vorschlag umgesetzt (Zweig karte-neu-befunde, zum Ansehen Port 8769)."}
+      ],
+      "bekannt": ["Die Dubletten sind ein Datenbefund, kein Fehler der neuen Karte; sie macht ihn nur sichtbar."]
+    },
+    {
+      "id": "S16", "gruppe": "E Grenzen und Störfälle", "kern": false, "minuten": 10, "seiten": ["Karte", "Auswertung", "Vergleich"], "faelle": ["F8"],
+      "titel": "Alte Links, Tastatur, zweiter Browser",
+      "rolle": "Du selbst als Betreiber, kurz vor der Ablösung von karte.html.",
+      "anliegen": "Überlebt die neue Karte, was im Netz schon verlinkt ist? Läuft sie ohne Maus und in einem zweiten Browser?",
+      "start": [{"text": "Alter Link: Thema Bergbau", "url": "../site/karte.html?thema=bergbau"}, {"text": "Alter Link: Suche Krupp", "url": "../site/karte.html?q=Krupp"}, {"text": "Alter Link: Beamte und Angestellte in Rüttenscheid", "url": "../site/karte.html?thema=berufe&klassen=beamte,angestellte&stadtteil=Rüttenscheid"}],
+      "schritte": [
+        "Die drei alten Links öffnen und mit der veröffentlichten Karte vergleichen.",
+        "Fünf Schritte gehen (Stadtteil, Filter, Haus, Suche, Einfärbung) und fünfmal „Zurück“ drücken.",
+        "Ein Szenario nur mit der Tastatur spielen: Tab, Pfeiltasten in den Vorschlägen, Enter, Esc.",
+        "Karte, Auswertung und Vergleich in Firefox öffnen (Claude hat nur im Chromium des Testwerkzeugs geprüft).",
+        "Ein Bild auf einem Bildschirm mit hoher Auflösung laden.",
+        "Die Seite neu laden, während der Stadtplan 1935 eingeschaltet ist."
+      ],
+      "erwartet": [
+        {"q": "A", "t": "?thema=bergbau wird zu farbe=bergbau&zechen=1: 60.447 Häuser, Legende Belegschaft 16.217, Aufsicht 1.016, Berginvaliden 594, Leitung 322."},
+        {"q": "A", "t": "?q=Krupp wird zur Namenssuche: 52 Treffer in 49 Häusern."},
+        {"q": "A", "t": "?thema=berufe&klassen=beamte,angestellte&stadtteil=Rüttenscheid: 1.664 Häuser mit 9.555 Einträgen, darunter 2.722 Einwohner mit einem der gewählten Werte; gefärbt nach Stellung."}
+      ],
+      "achten": [
+        "Zeigt der übersetzte Link dasselbe wie der alte in der veröffentlichten Karte, oder weniger (Ansichten der Schlaglichter, „ansicht=“, sind nicht übernommen)?",
+        "Führt „Zurück“ jeweils genau einen Schritt zurück, auch aus dem Haus und aus dem Ausklappfeld?",
+        "Tastatur: Ist der Fokus immer sichtbar, kommt man aus dem Ausklappfeld und der Merkliste wieder heraus?",
+        "Die Vorschlagsliste ist für Screenreader nicht als Combobox ausgezeichnet (bekannt).",
+        "In der Konsole des Browsers: Fehler? (Claude sah einen 404 auf daten/suche/namen/60.json nach der Eingabe „Eltingstraße 60“, ohne sichtbare Folge.)"
+      ],
+      "fragen": [
+        {"id": "S16.F1", "t": "Was muss vor der Ablösung von karte.html noch übernommen sein (Ansichten der Schlaglichter, Schalter „Vorschläge ausblenden“, Filter nach Verortung, Popup am Punkt; die Null-Treffer-Hilfe ist seit 14.12. abends übernommen)?", "hintergrund": "Liste „Noch nicht übernommen“ der Überarbeitungsliste."},
+        {"id": "S16.F2", "t": "Zitat und CSV verweisen auf karte.html. Bei der Ablösung umstellen oder den Namen karte.html behalten?", "hintergrund": "Festlegung Claude (Stufe 1)."}
+      ],
+      "bekannt": ["Nicht von Claude geprüft: andere Browser, echte Handys, hohe Bildschirmauflösung."]
+    }
+  ]
+}

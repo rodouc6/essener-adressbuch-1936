@@ -35,6 +35,10 @@ Liefert das Projektverzeichnis statisch aus und nimmt entgegen:
   schweregrad, entscheidung, notiz, commit}}) aus der Sichtung der UI/UX-Befunde
   (werkzeuge/ux_befunde.html); ersetzt nach Schlüssel `befund`, legt docs/ux_entscheidungen.csv bei
   Bedarf an, setzt bearbeiter=christos und datum. 400 bei unbekannter Befundnummer oder Entscheidung.
+- POST /speichern/pruefszenarien.csv — eine Zeile ({"zeile": {punkt, wer, art, titel, urteil, notiz}}) aus dem Durchspielen
+  der Prüfszenarien (werkzeuge/pruefszenarien.html); ersetzt nach Schlüssel (`punkt`, `wer`), legt
+  docs/pruefszenarien_ergebnisse.csv bei Bedarf an, setzt datum. 400 bei unbekanntem Punkt (S01 … oder S01.F1 …),
+  unbekanntem `wer` (christos, claude), unbekannter Art oder einem Urteil außerhalb des Vokabulars der Art.
 - POST /kuratierung/personen_normdaten.csv — eine Zeile ({"zeile": {eintrag_id, status, anmerkung}}) aus der Prüfung
   der Personenverweise (werkzeuge/personen.html); ändert nur Status und Anmerkung einer vorhandenen Zeile, setzt
   bearbeiter=christos und datum. 400 bei Status außerhalb von geprueft/abgelehnt/vorschlag („sicher“ vergibt nur die
@@ -82,6 +86,11 @@ _KURATIERUNG = re.compile(r"^/kuratierung/(strassen_1935|strassen_zuordnung)\.cs
 UX_FELDER = ["befund", "ids", "titel", "bereich", "schweregrad", "entscheidung", "notiz", "bearbeiter", "datum", "commit"]
 UX_ENTSCHEIDUNGEN = {"", "umsetzen", "später", "ablehnen", "datenfrage"}
 UX_BEFUND = re.compile(r"[BK]\d{2}")
+# Durchspielen der Prüfszenarien (werkzeuge/pruefszenarien.html): Urteil je Szenario (S01) und je Entscheidungsfrage (S01.F1).
+PS_FELDER = ["punkt", "wer", "art", "titel", "urteil", "notiz", "datum"]
+PS_PUNKT = re.compile(r"S\d{2}(\.F\d{1,2})?")
+PS_WER = {"christos", "claude"}
+PS_URTEILE = {"szenario": {"", "geht", "umweg", "geht_nicht", "fehler"}, "frage": {"", "passt", "aendern", "offen"}}
 
 # Grober Rahmen um das Stadtgebiet: ein Klick außerhalb ist ein Versehen, kein Beleg.
 ESSEN_RAHMEN = ((51.30, 51.58), (6.85, 7.20))
@@ -354,6 +363,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._antwort(403, grund)
         if self.path == "/speichern/ux_entscheidungen.csv":
             return self._ux()
+        if self.path == "/speichern/pruefszenarien.csv":
+            return self._pruefszenarien()
         if self.path == "/kuratierung/eigentuemer.csv":
             return self._eigentuemer()
         if self.path == "/kuratierung/personen_normdaten.csv":
@@ -510,6 +521,28 @@ class Handler(SimpleHTTPRequestHandler):
             schreib_csv(pfad, [], UX_FELDER)
         n = upsert(pfad, {**z, "bearbeiter": "christos", "datum": datetime.date.today().isoformat()}, ("befund",))
         self._antwort(200, f"ux_entscheidungen.csv: {n} Zeilen")
+
+    def _pruefszenarien(self) -> None:
+        try:
+            koerper = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))))
+            z = koerper["zeile"]; assert isinstance(z, dict)
+        except (ValueError, KeyError, TypeError, AssertionError):
+            return self._antwort(400, "ungültiger Inhalt")
+        punkt, wer, art = (str(z.get(f, "")).strip() for f in ("punkt", "wer", "art"))
+        urteil = str(z.get("urteil", "")).strip()
+        if not PS_PUNKT.fullmatch(punkt):
+            return self._antwort(400, f"unbekannter Punkt: {punkt!r}")
+        if wer not in PS_WER:
+            return self._antwort(400, f"unbekannt, wer prüft: {wer!r}")
+        if art not in PS_URTEILE or ("." in punkt) != (art == "frage"):
+            return self._antwort(400, f"Art passt nicht zum Punkt: {art!r}")
+        if urteil not in PS_URTEILE[art]:
+            return self._antwort(400, f"unbekanntes Urteil: {urteil!r}")
+        pfad = self.wurzel / "docs" / "pruefszenarien_ergebnisse.csv"
+        if not pfad.exists():
+            schreib_csv(pfad, [], PS_FELDER)
+        n = upsert(pfad, {**z, "datum": datetime.date.today().isoformat()}, ("punkt", "wer"))
+        self._antwort(200, f"pruefszenarien_ergebnisse.csv: {n} Zeilen")
 
     def _normdaten(self) -> None:
         try:
