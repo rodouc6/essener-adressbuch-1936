@@ -65,7 +65,7 @@ def vorschaubild() -> Image.Image:
     d.text((x, 168), "Essen 1936", font=schrift("bold", 104), fill=PAPIER)
     d.text((x, 300), "Das Adressbuch auf der Karte", font=schrift("regular", 46), fill=GELB)
     d.text((x, 384), "Über 240.000 Einträge: Einwohner, Eigentümer, Gewerbe", font=schrift("regular", 26), fill=HELL)
-    d.text((x, 432), "rodouc6.github.io/essener-adressbuch-1936", font=schrift("regular", 24), fill=GRAU)
+    d.text((x, 432), "rodouniklis.github.io/essener-adressbuch-1936", font=schrift("regular", 24), fill=GRAU)
     rechts = max(d.textbbox((x, 0), t, font=f)[2] for t, f in [
         ("Das Adressbuch auf der Karte", schrift("regular", 46)),
         ("Über 240.000 Einträge: Einwohner, Eigentümer, Gewerbe", schrift("regular", 26))])

@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> dict:
     ap.add_argument("--halbieren", action="store_true", help="Abfrage in zwei Bounding-Box-Hälften (Nord/Süd) teilen")
     a = ap.parse_args(argv)
     W = Path(a.wurzel) if a.wurzel else projektwurzel()
-    headers = {"User-Agent": "essener-adressbuch-1936/1.0 (+https://github.com/rodouc6/essener-adressbuch-1936)"}
+    headers = {"User-Agent": "essener-adressbuch-1936/1.0 (+https://github.com/rodouniklis/essener-adressbuch-1936)"}
     if a.halbieren:
         sued = linien_aus(_abrufen(a.url, overpass_abfrage(_BBOX_SUED), headers))
         nord = linien_aus(_abrufen(a.url, overpass_abfrage(_BBOX_NORD), headers))

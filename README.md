@@ -4,7 +4,7 @@ Eine interaktive Karte des Essener Adreßbuchs von 1936: Wer wohnte wo, wem
 gehörten die Häuser, welche Betriebe gab es, und wie war die Stadt sozial
 gegliedert. Dazu die Datenaufbereitung, mit der die Karte entsteht.
 
-**Zur Karte: <https://rodouc6.github.io/essener-adressbuch-1936/>**
+**Zur Karte: <https://rodouniklis.github.io/essener-adressbuch-1936/>**
 
 > **English abstract.** This project puts the 1936 Essen city directory
 > (*Essener Adreßbuch 1936*) on a map. The transcription by the Verein für Computergenealogie
@@ -148,7 +148,7 @@ technische Dokumentation steht in [`docs/pipeline.md`](docs/pipeline.md).
 ## Zitieren, Lizenz, Kontakt
 
 **Zitieren:** Rodouniklis, Christos: Essen 1936 – Das Adressbuch auf der
-Karte. Datenstand 2026-09-29. <https://rodouc6.github.io/essener-adressbuch-1936/>
+Karte. Datenstand 2026-09-29. <https://rodouniklis.github.io/essener-adressbuch-1936/>
 (siehe auch [`CITATION.cff`](CITATION.cff)).
 
 **Lizenz:** Der Code steht unter der MIT-Lizenz. Die Transkription und alle
@@ -164,5 +164,5 @@ Computergenealogie e. V., DES-Projekt
 
 **Kontakt:** Christos Rodouniklis, Master-Student, Bergische Universität
 Wuppertal, siehe
-[Impressum](https://rodouc6.github.io/essener-adressbuch-1936/impressum.html).
+[Impressum](https://rodouniklis.github.io/essener-adressbuch-1936/impressum.html).
 Hinweise auf Fehler in Einträgen oder Zuordnungen sind willkommen.

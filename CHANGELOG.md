@@ -28,6 +28,8 @@ Zuordnungen haben sich geändert — wichtig für alle, die mit den Zahlen arbei
   in der Hausansicht; Personen im Adressbuch nur nach Handprüfung. Quelle: Wikipedia-Listen, CC BY-SA 4.0.
 
 ### Geändert
+- Neue Adresse der Seite: <https://rodouniklis.github.io/essener-adressbuch-1936/> (das GitHub-Konto wurde umbenannt). Die alte
+  Adresse unter rodouc6.github.io führt ins Leere; alle eigenen Verweise und das Vorschaubild nennen die neue.
 - Karte: Wer einen einzelnen Eintrag öffnet (Kärtchen der Startseite, Suchvorschlag, Name im Informationsfenster,
   „Dieselbe Person“, geteilter Link), sieht ihn in der Farbe seines Teils hervorgehoben — in der Hausansicht mit
   Kennzeile („Gewerbe · gewählt“), auf der Karte als Ring und als kleines Kärtchen am Punkt; ein Klick darauf öffnet das
